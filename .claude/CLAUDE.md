@@ -15,5 +15,7 @@ services. Do not copy secrets, personal data, production settings, or proprietar
 Confirm reuse rights before importing source code or assets.
 
 Work in the requested scope, protect existing changes, and run the relevant available checks.
+Record notable changes under `## [Unreleased]` in the same change: template work in
+`ANDROMEDA_CHANGELOG.md`, app work in `CHANGELOG.md`. Follow `docs/RELEASING.md` for versions.
 Ask the user when a consequential requirement or design choice cannot be inferred. No commits,
 external publication, production access, or destructive operations without explicit authorization.

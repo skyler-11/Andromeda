@@ -14,6 +14,10 @@
             "title": "Name",
             "type": "string"
           },
+          "platformVersion": {
+            "title": "Platformversion",
+            "type": "string"
+          },
           "shortName": {
             "title": "Shortname",
             "type": "string"
@@ -27,6 +31,7 @@
           "name",
           "shortName",
           "version",
+          "platformVersion",
           "modules"
         ],
         "title": "AppMeta",

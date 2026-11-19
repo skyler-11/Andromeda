@@ -65,6 +65,8 @@ export interface components {
             modules: string[];
             /** Name */
             name: string;
+            /** Platformversion */
+            platformVersion: string;
             /** Shortname */
             shortName: string;
             /** Version */

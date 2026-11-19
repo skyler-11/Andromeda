@@ -12,7 +12,6 @@ class PlatformSettings(BaseSettings):
     name: str = "Andromeda"
     short_name: str = "andromeda"
     environment: Literal["development", "test", "production"] = "development"
-    version: str = "0.1.0"
     api_prefix: str = "/api/v1"
     database_url: str = "sqlite:///./data/app.db"
     log_level: str = "INFO"

@@ -24,3 +24,4 @@ Entry point for any AI coding agent (Claude Code, GitHub Copilot, Codex, Cursor 
 | Frontend checks | `frontend`: `npm run lint` · `npm run typecheck` · `npm test` · `npm run build` |
 | Frontend dev server | `frontend`: `npm run dev` (proxies `/api` to the backend on port 8000) |
 | API contract | `backend`: `uv run python -m app.openapi_export`, then `frontend`: `npm run gen:api`; commit both |
+| Changelog and releases | See [docs/RELEASING.md](docs/RELEASING.md): template changes go in `ANDROMEDA_CHANGELOG.md`, app changes in `CHANGELOG.md` |

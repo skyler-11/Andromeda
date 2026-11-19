@@ -15,6 +15,7 @@ from app.platform.logging import configure_logging, get_logger
 from app.platform.middleware import RequestContextMiddleware
 from app.platform.modules import ModuleSpec, Registrar, resolve_modules
 from app.platform.settings import PlatformSettings
+from app.version import APP_VERSION
 
 
 def create_app(
@@ -41,7 +42,7 @@ def create_app(
     is_production = settings.environment == "production"
     app = FastAPI(
         title=settings.name,
-        version=settings.version,
+        version=APP_VERSION,
         lifespan=lifespan,
         openapi_url=f"{prefix}/openapi.json",
         docs_url=None if is_production else f"{prefix}/docs",
@@ -49,6 +50,7 @@ def create_app(
     )
     app.state.settings = settings
     app.state.database = database
+    app.state.app_version = APP_VERSION
     app.state.enabled_modules = tuple(m.spec.name for m in enabled)
 
     register_error_handlers(app)

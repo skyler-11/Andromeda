@@ -19,6 +19,6 @@ export function metaEnvelope(modules: string[] = []) {
     status: 'success',
     code: 200,
     message: 'Application metadata',
-    data: { name: 'Test App', shortName: 'test', version: '0.0.0', modules },
+    data: { name: 'Test App', shortName: 'test', version: '0.0.0', platformVersion: '0.0.0', modules },
   }
 }

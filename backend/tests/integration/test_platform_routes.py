@@ -5,6 +5,8 @@ from fastapi.testclient import TestClient
 
 from app.platform.constants import REQUEST_ID_HEADER
 from app.platform.middleware import SECURITY_HEADERS
+from app.platform.version import PLATFORM_VERSION
+from app.version import APP_VERSION
 from tests.demo_module import DEMO
 
 ClientFactory = Callable[..., TestClient]
@@ -55,7 +57,8 @@ def test_meta_lists_no_modules_by_default(client: TestClient) -> None:
     assert data == {
         "name": "Andromeda",
         "shortName": "andromeda",
-        "version": "0.1.0",
+        "version": APP_VERSION,
+        "platformVersion": PLATFORM_VERSION,
         "modules": [],
     }
 

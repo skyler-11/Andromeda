@@ -67,7 +67,7 @@ features define their own codes in their constants modules.
 | --- | --- | --- |
 | `GET /api/v1/health/live` | public | Process is running |
 | `GET /api/v1/health/ready` | public | Dependencies (database) reachable; 503 `NOT_READY` otherwise |
-| `GET /api/v1/meta` | public | App name, short name, version and enabled module names |
+| `GET /api/v1/meta` | public | App name, short name, app `version`, template `platformVersion` and enabled module names |
 
 The frontend composes navigation and routes from `meta.modules`. Hiding UI is convenience only:
 a disabled module registers no backend routes.

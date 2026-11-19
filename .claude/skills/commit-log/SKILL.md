@@ -15,6 +15,8 @@ When no Git repository or diff exists, ask for the changes or clearly state the 
   fabricate a second commit when one side has no change.
 - Draft a short user-facing changelog note from actual behavior. Do not invent versions, test
   counts, release dates or completed deployments.
+- Template changes go in `ANDROMEDA_CHANGELOG.md`, app changes in `CHANGELOG.md`, under
+  `## [Unreleased]` using Keep a Changelog sections. Versions and tags follow `docs/RELEASING.md`.
 - Respect the user's and runtime's commit-message and attribution requirements; never suppress
   required trailers.
 - Drafts do not create commits, push, publish or update changelog files without explicit permission.

@@ -8,6 +8,7 @@ from app.platform.constants import ErrorCodes, Messages
 from app.platform.database import Database, get_database
 from app.platform.errors import AppError
 from app.platform.responses import ApiModel, ErrorEnvelope, SuccessEnvelope, success
+from app.platform.version import PLATFORM_VERSION
 
 router = APIRouter()
 
@@ -25,6 +26,7 @@ class AppMeta(ApiModel):
     name: str
     short_name: str
     version: str
+    platform_version: str
     modules: list[str]
 
 
@@ -52,7 +54,8 @@ async def meta(request: Request) -> SuccessEnvelope[AppMeta]:
         AppMeta(
             name=settings.name,
             short_name=settings.short_name,
-            version=settings.version,
+            version=request.app.state.app_version,
+            platform_version=PLATFORM_VERSION,
             modules=list(request.app.state.enabled_modules),
         ),
         Messages.META,
