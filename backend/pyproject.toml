@@ -10,6 +10,9 @@ dependencies = [
     "pydantic-settings>=2.7",
     "sqlalchemy>=2.0.36",
     "structlog>=24.4",
+    "alembic>=1.20.1",
+    "pyjwt>=2.15.1",
+    "argon2-cffi>=25.1.0",
 ]
 
 [project.optional-dependencies]
@@ -37,7 +40,10 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "T20"]
 ignore = ["B008"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+# Tests use made-up credentials as fixtures.
+"tests/**" = ["S101", "S105", "S106"]
+# Text constants such as "PASSWORD_CHANGED" are labels, not credentials.
+"**/constants.py" = ["S105"]
 
 [tool.mypy]
 python_version = "3.12"

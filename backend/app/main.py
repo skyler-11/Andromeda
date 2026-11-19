@@ -8,6 +8,8 @@ from fastapi import FastAPI
 from app.features import register_features
 from app.modules import MODULE_CATALOG
 from app.platform import routes
+from app.platform.auth import routes as auth_routes
+from app.platform.auth.service import AuthRuntime
 from app.platform.constants import LogEvents
 from app.platform.database import Database
 from app.platform.errors import register_error_handlers
@@ -26,6 +28,7 @@ def create_app(
     configure_logging(settings)
     log = get_logger()
     enabled = resolve_modules(settings.modules, module_catalog)
+    auth_runtime = AuthRuntime.from_settings(settings)
     database = Database(settings.database_url)
     prefix = settings.api_prefix
 
@@ -51,11 +54,13 @@ def create_app(
     app.state.settings = settings
     app.state.database = database
     app.state.app_version = APP_VERSION
+    app.state.auth = auth_runtime
     app.state.enabled_modules = tuple(m.spec.name for m in enabled)
 
     register_error_handlers(app)
     app.add_middleware(RequestContextMiddleware)
     app.include_router(routes.router, prefix=prefix)
+    app.include_router(auth_routes.router, prefix=prefix)
 
     registrar = Registrar(app=app, api_prefix=prefix)
     for module in enabled:

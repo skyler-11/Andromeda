@@ -109,6 +109,7 @@ made up. Copy from references by explicit file list, never whole folders; exclud
 
 ## Status
 
-Pre-alpha with a verified skeleton: platform core routes, module registration, frontend shell,
-architecture checks and CI workflow. Not yet built: authentication, migrations, Oracle support,
+Pre-alpha with a verified skeleton and local authentication: platform core routes, module
+registration, cookie sessions with CSRF and roles, Alembic migrations, frontend shell,
+architecture checks and CI workflow. Not yet built: user management, Oracle runtime validation,
 deployment kit and every optional module. See `IDENTITY.md` § Status.

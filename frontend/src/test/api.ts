@@ -1,17 +1,35 @@
 import { vi } from 'vitest'
 
-/** Stub fetch so each path returns the given status and JSON body. */
-export function stubApi(routes: Record<string, { status?: number; body: unknown }>) {
+type StubResponse = { status?: number; body: unknown }
+type StubRoute = StubResponse | ((request: Request) => StubResponse)
+
+/** Stub fetch so each path returns the given status and JSON body, or a per-request handler's. */
+export function stubApi(routes: Record<string, StubRoute>) {
   const fetchMock = vi.fn(async (request: Request) => {
     const route = routes[new URL(request.url).pathname]
     if (!route) return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } })
-    return new Response(JSON.stringify(route.body), {
-      status: route.status ?? 200,
-      headers: { 'Content-Type': 'application/json' },
-    })
+    const { status = 200, body } = typeof route === 'function' ? route(request) : route
+    return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
+}
+
+export function envelope(data: unknown, message = 'OK') {
+  return { body: { status: 'success', code: 200, message, data } }
+}
+
+export function errorResponse(status: number, errorCode: string, message = errorCode) {
+  return {
+    status,
+    body: {
+      status: 'error',
+      code: status,
+      message,
+      error: { type: 'AppError', title: 'Error', errorCode },
+      requestId: 'test',
+    },
+  }
 }
 
 export function metaEnvelope(modules: string[] = []) {
@@ -19,6 +37,25 @@ export function metaEnvelope(modules: string[] = []) {
     status: 'success',
     code: 200,
     message: 'Application metadata',
-    data: { name: 'Test App', shortName: 'test', version: '0.0.0', platformVersion: '0.0.0', modules },
+    data: {
+      name: 'Test App',
+      shortName: 'test',
+      version: '0.0.0',
+      platformVersion: '0.0.0',
+      modules,
+      auth: { csrfCookie: 'test_csrf', csrfHeader: 'X-CSRF-Token' },
+    },
+  }
+}
+
+export function testUser(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 1,
+    username: 'alice',
+    displayName: 'Alice Doe',
+    email: null,
+    role: 'USER',
+    mustChangePassword: false,
+    ...overrides,
   }
 }

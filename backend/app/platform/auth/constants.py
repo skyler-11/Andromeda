@@ -1,0 +1,66 @@
+"""Text and codes for authentication responses and logs."""
+
+from typing import Final
+
+CSRF_HEADER: Final = "X-CSRF-Token"
+UNSAFE_METHODS: Final = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+
+class AuthMessages:
+    LOGGED_IN: Final = "Signed in"
+    REFRESHED: Final = "Session refreshed"
+    ALREADY_REFRESHED: Final = "Session was already refreshed"
+    LOGGED_OUT: Final = "Signed out"
+    CURRENT_USER: Final = "Current user"
+    PASSWORD_CHANGED: Final = "Password changed"
+
+
+class AuthErrorMessages:
+    INVALID_CREDENTIALS: Final = "The username or password is incorrect"
+    ACCOUNT_LOCKED: Final = "The account is temporarily locked. Try again later"
+    NOT_AUTHENTICATED: Final = "Sign in to continue"
+    ACCESS_TOKEN_EXPIRED: Final = "The access token has expired"
+    SESSION_EXPIRED: Final = "Your session has expired. Sign in again"
+    FORBIDDEN: Final = "You do not have permission to do this"
+    CSRF_FAILED: Final = "The request could not be verified. Reload the page and try again"
+    PASSWORD_CHANGE_REQUIRED: Final = "Change your password to continue"
+    WRONG_CURRENT_PASSWORD: Final = "The current password is incorrect"
+    PASSWORD_TOO_SHORT: Final = "The new password must be at least {min_length} characters"
+    PASSWORD_UNCHANGED: Final = "The new password must differ from the current one"
+
+
+class AuthErrorCodes:
+    INVALID_CREDENTIALS: Final = "INVALID_CREDENTIALS"
+    ACCOUNT_LOCKED: Final = "ACCOUNT_LOCKED"
+    NOT_AUTHENTICATED: Final = "NOT_AUTHENTICATED"
+    ACCESS_TOKEN_EXPIRED: Final = "ACCESS_TOKEN_EXPIRED"
+    SESSION_EXPIRED: Final = "SESSION_EXPIRED"
+    FORBIDDEN: Final = "FORBIDDEN"
+    CSRF_FAILED: Final = "CSRF_FAILED"
+    PASSWORD_CHANGE_REQUIRED: Final = "PASSWORD_CHANGE_REQUIRED"
+    WRONG_CURRENT_PASSWORD: Final = "WRONG_CURRENT_PASSWORD"
+    PASSWORD_POLICY: Final = "PASSWORD_POLICY"
+
+
+class AuthConfigErrors:
+    SECRET_REQUIRED: Final = "AUTH_SECRET_KEY must be set in production"
+
+
+class CliMessages:
+    PASSWORD_PROMPT: Final = "Password: "
+    CONFIRM_PROMPT: Final = "Repeat password: "
+    MISMATCH: Final = "Passwords do not match\n"
+    TOO_SHORT: Final = "Password must be at least {min_length} characters\n"
+    INVALID_USERNAME: Final = "Username must be 1 to 150 characters\n"
+    EXISTS: Final = "User '{username}' already exists\n"
+    CREATED: Final = "Created SUPER_ADMIN '{username}'\n"
+
+
+class AuthLogEvents:
+    EPHEMERAL_SECRET: Final = "auth_ephemeral_secret"
+    LOGIN_SUCCEEDED: Final = "login_succeeded"
+    LOGIN_FAILED: Final = "login_failed"
+    ACCOUNT_LOCKED: Final = "account_locked"
+    REFRESH_REUSE_DETECTED: Final = "refresh_reuse_detected"
+    LOGGED_OUT: Final = "logged_out"
+    PASSWORD_CHANGED: Final = "password_changed"

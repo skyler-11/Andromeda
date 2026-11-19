@@ -4,7 +4,7 @@ Shared conventions every endpoint follows. Endpoint details live in the generate
 ([backend/openapi.json](backend/openapi.json)); the frontend's types are generated from it.
 Owners: `architect` and `backend-developer`.
 
-Status: **skeleton**. Sections marked *planned* are intended but not yet implemented.
+Status: **pre-alpha**. Sections marked *planned* are intended but not yet implemented.
 
 ## 1. Base path and versioning
 
@@ -51,8 +51,8 @@ exception and must be documented on the endpoint.
 - Unhandled errors return 500 with a generic message; details go to the server log with the
   request ID.
 
-Platform error codes: `VALIDATION_FAILED`, `HTTP_ERROR`, `INTERNAL_ERROR`, `NOT_READY`. Modules and
-features define their own codes in their constants modules.
+Platform error codes: `VALIDATION_FAILED`, `HTTP_ERROR`, `INTERNAL_ERROR`, `NOT_READY`, plus the
+authentication codes in §7. Modules and features define their own codes in their constants modules.
 
 ## 5. Request IDs and headers
 
@@ -67,17 +67,100 @@ features define their own codes in their constants modules.
 | --- | --- | --- |
 | `GET /api/v1/health/live` | public | Process is running |
 | `GET /api/v1/health/ready` | public | Dependencies (database) reachable; 503 `NOT_READY` otherwise |
-| `GET /api/v1/meta` | public | App name, short name, app `version`, template `platformVersion` and enabled module names |
+| `GET /api/v1/meta` | public | App name, short name, app `version`, template `platformVersion`, enabled module names, and the CSRF cookie and header names (`auth`) |
 
 The frontend composes navigation and routes from `meta.modules`. Hiding UI is convenience only:
 a disabled module registers no backend routes.
 
-## 7. Authentication, CSRF, pagination (*planned*)
+## 7. Authentication and CSRF
 
-To be defined with the authentication work: session cookies, CSRF, JWT expiry status mapping,
-roles (`SUPER_ADMIN`, `ADMIN`, `USER`), and the pagination envelope.
+Local accounts with Argon2id password hashes. Accounts are created by administrators; the first
+`SUPER_ADMIN` comes from the CLI (`uv run python -m app.manage create-superadmin`). External login
+providers (Keycloak, LDAP) are planned as optional modules.
 
-## 8. Changing the contract
+### Endpoints
+
+| Method and path | Auth | Purpose |
+| --- | --- | --- |
+| `POST /api/v1/auth/login` | public | `{username, password}`; sets the session cookies and returns the current user |
+| `POST /api/v1/auth/refresh` | refresh cookie + CSRF | Rotates the refresh token and issues a new access token |
+| `POST /api/v1/auth/logout` | public, idempotent | Revokes the session (CSRF checked when a session exists) and clears cookies |
+| `GET /api/v1/auth/me` | signed in | Current user; allowed while a password change is pending |
+| `POST /api/v1/auth/password` | signed in + CSRF | `{currentPassword, newPassword}`; signs out the user's other sessions |
+
+Usernames are trimmed and case-insensitive. The current user is
+`{id, username, displayName, email, role, mustChangePassword}`.
+
+### Cookies
+
+Names are prefixed with the app's short name (`{shortName}_access`, `_refresh`, `_csrf`), so apps
+sharing a host stay isolated. All are `Secure`, `SameSite=Strict`, `Path=/`, and live as long as
+the absolute session lifetime.
+
+| Cookie | HttpOnly | Content |
+| --- | --- | --- |
+| `_access` | yes | Signed JWT (HS256), valid `AUTH_ACCESS_TOKEN_MINUTES` (15) |
+| `_refresh` | yes | Opaque token, stored only as a SHA-256 hash; rotated on every refresh |
+| `_csrf` | **no** | Session-bound token the frontend copies into the CSRF header |
+
+`Secure` cookies need HTTPS; browsers make an exception for `http://localhost`, so local
+development works with the defaults. For other plain-HTTP hosts set `AUTH_COOKIE_SECURE=false`;
+never in production.
+
+The access token is checked against the session and user on every request, so sign-out,
+deactivation, role changes and password changes take effect immediately.
+
+### CSRF
+
+Every `POST`, `PUT`, `PATCH` and `DELETE` to an authenticated route must send the `_csrf` cookie
+value in the `X-CSRF-Token` header. `GET /api/v1/meta` returns both names as
+`auth.csrfCookie` and `auth.csrfHeader`; clients must read them from there. Public routes must not
+change user state. Login relies on the JSON body plus `SameSite=Strict`.
+
+### Sessions and refresh
+
+- Idle timeout `AUTH_SESSION_IDLE_MINUTES` (480) is measured from the last refresh; absolute
+  lifetime `AUTH_SESSION_ABSOLUTE_HOURS` (168) from login. Neither is extended by normal requests.
+- On `401 ACCESS_TOKEN_EXPIRED` the client calls `/auth/refresh` once (single-flight across
+  concurrent requests) and retries the original request. Any other 401 means "sign in again".
+- Concurrent refreshes from several tabs are safe: a refresh token replaced within the last
+  `AUTH_REFRESH_GRACE_SECONDS` (30) returns 200 with message *Session was already refreshed* and no
+  cookies, because the browser already holds the new ones. Reuse after the grace period is treated
+  as theft: the whole session is revoked.
+
+### Lockout
+
+`AUTH_LOCKOUT_THRESHOLD` (5) consecutive failures lock the account for `AUTH_LOCKOUT_MINUTES` (15);
+`0` disables lockout. A successful sign-in resets the count. Unknown users, wrong passwords and
+inactive accounts return the same 401 with comparable timing. Admin unlock arrives with the
+user-management API. Per-IP rate limiting is **not implemented**; put it in front of the app
+(reverse proxy) until it is.
+
+### Status and error codes
+
+| Status | `errorCode` | Meaning |
+| --- | --- | --- |
+| 401 | `INVALID_CREDENTIALS` | Sign-in failed |
+| 401 | `NOT_AUTHENTICATED` | No, invalid or revoked session |
+| 401 | `ACCESS_TOKEN_EXPIRED` | Call `/auth/refresh`, then retry |
+| 401 | `SESSION_EXPIRED` | Idle or absolute limit reached; sign in again |
+| 403 | `FORBIDDEN` | Role too low |
+| 403 | `CSRF_FAILED` | Missing or wrong CSRF header |
+| 403 | `PASSWORD_CHANGE_REQUIRED` | Only `/auth/me`, `/auth/password` and `/auth/logout` are allowed |
+| 423 | `ACCOUNT_LOCKED` | Temporarily locked |
+| 400 | `WRONG_CURRENT_PASSWORD`, `PASSWORD_POLICY` | Password change rejected |
+
+### Roles
+
+`SUPER_ADMIN` > `ADMIN` > `USER`. Routes declare a minimum with `require_role(Role.ADMIN)`; any
+other route uses `CurrentUser`. A test fails if an API route outside the documented public list
+does not depend on authentication.
+
+## 8. Pagination (*planned*)
+
+To be defined with the first list endpoint (user management).
+
+## 9. Changing the contract
 
 1. Change backend schemas/routes and tests.
 2. `backend`: `uv run python -m app.openapi_export`.

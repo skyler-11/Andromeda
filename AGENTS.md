@@ -20,6 +20,8 @@ Entry point for any AI coding agent (Claude Code, GitHub Copilot, Codex, Cursor 
 | Backend install | `backend`: `uv sync` |
 | Backend checks | `backend`: `uv run ruff check .` · `uv run lint-imports` · `uv run mypy` · `uv run pytest` |
 | Backend dev server | `backend`: `uv run uvicorn app.main:create_app --factory --reload` |
+| Database migrations | `backend`: `uv run alembic upgrade head` · new revision: `uv run alembic revision --autogenerate -m "..."` · Oracle SQL for review: `uv run alembic upgrade head --sql` with `APP_DATABASE_URL=oracle+oracledb://` |
+| First administrator | `backend`: `uv run python -m app.manage create-superadmin --username admin` |
 | Frontend install | `frontend`: `npm ci` |
 | Frontend checks | `frontend`: `npm run lint` · `npm run typecheck` · `npm test` · `npm run build` |
 | Frontend dev server | `frontend`: `npm run dev` (proxies `/api` to the backend on port 8000) |

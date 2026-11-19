@@ -226,7 +226,11 @@ These are implementation checks, not permission to silently change the intended 
    required settings neither loads them nor registers routes; enabled modules with invalid settings
    fail startup without echoing values; unknown, duplicate and missing-prerequisite names fail.
 3. Prove the central Alembic revision strategy and Oracle SQL generation with one optional module.
-   *Open.*
+   **Partly validated** by `backend/tests/integration/test_migrations.py`: the platform history
+   upgrades SQLite to match the models exactly and downgrades cleanly; offline Oracle SQL targets
+   Oracle 19 by default (SMALLINT booleans, TIMESTAMP, identity columns) and native BOOLEAN with
+   `-x oracle_version=23`. Still open: a module's revisions in the same history, and running the
+   SQL on a real Oracle database.
 4. ~~Choose how frontend OpenAPI types are generated and checked into CI.~~ **Decided:** the
    backend exports `backend/openapi.json` (a pytest snapshot test fails when it is stale);
    `openapi-typescript` generates `frontend/src/platform/api/schema.gen.ts` and CI runs it with

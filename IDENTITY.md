@@ -154,11 +154,15 @@ The full charter (lanes, handoffs, orchestration) will live in `.claude/TEAM.md`
 
 ## Status
 
-**Pre-alpha, skeleton in place.** Identity, architecture, the agent team and a runnable skeleton
-exist: FastAPI platform (settings, response envelope, error handling, request IDs, security
-headers, health and metadata routes, explicit module registration) and a React + TypeScript shell
-that composes routes from enabled modules. Import boundaries, API-type drift, lint, types and
-tests are checked locally and by a GitHub Actions workflow (not yet run on GitHub). No
-authentication, migrations, deployment kit or optional modules yet.
+**Pre-alpha, skeleton and authentication in place.** Identity, architecture, the agent team and a
+runnable skeleton exist: FastAPI platform (settings, response envelope, error handling, request IDs,
+security headers, health and metadata routes, explicit module registration) and a React +
+TypeScript shell that composes routes from enabled modules. Local authentication (cookie sessions
+with refresh rotation, CSRF, lockout, roles, forced password change), Alembic migrations with
+reviewable Oracle SQL, and a CLI for the first administrator are built and tested. Import
+boundaries, API-type drift, lint, types and tests are checked locally and by a GitHub Actions
+workflow (not yet run on GitHub). No user-management API, deployment kit or optional modules yet;
+Oracle is not yet validated against a real database.
 
-Next: authentication and the database/migration foundation, then Oracle validation.
+Next: user management (with the pagination envelope), then the deployment kit and Oracle
+validation.

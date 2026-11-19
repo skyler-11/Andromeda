@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import type { FrontendModule } from '@/platform/registry/registry'
-import { metaEnvelope, stubApi } from '@/test/api'
+import { envelope, errorResponse, metaEnvelope, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
 
@@ -12,9 +13,19 @@ const demoModule: FrontendModule = {
   routes: [{ path: 'demo', element: <p>Demo page</p> }],
 }
 
+const signedIn = (modules: string[] = []) => ({
+  '/api/v1/meta': { body: metaEnvelope(modules) },
+  '/api/v1/auth/me': envelope(testUser()),
+})
+
+const signedOut = {
+  '/api/v1/meta': { body: metaEnvelope() },
+  '/api/v1/auth/me': errorResponse(401, 'NOT_AUTHENTICATED'),
+}
+
 describe('App', () => {
   it('renders the shell with the backend-provided app name', async () => {
-    stubApi({ '/api/v1/meta': { body: metaEnvelope() } })
+    stubApi(signedIn())
 
     render(<App catalog={[demoModule]} />)
 
@@ -24,7 +35,7 @@ describe('App', () => {
   })
 
   it('shows navigation and routes only for modules the backend enables', async () => {
-    stubApi({ '/api/v1/meta': { body: metaEnvelope(['demo']) } })
+    stubApi(signedIn(['demo']))
     window.history.pushState({}, '', '/demo')
 
     render(<App catalog={[demoModule]} />)
@@ -34,7 +45,7 @@ describe('App', () => {
   })
 
   it('does not route to a disabled module', async () => {
-    stubApi({ '/api/v1/meta': { body: metaEnvelope() } })
+    stubApi(signedIn())
     window.history.pushState({}, '', '/demo')
 
     render(<App catalog={[demoModule]} />)
@@ -43,20 +54,83 @@ describe('App', () => {
   })
 
   it('shows a startup error when metadata cannot be loaded', async () => {
-    stubApi({
-      '/api/v1/meta': {
-        status: 503,
-        body: {
-          status: 'error',
-          code: 503,
-          message: 'Service is not ready',
-          error: { type: 'AppError', title: 'Service Unavailable', errorCode: 'NOT_READY' },
-        },
-      },
-    })
+    stubApi({ '/api/v1/meta': errorResponse(503, 'NOT_READY', 'Service is not ready') })
 
     render(<App />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Service is not ready')
+  })
+})
+
+describe('Authentication', () => {
+  it('sends signed-out users to sign in, then back to the page they wanted', async () => {
+    stubApi({ ...signedOut, '/api/v1/auth/login': envelope(testUser()) })
+    window.history.pushState({}, '', '/demo')
+
+    render(<App catalog={[demoModule]} />)
+    await userEvent.type(await screen.findByLabelText('Username'), 'alice')
+    await userEvent.type(screen.getByLabelText('Password'), 'correct horse battery')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/demo')
+    expect(screen.getByRole('link', { name: 'Alice Doe' })).toBeInTheDocument()
+  })
+
+  it('shows the server message when sign-in fails', async () => {
+    stubApi({
+      ...signedOut,
+      '/api/v1/auth/login': errorResponse(401, 'INVALID_CREDENTIALS', 'The username or password is incorrect'),
+    })
+
+    render(<App />)
+    await userEvent.type(await screen.findByLabelText('Username'), 'alice')
+    await userEvent.type(screen.getByLabelText('Password'), 'wrong')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The username or password is incorrect')
+    expect(window.location.pathname).toBe('/login')
+  })
+
+  it('requires a pending password change before showing the app', async () => {
+    stubApi({
+      '/api/v1/meta': { body: metaEnvelope() },
+      '/api/v1/auth/me': envelope(testUser({ mustChangePassword: true })),
+      '/api/v1/auth/password': envelope(testUser()),
+    })
+
+    render(<App />)
+    await userEvent.type(await screen.findByLabelText('Current password'), 'temporary password')
+    await userEvent.type(screen.getByLabelText('New password'), 'a new long password')
+    await userEvent.type(screen.getByLabelText('Repeat new password'), 'a new long password')
+    expect(screen.queryByRole('heading', { name: 'Test App' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
+
+    expect(await screen.findByRole('heading', { name: 'Test App' })).toBeInTheDocument()
+  })
+
+  it('rejects mismatched new passwords without calling the server', async () => {
+    const fetchMock = stubApi({
+      '/api/v1/meta': { body: metaEnvelope() },
+      '/api/v1/auth/me': envelope(testUser({ mustChangePassword: true })),
+    })
+
+    render(<App />)
+    await userEvent.type(await screen.findByLabelText('Current password'), 'temporary password')
+    await userEvent.type(screen.getByLabelText('New password'), 'a new long password')
+    await userEvent.type(screen.getByLabelText('Repeat new password'), 'something else entirely')
+    await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The new passwords do not match.')
+    expect(fetchMock.mock.calls.some(([request]) => request.url.endsWith('/auth/password'))).toBe(false)
+  })
+
+  it('signs out back to the sign-in page', async () => {
+    stubApi({ ...signedIn(), '/api/v1/auth/logout': envelope(null) })
+
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+
+    expect(await screen.findByRole('heading', { name: 'Sign in to Test App' })).toBeInTheDocument()
   })
 })

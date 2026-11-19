@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
 
 import type { NavItem } from '@/platform/registry/registry'
@@ -5,6 +6,7 @@ import type { NavItem } from '@/platform/registry/registry'
 type AppShellProps = {
   appName: string
   nav: NavItem[]
+  account?: ReactNode
 }
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -12,7 +14,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
   }`
 
-export function AppShell({ appName, nav }: AppShellProps) {
+export function AppShell({ appName, nav, account }: AppShellProps) {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <a
@@ -34,6 +36,7 @@ export function AppShell({ appName, nav }: AppShellProps) {
               </NavLink>
             ))}
           </nav>
+          {account}
         </div>
       </header>
       <main id="main" className="mx-auto max-w-6xl px-4 py-8">

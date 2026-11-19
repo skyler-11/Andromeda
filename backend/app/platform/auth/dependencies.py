@@ -1,0 +1,63 @@
+"""FastAPI dependencies for authentication, CSRF and role checks.
+
+They are synchronous so the per-request session lookup runs in the threadpool. CSRF is enforced
+here for unsafe methods, so every state-changing route must depend on one of these.
+"""
+
+from collections.abc import Callable
+from typing import Annotated
+
+from fastapi import Depends, Request
+from sqlalchemy.orm import Session
+
+from app.platform.auth.constants import CSRF_HEADER, UNSAFE_METHODS, AuthErrorCodes
+from app.platform.auth.constants import AuthErrorMessages as Msg
+from app.platform.auth.models import ROLE_RANK, Role
+from app.platform.auth.repository import AuthRepository
+from app.platform.auth.service import AuthRuntime, AuthService, Principal
+from app.platform.database import get_session
+from app.platform.errors import AppError
+
+
+def get_auth_runtime(request: Request) -> AuthRuntime:
+    runtime: AuthRuntime = request.app.state.auth
+    return runtime
+
+
+def get_auth_service(
+    session: Annotated[Session, Depends(get_session)],
+    runtime: Annotated[AuthRuntime, Depends(get_auth_runtime)],
+) -> AuthService:
+    return AuthService(AuthRepository(session), runtime)
+
+
+def authenticated_principal(
+    request: Request, service: Annotated[AuthService, Depends(get_auth_service)]
+) -> Principal:
+    """Any signed-in user, including one who still has to change their password."""
+    principal = service.authenticate(request.cookies.get(service.runtime.cookies.access))
+    if request.method in UNSAFE_METHODS:
+        service.verify_csrf(principal.session_id, request.headers.get(CSRF_HEADER))
+    return principal
+
+
+def current_user(
+    principal: Annotated[Principal, Depends(authenticated_principal)],
+) -> Principal:
+    if principal.must_change_password:
+        raise AppError(403, Msg.PASSWORD_CHANGE_REQUIRED, AuthErrorCodes.PASSWORD_CHANGE_REQUIRED)
+    return principal
+
+
+def require_role(minimum: Role) -> Callable[[Principal], Principal]:
+    """Roles are ranked: SUPER_ADMIN includes ADMIN, which includes USER."""
+
+    def dependency(user: Annotated[Principal, Depends(current_user)]) -> Principal:
+        if ROLE_RANK[user.role] < ROLE_RANK[minimum]:
+            raise AppError(403, Msg.FORBIDDEN, AuthErrorCodes.FORBIDDEN)
+        return user
+
+    return dependency
+
+
+CurrentUser = Annotated[Principal, Depends(current_user)]

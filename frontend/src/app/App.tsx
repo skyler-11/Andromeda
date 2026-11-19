@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 
 import { MODULE_CATALOG } from '@/modules'
+import { AuthProvider } from '@/platform/auth/AuthProvider.view'
 import type { AppMeta } from '@/platform/meta/meta.api'
 import { useAppMeta } from '@/platform/meta/meta.hook'
 import { Loading, StartupError } from '@/platform/pages/pages.view'
@@ -14,7 +15,11 @@ function ReadyApp({ meta, catalog }: { meta: AppMeta; catalog: readonly Frontend
   useEffect(() => {
     document.title = meta.name
   }, [meta.name])
-  return <RouterProvider router={router} />
+  return (
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
+  )
 }
 
 export function App({ catalog = MODULE_CATALOG }: { catalog?: readonly FrontendModule[] }) {

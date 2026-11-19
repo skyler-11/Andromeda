@@ -60,6 +60,7 @@ def test_meta_lists_no_modules_by_default(client: TestClient) -> None:
         "version": APP_VERSION,
         "platformVersion": PLATFORM_VERSION,
         "modules": [],
+        "auth": {"csrfCookie": "andromeda_csrf", "csrfHeader": "X-CSRF-Token"},
     }
 
 

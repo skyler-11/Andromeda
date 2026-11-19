@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request
 
+from app.platform.auth.constants import CSRF_HEADER
 from app.platform.constants import ErrorCodes, Messages
 from app.platform.database import Database, get_database
 from app.platform.errors import AppError
@@ -22,12 +23,18 @@ class ReadyData(ApiModel):
     checks: dict[str, Literal["up"]]
 
 
+class AuthMeta(ApiModel):
+    csrf_cookie: str
+    csrf_header: str
+
+
 class AppMeta(ApiModel):
     name: str
     short_name: str
     version: str
     platform_version: str
     modules: list[str]
+    auth: AuthMeta
 
 
 @router.get("/health/live", tags=["platform"])
@@ -57,6 +64,7 @@ async def meta(request: Request) -> SuccessEnvelope[AppMeta]:
             version=request.app.state.app_version,
             platform_version=PLATFORM_VERSION,
             modules=list(request.app.state.enabled_modules),
+            auth=AuthMeta(csrf_cookie=request.app.state.auth.cookies.csrf, csrf_header=CSRF_HEADER),
         ),
         Messages.META,
     )
