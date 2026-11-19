@@ -61,7 +61,7 @@ domain code (eMeal, NTE/DA cases, HRIS-specific rules), branding and history are
 
 | Layer | Choice |
 | --- | --- |
-| Frontend | TypeScript (strict), React 19, Vite, Tailwind CSS v4, React Router 7 |
+| Frontend | TypeScript (strict), React 19, Vite, Tailwind CSS v4, React Router 8 |
 | Backend | FastAPI, Pydantic v2, SQLAlchemy 2 (**synchronous by default**), Alembic, structlog |
 | Database | SQLite for development; Oracle optional (thin or thick mode) |
 | Cache | In-memory by default; Redis when running several workers |

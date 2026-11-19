@@ -47,7 +47,7 @@ next app without making the template harder to understand? If not, it does not b
 
 ## Stack facts
 
-- Frontend: TypeScript (strict), React 19, Vite, Tailwind CSS v4, React Router 7. Layers:
+- Frontend: TypeScript (strict), React 19, Vite, Tailwind CSS v4, React Router 8. Layers:
   `*.api.ts` → `*.hook.ts` → `*.view.tsx`. API types are generated from the backend's OpenAPI
   schema, never hand-written duplicates.
 - Backend: FastAPI, Pydantic v2, SQLAlchemy 2 **synchronous by default**, Alembic, structlog.

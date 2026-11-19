@@ -236,8 +236,9 @@ These are implementation checks, not permission to silently change the intended 
 5. Prove the `template` remote update workflow with a sample app before promising painless updates.
    *Open.*
 
-Tooling pins found during the skeleton: TypeScript 5.9 (openapi-typescript does not yet accept
-TypeScript 6/7) and React Router 7 (8 is available; upgrading is a separate decision).
+Tooling pins: TypeScript 5.9, because openapi-typescript 7.13 requires TypeScript 5 and
+typescript-eslint requires below 6.1; revisit when both accept TypeScript 7. React Router 8, which
+with other dependencies sets the Node floor to 22.22.2 or 24.15.
 
 Until these checks pass, describe the decisions as intended architecture, not implemented
 capabilities.
