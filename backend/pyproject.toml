@@ -1,0 +1,67 @@
+[project]
+name = "andromeda-backend"
+version = "0.1.0"
+description = "Andromeda starter backend: FastAPI platform with optional modules."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.7",
+    "sqlalchemy>=2.0.36",
+    "structlog>=24.4",
+]
+
+[project.optional-dependencies]
+oracle = ["oracledb>=2.4"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.7",
+    "mypy>=1.13",
+    "import-linter>=2.1",
+    "httpx2>=2.16.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "T20"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app", "tests"]
+
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "Platform does not import modules, features or the composition root"
+type = "forbidden"
+source_modules = ["app.platform"]
+forbidden_modules = ["app.modules", "app.features", "app.main"]
+
+[[tool.importlinter.contracts]]
+name = "Modules do not import app features or the composition root"
+type = "forbidden"
+source_modules = ["app.modules"]
+forbidden_modules = ["app.features", "app.main"]
+
+[[tool.importlinter.contracts]]
+name = "Features do not import the composition root"
+type = "forbidden"
+source_modules = ["app.features"]
+forbidden_modules = ["app.main"]

@@ -1,0 +1,59 @@
+"""Platform routes: liveness, readiness and public application metadata."""
+
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Request
+
+from app.platform.constants import ErrorCodes, Messages
+from app.platform.database import Database, get_database
+from app.platform.errors import AppError
+from app.platform.responses import ApiModel, ErrorEnvelope, SuccessEnvelope, success
+
+router = APIRouter()
+
+
+class LiveData(ApiModel):
+    status: Literal["up"] = "up"
+
+
+class ReadyData(ApiModel):
+    status: Literal["up"] = "up"
+    checks: dict[str, Literal["up"]]
+
+
+class AppMeta(ApiModel):
+    name: str
+    short_name: str
+    version: str
+    modules: list[str]
+
+
+@router.get("/health/live", tags=["platform"])
+async def live() -> SuccessEnvelope[LiveData]:
+    return success(LiveData(), Messages.LIVE)
+
+
+@router.get(
+    "/health/ready",
+    tags=["platform"],
+    responses={503: {"model": ErrorEnvelope}},
+)
+def ready(database: Annotated[Database, Depends(get_database)]) -> SuccessEnvelope[ReadyData]:
+    # Sync route: FastAPI runs it in the threadpool, keeping the DB call off the event loop.
+    if not database.ping():
+        raise AppError(503, Messages.NOT_READY, ErrorCodes.NOT_READY)
+    return success(ReadyData(checks={"database": "up"}), Messages.READY)
+
+
+@router.get("/meta", tags=["platform"])
+async def meta(request: Request) -> SuccessEnvelope[AppMeta]:
+    settings = request.app.state.settings
+    return success(
+        AppMeta(
+            name=settings.name,
+            short_name=settings.short_name,
+            version=settings.version,
+            modules=list(request.app.state.enabled_modules),
+        ),
+        Messages.META,
+    )

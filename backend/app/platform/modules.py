@@ -1,0 +1,97 @@
+"""Explicit registration of optional modules (see ARCHITECTURE.md §4).
+
+The composition root passes a catalog of ModuleSpec objects. Only enabled modules have their
+settings loaded and their register function called; disabled modules leave no trace.
+"""
+
+from collections.abc import Callable, Sequence
+from contextlib import AbstractAsyncContextManager
+from dataclasses import dataclass, field
+from typing import Any
+
+from fastapi import APIRouter, FastAPI
+from pydantic import ValidationError
+from pydantic_settings import BaseSettings
+
+from app.platform.constants import ModuleErrors
+
+LifespanFactory = Callable[[FastAPI], AbstractAsyncContextManager[None]]
+
+
+class ModuleConfigError(RuntimeError):
+    """Raised at startup when the enabled-module configuration is unusable."""
+
+
+@dataclass
+class Registrar:
+    """The only surface through which modules and features attach to the app."""
+
+    app: FastAPI
+    api_prefix: str
+    lifespans: list[LifespanFactory] = field(default_factory=list)
+
+    def include_router(self, router: APIRouter, prefix: str = "") -> None:
+        self.app.include_router(router, prefix=f"{self.api_prefix}{prefix}")
+
+    def add_lifespan(self, factory: LifespanFactory) -> None:
+        """Register startup/shutdown resources; shutdown runs in reverse order."""
+        self.lifespans.append(factory)
+
+
+@dataclass(frozen=True)
+class ModuleSpec:
+    name: str
+    register: Callable[[Registrar, Any], None]
+    settings_cls: type[BaseSettings] | None = None
+    requires: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class EnabledModule:
+    spec: ModuleSpec
+    settings: BaseSettings | None
+
+
+def _describe(exc: ValidationError) -> str:
+    # Never include input values: module settings often contain secrets.
+    return "; ".join(
+        f"{'.'.join(str(part) for part in err['loc']) or '<root>'}: {err['msg']}"
+        for err in exc.errors(include_input=False, include_url=False)
+    )
+
+
+def resolve_modules(enabled: Sequence[str], catalog: Sequence[ModuleSpec]) -> list[EnabledModule]:
+    by_name = {spec.name: spec for spec in catalog}
+
+    seen: set[str] = set()
+    for name in enabled:
+        if name in seen:
+            raise ModuleConfigError(ModuleErrors.DUPLICATE.format(name=name))
+        seen.add(name)
+
+    unknown = [name for name in enabled if name not in by_name]
+    if unknown:
+        raise ModuleConfigError(
+            ModuleErrors.UNKNOWN.format(
+                names=", ".join(unknown), available=", ".join(sorted(by_name)) or "none"
+            )
+        )
+
+    resolved: list[EnabledModule] = []
+    for name in enabled:
+        spec = by_name[name]
+        missing = [req for req in spec.requires if req not in seen]
+        if missing:
+            raise ModuleConfigError(
+                ModuleErrors.MISSING_PREREQUISITE.format(name=name, missing=", ".join(missing))
+            )
+        settings: BaseSettings | None = None
+        if spec.settings_cls is not None:
+            try:
+                settings = spec.settings_cls()
+            except ValidationError as exc:
+                raise ModuleConfigError(
+                    ModuleErrors.INVALID_SETTINGS.format(name=name, problems=_describe(exc))
+                ) from None
+        resolved.append(EnabledModule(spec=spec, settings=settings))
+    return resolved

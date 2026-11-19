@@ -1,0 +1,63 @@
+"""Composition root: the only place that wires platform, optional modules and app features."""
+
+from collections.abc import AsyncIterator, Sequence
+from contextlib import AsyncExitStack, asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.features import register_features
+from app.modules import MODULE_CATALOG
+from app.platform import routes
+from app.platform.constants import LogEvents
+from app.platform.database import Database
+from app.platform.errors import register_error_handlers
+from app.platform.logging import configure_logging, get_logger
+from app.platform.middleware import RequestContextMiddleware
+from app.platform.modules import ModuleSpec, Registrar, resolve_modules
+from app.platform.settings import PlatformSettings
+
+
+def create_app(
+    settings: PlatformSettings | None = None,
+    module_catalog: Sequence[ModuleSpec] = MODULE_CATALOG,
+) -> FastAPI:
+    settings = settings or PlatformSettings()
+    configure_logging(settings)
+    log = get_logger()
+    enabled = resolve_modules(settings.modules, module_catalog)
+    database = Database(settings.database_url)
+    prefix = settings.api_prefix
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        async with AsyncExitStack() as stack:
+            stack.callback(database.dispose)
+            for factory in registrar.lifespans:
+                await stack.enter_async_context(factory(app))
+            log.info(LogEvents.STARTUP, modules=[m.spec.name for m in enabled])
+            yield
+            log.info(LogEvents.SHUTDOWN)
+
+    is_production = settings.environment == "production"
+    app = FastAPI(
+        title=settings.name,
+        version=settings.version,
+        lifespan=lifespan,
+        openapi_url=f"{prefix}/openapi.json",
+        docs_url=None if is_production else f"{prefix}/docs",
+        redoc_url=None,
+    )
+    app.state.settings = settings
+    app.state.database = database
+    app.state.enabled_modules = tuple(m.spec.name for m in enabled)
+
+    register_error_handlers(app)
+    app.add_middleware(RequestContextMiddleware)
+    app.include_router(routes.router, prefix=prefix)
+
+    registrar = Registrar(app=app, api_prefix=prefix)
+    for module in enabled:
+        module.spec.register(registrar, module.settings)
+        log.info(LogEvents.MODULE_ENABLED, module=module.spec.name)
+    register_features(registrar)
+    return app
