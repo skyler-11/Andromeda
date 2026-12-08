@@ -65,6 +65,13 @@ export type IconButtonProps = Omit<ComponentPropsWithRef<'button'>, 'children'> 
     tooltipPlacement?: TooltipPlacement
     /** Replaces the icon with a spinner and disables the button. */
     loading?: boolean
+    /**
+     * Tooltip text other than the label, e.g. why the action is unavailable. Unlike the label it is
+     * also announced (as a description). Pair with `aria-disabled` rather than `disabled`, which
+     * would stop the button receiving the focus and hover that show the tooltip.
+     */
+    tooltip?: string
+    tooltipAlign?: 'center' | 'end'
   }
 
 export function IconButton({
@@ -74,13 +81,15 @@ export function IconButton({
   size,
   type = 'button',
   tooltipPlacement = 'top',
+  tooltip,
+  tooltipAlign,
   loading = false,
   disabled,
   className,
   ...rest
 }: IconButtonProps) {
   return (
-    <Tooltip content={label} placement={tooltipPlacement} decorative>
+    <Tooltip content={tooltip ?? label} placement={tooltipPlacement} decorative={tooltip === undefined} align={tooltipAlign}>
       <button
         type={type}
         aria-label={label}

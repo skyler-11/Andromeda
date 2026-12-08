@@ -12,6 +12,7 @@ import { ResetPassword } from './ResetPassword.view'
 import { UserForm } from './UserForm.view'
 import type { ManagedUser } from './users.api'
 import { useUsers } from './users.hook'
+import { USERS_TEXT } from './users.messages'
 
 type Panel =
   | { kind: 'create' }
@@ -20,6 +21,31 @@ type Panel =
 
 // The API rejects pages beyond this; refining the search is the way to reach further results.
 const MAX_PAGE = 10000
+
+/** Locked by an administrator-only lock, or by a per-network lock that has not yet expired. */
+function isLocked(user: ManagedUser, now = Date.now()): boolean {
+  return user.requiresUnlock || (user.lockedUntil !== null && new Date(user.lockedUntil).getTime() > now)
+}
+
+function LockStatus({ user }: { user: ManagedUser }) {
+  if (!isLocked(user)) return null
+  return (
+    <>
+      <Badge dot tone="danger">
+        {USERS_TEXT.status.locked}
+      </Badge>
+      {user.requiresUnlock ? (
+        <span className="text-xs font-medium text-danger-soft-fg">{USERS_TEXT.status.needsAdminUnlock}</span>
+      ) : (
+        user.lockedUntil && (
+          <span className="text-xs text-danger-soft-fg">
+            {USERS_TEXT.status.lockedUntil(new Date(user.lockedUntil).toLocaleString())}
+          </span>
+        )
+      )}
+    </>
+  )
+}
 
 const ROLE_TINTS: Record<Role, Tint> = { USER: 'neutral', ADMIN: 'info', SUPER_ADMIN: 'secondary' }
 
@@ -36,21 +62,24 @@ const COLUMNS: Column<ManagedUser>[] = [
       <div className="flex flex-col items-start gap-1">
         <Badge dot tone={user.isActive ? 'success' : 'neutral'}>{user.isActive ? 'Active' : 'Inactive'}</Badge>
         {user.mustChangePassword && <span className="text-xs text-fg-muted">Password change required</span>}
-        {user.lockedUntil && (
-          <span className="text-xs text-danger-soft-fg">Lock until {new Date(user.lockedUntil).toLocaleString()}</span>
-        )}
+        <LockStatus user={user} />
       </div>
     ),
   },
 ]
 
-/** Rendered behind `RequireRole minRole="ADMIN"`, which shows the 403 page to other users. */
-export function UserManagementPage() {
-  const actor = useCurrentUser()
-  return <UsersScreen actor={actor} />
+type PageProps = {
+  /** From `/meta`: offer emailed set-password links as well as temporary passwords. */
+  passwordLinks?: boolean
 }
 
-function UsersScreen({ actor }: { actor: CurrentUser }) {
+/** Rendered behind `RequireRole minRole="ADMIN"`, which shows the 403 page to other users. */
+export function UserManagementPage({ passwordLinks = false }: PageProps) {
+  const actor = useCurrentUser()
+  return <UsersScreen actor={actor} passwordLinks={passwordLinks} />
+}
+
+function UsersScreen({ actor, passwordLinks }: { actor: CurrentUser; passwordLinks: boolean }) {
   const users = useUsers()
   const [searchText, setSearchText] = useState('')
   const [panel, setPanel] = useState<Panel | null>(null)
@@ -82,7 +111,7 @@ function UsersScreen({ actor }: { actor: CurrentUser }) {
     setPanel(null)
   }
 
-  function saved(message: string) {
+  function saved(message?: string) {
     setPanel(null)
     setNotice(message)
     titleRef.current?.focus()
@@ -100,7 +129,7 @@ function UsersScreen({ actor }: { actor: CurrentUser }) {
     setActionError(undefined)
     setUnlocking(user.id)
     try {
-      const unlocked = await users.unlock(user.id)
+      const { user: unlocked } = await users.unlock(user.id)
       setNotice(`Unlocked ${unlocked.username}.`)
     } catch (caught) {
       setActionError(errorMessage(caught))
@@ -118,14 +147,26 @@ function UsersScreen({ actor }: { actor: CurrentUser }) {
         disabled={busy}
         onClick={(event) => openPanel({ kind: 'edit', user }, event.currentTarget)}
       />
-      <IconButton
-        icon={LockOpenIcon}
-        size="sm"
-        label={`Unlock ${user.username}`}
-        loading={unlocking === user.id}
-        disabled={busy}
-        onClick={() => void unlock(user)}
-      />
+      {isLocked(user) ? (
+        <IconButton
+          icon={LockOpenIcon}
+          size="sm"
+          label={`Unlock ${user.username}`}
+          loading={unlocking === user.id}
+          disabled={busy}
+          onClick={() => void unlock(user)}
+        />
+      ) : (
+        // aria-disabled, not disabled: the button stays focusable so the reason can be read.
+        <IconButton
+          icon={LockOpenIcon}
+          size="sm"
+          label={`Unlock ${user.username}`}
+          tooltip={USERS_TEXT.notLocked(user.username)}
+          tooltipAlign="end"
+          aria-disabled="true"
+        />
+      )}
       <IconButton
         icon={KeyIcon}
         size="sm"
@@ -157,13 +198,21 @@ function UsersScreen({ actor }: { actor: CurrentUser }) {
       )}
       <FormError message={actionError} />
       {panel?.kind === 'create' && (
-        <UserForm actor={actor} create={users.create} update={users.update} onCancel={closePanel} onSaved={saved} />
+        <UserForm
+          actor={actor}
+          passwordLinks={passwordLinks}
+          create={users.create}
+          update={users.update}
+          onCancel={closePanel}
+          onSaved={saved}
+        />
       )}
       {panel?.kind === 'edit' && (
         <UserForm
           key={panel.user.id}
           actor={actor}
           user={panel.user}
+          passwordLinks={passwordLinks}
           create={users.create}
           update={users.update}
           onCancel={closePanel}
@@ -174,6 +223,7 @@ function UsersScreen({ actor }: { actor: CurrentUser }) {
         <ResetPassword
           key={panel.user.id}
           user={panel.user}
+          passwordLinks={passwordLinks}
           resetPassword={users.resetPassword}
           onCancel={closePanel}
           onSaved={saved}

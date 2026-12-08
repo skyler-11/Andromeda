@@ -1,5 +1,6 @@
 """Administrative account management rules."""
 
+import secrets
 from math import ceil
 
 from sqlalchemy.exc import IntegrityError
@@ -14,6 +15,7 @@ from app.platform.auth.constants import (
     AuthLogEvents,
 )
 from app.platform.auth.models import Role, User
+from app.platform.auth.password_links import PasswordLinks
 from app.platform.auth.repository import AuthRepository
 from app.platform.auth.schemas import CreateUserRequest, UpdateManagedUserRequest
 from app.platform.auth.service import AuthRuntime, Principal
@@ -27,10 +29,12 @@ class UserManagementService:
         repository: AuthRepository,
         runtime: AuthRuntime,
         audit: AuditRecorder | None = None,
+        links: PasswordLinks | None = None,
     ) -> None:
         self.repo = repository
         self.runtime = runtime
         self.audit = audit or NullAuditRecorder()
+        self.links = links if links is not None and links.available else None
         self.log = get_logger()
 
     def _audit(self, action: str, actor: Principal, user: User, **details: AuditValue) -> None:
@@ -59,12 +63,18 @@ class UserManagementService:
 
     def create_user(self, actor: Principal, request: CreateUserRequest) -> User:
         self._require_role_scope(actor, request.role)
-        self._validate_temporary_password(request.temporary_password)
+        if request.temporary_password is not None:
+            self._validate_temporary_password(request.temporary_password)
+            initial = request.temporary_password
+        else:
+            self._links().require_available(request.email)
+            # Unusable until the link is used: nobody, including the administrator, knows it.
+            initial = secrets.token_urlsafe(32)
         user = User(
             username=request.username,
             display_name=request.display_name,
             email=request.email,
-            password_hash=passwords.hash_password(request.temporary_password),
+            password_hash=passwords.hash_password(initial),
             role=request.role.value,
             is_active=True,
             must_change_password=True,
@@ -78,6 +88,8 @@ class UserManagementService:
                 409, AuthErrorMessages.USERNAME_EXISTS, AuthErrorCodes.USERNAME_EXISTS
             ) from None
         self._audit(AuthAuditActions.USER_CREATED, actor, user, role=user.role)
+        if request.send_setup_link:
+            self._links().send(user, actor.user_id, actor.username, "setup")
         self.repo.commit()
         self.log.info(
             AuthLogEvents.USER_CREATED, actor_id=actor.user_id, user_id=user.id, role=user.role
@@ -120,6 +132,9 @@ class UserManagementService:
             if not request.is_active:
                 self.repo.revoke_user_sessions(user.id, now)
         changed = sorted(request.model_fields_set)
+        # A link sent to an old address or under an old role must not outlive the change.
+        if {"email", "role", "is_active"} & request.model_fields_set:
+            self.repo.delete_unused_links(user.id)
         self._audit(
             AuthAuditActions.USER_UPDATED,
             actor,
@@ -140,22 +155,42 @@ class UserManagementService:
     def unlock_user(self, actor: Principal, user_id: int) -> User:
         self.repo.begin_management_write()
         user = self._managed_user(actor, user_id)
-        self.repo.unlock_user(user.id)
+        self.repo.unlock_user(user.id, user.username)
         self._audit(AuthAuditActions.USER_UNLOCKED, actor, user)
         self.repo.commit()
         self.log.info(AuthLogEvents.USER_UNLOCKED, actor_id=actor.user_id, user_id=user.id)
         return user
 
-    def reset_password(self, actor: Principal, user_id: int, temporary_password: str) -> User:
+    def reset_password(
+        self, actor: Principal, user_id: int, temporary_password: str | None
+    ) -> User:
+        """Set a temporary password, or with None email a one-time set-password link.
+
+        A link leaves the current password working until it is used, so a user who simply
+        forgot theirs is not locked out by the reset itself.
+        """
         self.repo.begin_management_write()
         user = self._managed_user(actor, user_id)
+        if temporary_password is None:
+            self._links().send(user, actor.user_id, actor.username, "reset")
+            self.repo.commit()
+            return user
         self._validate_temporary_password(temporary_password)
         now = self.runtime.clock()
-        self.repo.reset_user_password(user.id, passwords.hash_password(temporary_password), now)
+        self.repo.reset_user_password(
+            user.id, user.username, passwords.hash_password(temporary_password), now
+        )
         self._audit(AuthAuditActions.USER_PASSWORD_RESET, actor, user)
         self.repo.commit()
         self.log.info(AuthLogEvents.USER_PASSWORD_RESET, actor_id=actor.user_id, user_id=user.id)
         return user
+
+    def _links(self) -> PasswordLinks:
+        if self.links is None:
+            raise AppError(
+                400, AuthErrorMessages.PASSWORD_LINK_UNAVAILABLE, AuthErrorCodes.LINK_UNAVAILABLE
+            )
+        return self.links
 
     def _managed_user(self, actor: Principal, user_id: int) -> User:
         user = self.repo.user_by_id_for_update(user_id)

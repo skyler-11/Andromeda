@@ -1,8 +1,10 @@
 """Request and response schemas for authentication endpoints."""
 
+import re
 from datetime import datetime
 
 from pydantic import Field, field_validator, model_validator
+from pydantic_core import PydanticCustomError
 
 from app.platform.auth.models import Role, User
 from app.platform.auth.service import Principal
@@ -10,6 +12,19 @@ from app.platform.responses import ApiModel
 
 # Generous upper bounds stop oversized inputs from reaching the password hasher.
 _MAX_PASSWORD = 1024
+PASSWORD_CHOICE_ERROR = "Provide either a temporary password or ask for an emailed link, not both"  # noqa: S105
+CONTROL_CHARACTER_ERROR = "Must not contain control characters"
+CONTROL_CHARACTER_TYPE = "control_characters"
+# Names reach emails, logs and the audit trail, so line breaks and other control characters are
+# refused rather than stripped.
+_CONTROL_CHARACTERS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+
+
+def _printable(value: str | None) -> str | None:
+    if value is not None and _CONTROL_CHARACTERS.search(value):
+        # A distinct error type lets the frontend show this on the field it belongs to.
+        raise PydanticCustomError(CONTROL_CHARACTER_TYPE, CONTROL_CHARACTER_ERROR)
+    return value
 
 
 class LoginRequest(ApiModel):
@@ -51,6 +66,7 @@ class ManagedUser(ApiModel):
     is_active: bool
     must_change_password: bool
     locked_until: datetime | None
+    requires_unlock: bool
     last_login_at: datetime | None
     created_at: datetime
 
@@ -65,6 +81,7 @@ class ManagedUser(ApiModel):
             is_active=user.is_active,
             must_change_password=user.must_change_password,
             locked_until=user.locked_until,
+            requires_unlock=user.lock_requires_admin,
             last_login_at=user.last_login_at,
             created_at=user.created_at,
         )
@@ -83,7 +100,15 @@ class CreateUserRequest(ApiModel):
     display_name: str = Field(min_length=1, max_length=200)
     email: str | None = Field(default=None, max_length=320)
     role: Role = Role.USER
-    temporary_password: str = Field(min_length=1, max_length=_MAX_PASSWORD)
+    # Exactly one: a temporary password typed by the administrator, or an emailed one-time link.
+    temporary_password: str | None = Field(default=None, min_length=1, max_length=_MAX_PASSWORD)
+    send_setup_link: bool = False
+
+    @model_validator(mode="after")
+    def one_way_to_set_the_password(self) -> "CreateUserRequest":
+        if (self.temporary_password is None) == (not self.send_setup_link):
+            raise ValueError(PASSWORD_CHOICE_ERROR)
+        return self
 
     @field_validator("username", "display_name", mode="before")
     @classmethod
@@ -94,6 +119,11 @@ class CreateUserRequest(ApiModel):
     @classmethod
     def normalize_user_name(cls, value: str) -> str:
         return value.lower()
+
+    @field_validator("username", "display_name", "email", mode="after")
+    @classmethod
+    def no_control_characters(cls, value: str | None) -> str | None:
+        return _printable(value)
 
     @field_validator("email", mode="before")
     @classmethod
@@ -111,6 +141,11 @@ class UpdateManagedUserRequest(ApiModel):
     @classmethod
     def strip_display_name(cls, value: object) -> object:
         return value.strip() if isinstance(value, str) else value
+
+    @field_validator("display_name", "email", mode="after")
+    @classmethod
+    def no_control_characters(cls, value: str | None) -> str | None:
+        return _printable(value)
 
     @field_validator("email", mode="before")
     @classmethod
@@ -130,4 +165,25 @@ class UpdateManagedUserRequest(ApiModel):
 
 
 class ResetPasswordRequest(ApiModel):
-    temporary_password: str = Field(min_length=1, max_length=_MAX_PASSWORD)
+    temporary_password: str | None = Field(default=None, min_length=1, max_length=_MAX_PASSWORD)
+    send_link: bool = False
+
+    @model_validator(mode="after")
+    def one_way_to_reset(self) -> "ResetPasswordRequest":
+        if (self.temporary_password is None) == (not self.send_link):
+            raise ValueError(PASSWORD_CHOICE_ERROR)
+        return self
+
+
+class PasswordLinkRequest(ApiModel):
+    token: str = Field(min_length=20, max_length=200)
+
+
+class CompletePasswordLinkRequest(ApiModel):
+    token: str = Field(min_length=20, max_length=200)
+    new_password: str = Field(min_length=1, max_length=_MAX_PASSWORD)
+
+
+class PasswordLinkInfo(ApiModel):
+    username: str
+    display_name: str

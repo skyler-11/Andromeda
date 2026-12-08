@@ -242,6 +242,15 @@ It uses no locked sections, so no server unlock is needed. ARR adds `X-Forwarded
 trusts forwarded headers from `127.0.0.1` only. Do not add static MIME maps, child `web.config`
 files or nested applications.
 
+Rate limits and sign-in lockout group requests by client address, so check once that the real
+address arrives: with the `audit` module on, sign in from another PC and open **Audit log**. The
+entry's client IP must be that PC's address, not `127.0.0.1` or the server's own address. If it is,
+every user shares one limit; check ARR's proxy settings before going live.
+
+If every administrator is locked out, open a command prompt in the release folder on the server and
+run `.venv\Scripts\python -m app.manage unlock --username <name>`. It clears every sign-in lock on
+that name.
+
 | IIS error | Usual cause |
 | --- | --- |
 | 403.14 | The site's physical path is not the release folder, so `web.config` is not there |

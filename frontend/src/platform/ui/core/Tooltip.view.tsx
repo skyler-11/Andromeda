@@ -16,13 +16,15 @@ type TooltipProps = {
    * from assistive technology, so the name is not read twice.
    */
   decorative?: boolean
+  /** `end` lines the tooltip up with the target's right edge, for targets near the right of a scroll area. */
+  align?: 'center' | 'end'
   className?: string
 }
 
 const placements = { top: 'bottom-full mb-2', bottom: 'top-full mt-2' }
 
 /** Supplementary text on hover and keyboard focus; Escape hides it. Never put essential text here. */
-export function Tooltip({ content, children, placement = 'top', decorative = false, className }: TooltipProps) {
+export function Tooltip({ content, children, placement = 'top', decorative = false, align = 'center', className }: TooltipProps) {
   const id = useId()
   const [open, setOpen] = useState(false)
 
@@ -51,7 +53,8 @@ export function Tooltip({ content, children, placement = 'top', decorative = fal
           role={decorative ? undefined : 'tooltip'}
           aria-hidden={decorative || undefined}
           className={cn(
-            'pointer-events-none absolute left-1/2 z-50 w-max max-w-64 -translate-x-1/2 rounded-lg',
+            'pointer-events-none absolute z-50 w-max max-w-64 rounded-lg',
+            align === 'end' ? 'right-0' : 'left-1/2 -translate-x-1/2',
             'animate-pop-in bg-neutral-900 px-2.5 py-1.5 text-xs font-medium text-white elevate-lg dark:bg-neutral-700',
             placements[placement],
             className,

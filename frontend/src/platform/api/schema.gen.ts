@@ -178,6 +178,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/password-link/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Password Link */
+        post: operations["complete_password_link_api_v1_auth_password_link_complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-link/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inspect Password Link */
+        post: operations["inspect_password_link_api_v1_auth_password_link_inspect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -325,6 +359,8 @@ export interface components {
             modules: string[];
             /** Name */
             name: string;
+            /** Passwordlinks */
+            passwordLinks: boolean;
             /** Platformversion */
             platformVersion: string;
             /** Shortname */
@@ -392,6 +428,13 @@ export interface components {
             /** Newpassword */
             newPassword: string;
         };
+        /** CompletePasswordLinkRequest */
+        CompletePasswordLinkRequest: {
+            /** Newpassword */
+            newPassword: string;
+            /** Token */
+            token: string;
+        };
         /** CreateUserRequest */
         CreateUserRequest: {
             /** Displayname */
@@ -400,8 +443,13 @@ export interface components {
             email?: string | null;
             /** @default USER */
             role: components["schemas"]["Role"];
+            /**
+             * Sendsetuplink
+             * @default false
+             */
+            sendSetupLink: boolean;
             /** Temporarypassword */
-            temporaryPassword: string;
+            temporaryPassword?: string | null;
             /** Username */
             username: string;
         };
@@ -521,6 +569,8 @@ export interface components {
             lockedUntil: string | null;
             /** Mustchangepassword */
             mustChangePassword: boolean;
+            /** Requiresunlock */
+            requiresUnlock: boolean;
             role: components["schemas"]["Role"];
             /** Username */
             username: string;
@@ -581,6 +631,18 @@ export interface components {
             /** Totalpages */
             totalPages: number;
         };
+        /** PasswordLinkInfo */
+        PasswordLinkInfo: {
+            /** Displayname */
+            displayName: string;
+            /** Username */
+            username: string;
+        };
+        /** PasswordLinkRequest */
+        PasswordLinkRequest: {
+            /** Token */
+            token: string;
+        };
         /** ReadyData */
         ReadyData: {
             /** Checks */
@@ -596,8 +658,13 @@ export interface components {
         };
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
+            /**
+             * Sendlink
+             * @default false
+             */
+            sendLink: boolean;
             /** Temporarypassword */
-            temporaryPassword: string;
+            temporaryPassword?: string | null;
         };
         /**
          * Role
@@ -736,6 +803,20 @@ export interface components {
             /** Code */
             code: number;
             data: components["schemas"]["OutboxPage"];
+            /** Message */
+            message: string;
+            /**
+             * Status
+             * @default success
+             * @constant
+             */
+            status: "success";
+        };
+        /** SuccessEnvelope[PasswordLinkInfo] */
+        SuccessEnvelope_PasswordLinkInfo_: {
+            /** Code */
+            code: number;
+            data: components["schemas"]["PasswordLinkInfo"];
             /** Message */
             message: string;
             /**
@@ -1284,6 +1365,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
         };
     };
     logout_api_v1_auth_logout_post: {
@@ -1402,6 +1492,117 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    complete_password_link_api_v1_auth_password_link_complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompletePasswordLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessEnvelope_NoneType_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    inspect_password_link_api_v1_auth_password_link_inspect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessEnvelope_PasswordLinkInfo_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
         };
     };
     refresh_api_v1_auth_refresh_post: {
@@ -1433,6 +1634,15 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

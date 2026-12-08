@@ -18,6 +18,7 @@ const user: ManagedUser = {
   isActive: true,
   mustChangePassword: false,
   lockedUntil: null,
+  requiresUnlock: false,
   lastLoginAt: null,
   createdAt: '2026-01-01T00:00:00Z',
 }
@@ -251,6 +252,7 @@ describe('User management actions', () => {
       displayName: 'Bea Example',
       email: 'bea@example.test',
       role: 'USER',
+      sendSetupLink: false,
       temporaryPassword: 'temporary password',
     })
     expect(csrfHeader).toBe('test-token')
@@ -367,7 +369,7 @@ describe('User management actions', () => {
     expect(await screen.findByText('Password reset for alex.')).toBeInTheDocument()
     expect(await screen.findByRole('row', { name: /Alex Example/ })).toHaveTextContent('Password change required')
     expect(unlockHeader).toBe('test-token')
-    expect(resetBody).toEqual({ temporaryPassword: 'new temporary password' })
+    expect(resetBody).toEqual({ sendLink: false, temporaryPassword: 'new temporary password' })
   })
 
   it('shows password policy errors without claiming a reset succeeded', async () => {
@@ -384,8 +386,11 @@ describe('User management actions', () => {
     await userEvent.type(screen.getByLabelText('Temporary password'), 'short')
     await userEvent.click(screen.getByRole('button', { name: 'Reset password' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The new password must be at least 12 characters')
-    expect(screen.getByLabelText('Temporary password')).toHaveValue('short')
+    const field = screen.getByLabelText('Temporary password')
+    await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'))
+    expect(field).toHaveAccessibleDescription('The new password must be at least 12 characters')
+    expect(field).toHaveFocus()
+    expect(field).toHaveValue('short')
     expect(screen.queryByText('Password reset for alex.')).not.toBeInTheDocument()
   })
 

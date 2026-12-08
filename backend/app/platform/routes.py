@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Request
 
 from app.platform.auth.constants import CSRF_HEADER
+from app.platform.auth.password_links import links_available
 from app.platform.constants import ErrorCodes, Messages
 from app.platform.database import Database, get_database
 from app.platform.errors import AppError
@@ -35,6 +36,8 @@ class AppMeta(ApiModel):
     platform_version: str
     modules: list[str]
     auth: AuthMeta
+    # True when administrators can email one-time set-password links.
+    password_links: bool
 
 
 @router.get("/health/live", tags=["platform"])
@@ -65,6 +68,7 @@ async def meta(request: Request) -> SuccessEnvelope[AppMeta]:
             platform_version=PLATFORM_VERSION,
             modules=list(request.app.state.enabled_modules),
             auth=AuthMeta(csrf_cookie=request.app.state.auth.cookies.csrf, csrf_header=CSRF_HEADER),
+            password_links=links_available(request.app.state.email, settings.public_url),
         ),
         Messages.META,
     )

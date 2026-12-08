@@ -1,4 +1,6 @@
+import itertools
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -30,13 +32,21 @@ def clock() -> FakeClock:
 
 
 @pytest.fixture
-def make_settings() -> SettingsFactory:
+def make_settings(tmp_path: Path) -> SettingsFactory:
+    databases = itertools.count()
+
     def factory(auth: dict[str, Any] | None = None, **overrides: Any) -> PlatformSettings:
+        database = tmp_path / f"test-{next(databases)}.db"
         values: dict[str, Any] = {
             "environment": "test",
-            "database_url": "sqlite://",
+            # A file per app, not an in-memory database: module background jobs (email
+            # delivery, audit retention) run in their own threads, and an in-memory database is
+            # one shared connection, so their commits would interleave with a request's.
+            "database_url": f"sqlite:///{database.as_posix()}",
             "log_json": False,
             "log_level": "WARNING",
+            # Individual tests turn rate limiting on; most sign in many times in a row.
+            "rate_limit_enabled": False,
             "auth": AuthSettings(_env_file=None, **{"secret_key": TEST_SECRET, **(auth or {})}),
         }
         values.update(overrides)

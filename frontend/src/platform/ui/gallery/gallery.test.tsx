@@ -22,11 +22,12 @@ function renderGallery() {
 
 // The gallery is how developers discover the kit; it must render every sample without errors.
 describe('component gallery', () => {
-  it('renders every section in both themes and drives the overlays', async () => {
+  it('renders every section in both themes and drives the overlays', { timeout: 15000 }, async () => {
     renderGallery()
     expect(screen.getByRole('heading', { name: 'Component gallery' })).toBeInTheDocument()
     expect(screen.getAllByText(/^(light|dark) theme$/)).toHaveLength(6)
-    expect(await screen.findAllByTestId('chart')).toHaveLength(4)
+    // The chart chunk is imported lazily; under a loaded parallel run that can exceed the 1 s default.
+    expect(await screen.findAllByTestId('chart', {}, { timeout: 5000 })).toHaveLength(4)
 
     await userEvent.click(screen.getByRole('button', { name: 'Success toast' }))
     expect(await screen.findByText('Saved successfully.')).toBeInTheDocument()

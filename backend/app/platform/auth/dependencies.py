@@ -14,9 +14,11 @@ from app.platform.audit import AuditRecorder, get_audit_recorder
 from app.platform.auth.constants import CSRF_HEADER, UNSAFE_METHODS, AuthErrorCodes
 from app.platform.auth.constants import AuthErrorMessages as Msg
 from app.platform.auth.models import ROLE_RANK, Role
+from app.platform.auth.password_links import PasswordLinks
 from app.platform.auth.repository import AuthRepository
 from app.platform.auth.service import AuthRuntime, AuthService, Principal
 from app.platform.database import get_session
+from app.platform.email import EmailSender, get_email_sender
 from app.platform.errors import AppError
 
 
@@ -31,6 +33,17 @@ def get_auth_service(
     audit: Annotated[AuditRecorder, Depends(get_audit_recorder)],
 ) -> AuthService:
     return AuthService(AuthRepository(session), runtime, audit)
+
+
+def get_password_links(
+    request: Request,
+    service: Annotated[AuthService, Depends(get_auth_service)],
+    email: Annotated[EmailSender, Depends(get_email_sender)],
+) -> PasswordLinks:
+    settings = request.app.state.settings
+    return PasswordLinks(
+        service.repo, service.runtime, service.audit, email, settings.name, settings.public_url
+    )
 
 
 def authenticated_principal(

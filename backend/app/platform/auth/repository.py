@@ -3,10 +3,18 @@
 from datetime import datetime
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, Update, func, or_, select, true, update
+from sqlalchemy import CursorResult, Update, delete, func, or_, select, true, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.platform.auth.models import AuthSession, Role, User
+from app.platform.auth.models import (
+    ADMIN_LOCK_NETWORK,
+    AuthSession,
+    LoginThrottle,
+    PasswordLink,
+    Role,
+    User,
+)
 
 
 class AuthRepository:
@@ -89,31 +97,93 @@ class AuthRepository:
         ).one_or_none()
         return None if row is None else (row[0], row[1])
 
-    def add(self, entity: User | AuthSession) -> None:
+    def add(self, entity: User | AuthSession | PasswordLink) -> None:
         self.session.add(entity)
 
-    def record_failed_login(self, user_id: int, threshold: int, lock_until: datetime) -> bool:
-        """Count a failure; lock and reset the counter at the threshold. Returns True if locked."""
+    def throttle(self, username: str, network: str) -> LoginThrottle | None:
+        return self.session.scalar(
+            select(LoginThrottle)
+            .where(LoginThrottle.username == username, LoginThrottle.network == network)
+            .with_for_update()
+        )
+
+    def throttle_for_update(self, username: str, network: str, now: datetime) -> LoginThrottle:
+        """The (username, network) row, created when missing. Safe against a concurrent insert."""
+        found = self.throttle(username, network)
+        if found is not None:
+            return found
+        row = LoginThrottle(
+            username=username, network=network, failures=0, lock_cycles=0, updated_at=now
+        )
+        try:
+            with self.session.begin_nested():
+                self.session.add(row)
+        except IntegrityError:
+            existing = self.throttle(username, network)
+            if existing is None:
+                raise
+            return existing
+        return row
+
+    def clear_throttles(self, username: str, network: str | None = None) -> None:
+        conditions = [LoginThrottle.username == username]
+        if network is not None:
+            conditions.append(LoginThrottle.network == network)
+        self.session.execute(delete(LoginThrottle).where(*conditions))
+
+    def count_failure(self, throttle_id: int, now: datetime) -> int:
+        """Atomically add a failure; returns the new count (safe under concurrent sign-ins)."""
+        result = self.session.execute(
+            update(LoginThrottle)
+            .where(LoginThrottle.id == throttle_id)
+            .values(failures=LoginThrottle.failures + 1, updated_at=now)
+            .returning(LoginThrottle.failures)
+        )
+        return int(result.scalar_one())
+
+    def start_lock_cycle(self, throttle_id: int, threshold: int) -> int | None:
+        """Atomically turn `threshold` failures into a new lock cycle; only one caller wins."""
+        result = self.session.execute(
+            update(LoginThrottle)
+            .where(LoginThrottle.id == throttle_id, LoginThrottle.failures >= threshold)
+            .values(failures=0, lock_cycles=LoginThrottle.lock_cycles + 1)
+            .returning(LoginThrottle.lock_cycles)
+        )
+        cycle = result.scalar_one_or_none()
+        return None if cycle is None else int(cycle)
+
+    def set_throttle_lock(self, throttle_id: int, locked_until: datetime | None) -> None:
         self.session.execute(
-            update(User)
-            .where(User.id == user_id)
-            .values(failed_login_count=User.failed_login_count + 1)
+            update(LoginThrottle)
+            .where(LoginThrottle.id == throttle_id)
+            .values(locked_until=locked_until)
         )
-        if threshold <= 0:
-            return False
-        locked = self._execute(
-            update(User)
-            .where(User.id == user_id, User.failed_login_count >= threshold)
-            .values(failed_login_count=0, locked_until=lock_until)
+
+    def delete_unused_links(self, user_id: int) -> None:
+        self.session.execute(
+            delete(PasswordLink).where(
+                PasswordLink.user_id == user_id, PasswordLink.used_at.is_(None)
+            )
         )
-        return locked.rowcount == 1
+
+    def purge_stale_throttles(self, before: datetime) -> None:
+        """Forget networks with no recent failures and no current lock; never admin locks."""
+        self.session.execute(
+            delete(LoginThrottle).where(
+                LoginThrottle.network != ADMIN_LOCK_NETWORK,
+                LoginThrottle.updated_at < before,
+                or_(LoginThrottle.locked_until.is_(None), LoginThrottle.locked_until < before),
+            )
+        )
+
+    def mark_user_locked(self, user_id: int, locked_until: datetime, requires_admin: bool) -> None:
+        values: dict[str, Any] = {"locked_until": locked_until}
+        if requires_admin:
+            values["lock_requires_admin"] = True
+        self.session.execute(update(User).where(User.id == user_id).values(**values))
 
     def record_successful_login(self, user_id: int, now: datetime) -> None:
-        self.session.execute(
-            update(User)
-            .where(User.id == user_id)
-            .values(failed_login_count=0, locked_until=None, last_login_at=now)
-        )
+        self.session.execute(update(User).where(User.id == user_id).values(last_login_at=now))
 
     def rotate_refresh(self, session_id: str, old_hash: str, new_hash: str, now: datetime) -> bool:
         """Compare-and-swap, so two concurrent refreshes cannot both rotate the same token."""
@@ -158,23 +228,30 @@ class AuthRepository:
             .values(revoked_at=now)
         )
 
-    def unlock_user(self, user_id: int) -> None:
+    def unlock_user(self, user_id: int, username: str) -> None:
         self.session.execute(
-            update(User).where(User.id == user_id).values(failed_login_count=0, locked_until=None)
+            update(User)
+            .where(User.id == user_id)
+            .values(locked_until=None, lock_requires_admin=False)
         )
+        self.clear_throttles(username)
 
-    def reset_user_password(self, user_id: int, password_hash: str, now: datetime) -> None:
+    def reset_user_password(
+        self, user_id: int, username: str, password_hash: str, now: datetime
+    ) -> None:
         self.session.execute(
             update(User)
             .where(User.id == user_id)
             .values(
                 password_hash=password_hash,
                 must_change_password=True,
-                failed_login_count=0,
                 locked_until=None,
+                lock_requires_admin=False,
                 updated_at=now,
             )
         )
+        self.clear_throttles(username)
+        self.delete_unused_links(user_id)
         self.revoke_user_sessions(user_id, now)
 
     def set_password(self, user_id: int, password_hash: str, *, must_change: bool) -> None:

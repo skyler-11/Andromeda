@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-type StubResponse = { status?: number; body: unknown }
+type StubResponse = { status?: number; body: unknown; headers?: Record<string, string> }
 type StubRoute = StubResponse | ((request: Request) => StubResponse | Promise<StubResponse>)
 
 /** Stub fetch so each path returns the given status and JSON body, or a per-request handler's. */
@@ -8,8 +8,8 @@ export function stubApi(routes: Record<string, StubRoute>) {
   const fetchMock = vi.fn(async (request: Request) => {
     const route = routes[new URL(request.url).pathname]
     if (!route) return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } })
-    const { status = 200, body } = typeof route === 'function' ? await route(request) : route
-    return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+    const { status = 200, body, headers } = typeof route === 'function' ? await route(request) : route
+    return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } })
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
@@ -32,7 +32,7 @@ export function errorResponse(status: number, errorCode: string, message = error
   }
 }
 
-export function metaEnvelope(modules: string[] = []) {
+export function metaEnvelope(modules: string[] = [], { passwordLinks = false }: { passwordLinks?: boolean } = {}) {
   return {
     status: 'success',
     code: 200,
@@ -43,6 +43,7 @@ export function metaEnvelope(modules: string[] = []) {
       version: '0.0.0',
       platformVersion: '0.0.0',
       modules,
+      passwordLinks,
       auth: { csrfCookie: 'test_csrf', csrfHeader: 'X-CSRF-Token' },
     },
   }

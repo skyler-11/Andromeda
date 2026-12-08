@@ -5,9 +5,10 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Path, Query, status
 
 from app.platform.auth.constants import AuthMessages
-from app.platform.auth.dependencies import get_auth_service, require_role
+from app.platform.auth.dependencies import get_auth_service, get_password_links, require_role
 from app.platform.auth.management import UserManagementService
 from app.platform.auth.models import Role
+from app.platform.auth.password_links import PasswordLinks
 from app.platform.auth.schemas import (
     CreateUserRequest,
     ManagedUser,
@@ -22,10 +23,11 @@ router = APIRouter(prefix="/admin/users", tags=["user management"])
 
 Admin = Annotated[Principal, Depends(require_role(Role.ADMIN))]
 Auth = Annotated[AuthService, Depends(get_auth_service)]
+Links = Annotated[PasswordLinks, Depends(get_password_links)]
 
 
-def _management_service(auth: Auth) -> UserManagementService:
-    return UserManagementService(auth.repo, auth.runtime, auth.audit)
+def _management_service(auth: Auth, links: Links) -> UserManagementService:
+    return UserManagementService(auth.repo, auth.runtime, auth.audit, links)
 
 
 Management = Annotated[UserManagementService, Depends(_management_service)]
@@ -65,7 +67,10 @@ def create_user(
     service: Management,
 ) -> SuccessEnvelope[ManagedUser]:
     user = service.create_user(actor, body)
-    return success(ManagedUser.of(user), AuthMessages.USER_CREATED, code=201)
+    message = (
+        AuthMessages.USER_CREATED_LINK_SENT if body.send_setup_link else AuthMessages.USER_CREATED
+    )
+    return success(ManagedUser.of(user), message, code=201)
 
 
 @router.patch("/{user_id}", responses=_errors(401, 403, 404, 409))
@@ -100,4 +105,5 @@ def reset_user_password(
     service: Management,
 ) -> SuccessEnvelope[ManagedUser]:
     user = service.reset_password(actor, user_id, body.temporary_password)
-    return success(ManagedUser.of(user), AuthMessages.PASSWORD_RESET)
+    message = AuthMessages.LINK_SENT if body.send_link else AuthMessages.PASSWORD_RESET
+    return success(ManagedUser.of(user), message)

@@ -4,7 +4,7 @@ from typing import Annotated, Literal, Self
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-from app.platform.constants import TlsErrors
+from app.platform.constants import SettingsErrors, TlsErrors
 
 # Later files win: secrets/app.env holds passwords and keys so .env can stay non-secret.
 ENV_FILES = (".env", "secrets/app.env")
@@ -23,12 +23,24 @@ class AuthSettings(BaseSettings):
     session_idle_minutes: int = Field(default=480, ge=5)
     session_absolute_hours: int = Field(default=168, ge=1)
     refresh_grace_seconds: int = Field(default=30, ge=0, le=300)
-    lockout_threshold: int = Field(default=5, ge=0)
-    lockout_minutes: int = Field(default=15, ge=1)
     password_min_length: int = Field(default=12, ge=8, le=128)
     cookie_secure: bool = True
     cookie_samesite: Literal["strict", "lax"] = "strict"
     cookie_path: str = "/"
+    # Progressive lockout per username and client network: after `lockout_threshold` failures
+    # the pair is locked for `lockout_minutes`, doubling each cycle up to `lockout_max_minutes`.
+    # After `lockout_admin_after_cycles` cycles the account needs an administrator to unlock it
+    # (0 turns that off). A threshold of 0 turns lockout off entirely.
+    lockout_threshold: int = Field(default=5, ge=0)
+    lockout_minutes: int = Field(default=1, ge=1)
+    lockout_max_minutes: int = Field(default=30, ge=1)
+    lockout_admin_after_cycles: int = Field(default=5, ge=0)
+    # Per-minute limits for authentication endpoints (applied only when rate limiting is on).
+    login_rate_per_minute: int = Field(default=10, ge=1)
+    login_user_rate_per_minute: int = Field(default=5, ge=1)
+    sensitive_rate_per_minute: int = Field(default=30, ge=1)
+    # How long an emailed set-password link stays valid.
+    password_link_hours: int = Field(default=24, ge=1, le=168)
 
 
 class PlatformSettings(BaseSettings):
@@ -51,6 +63,14 @@ class PlatformSettings(BaseSettings):
     # trust store when unset. Verification may only be switched off outside production.
     ca_bundle: Path | None = None
     tls_verify: bool = True
+    # Request limits, checked before the body is read.
+    max_body_bytes: int = Field(default=1_048_576, ge=1024)
+    max_url_length: int = Field(default=4096, ge=256)
+    # Per-client limit for API requests, per minute. Production refuses to start with it off.
+    rate_limit_enabled: bool = True
+    rate_limit_per_minute: int = Field(default=300, ge=1)
+    # Public address users open, e.g. https://myapp.example.com; needed for emailed links.
+    public_url: str | None = None
     auth: AuthSettings = Field(default_factory=AuthSettings)
 
     @field_validator("static_dir", "ca_bundle", mode="before")
@@ -59,6 +79,17 @@ class PlatformSettings(BaseSettings):
         # An empty value must not become Path("."), which would expose the working directory.
         if isinstance(value, str) and not value.strip():
             return None
+        return value
+
+    @field_validator("public_url", mode="before")
+    @classmethod
+    def _normalize_public_url(cls, value: object) -> object:
+        if isinstance(value, str):
+            value = value.strip().rstrip("/")
+            if not value:
+                return None
+            if not value.startswith(("https://", "http://")):
+                raise ValueError(SettingsErrors.PUBLIC_URL_SCHEME)
         return value
 
     @model_validator(mode="after")

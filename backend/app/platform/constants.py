@@ -19,6 +19,9 @@ class ErrorMessages:
     VALIDATION: Final = "The request is invalid"
     NOT_FOUND: Final = "The requested resource was not found"
     METHOD_NOT_ALLOWED: Final = "The request method is not allowed"
+    BODY_TOO_LARGE: Final = "The request body is too large"
+    URL_TOO_LONG: Final = "The request address is too long"
+    RATE_LIMITED: Final = "Too many requests. Wait a moment and try again"
 
 
 class ErrorCodes:
@@ -26,6 +29,21 @@ class ErrorCodes:
     VALIDATION: Final = "VALIDATION_FAILED"
     HTTP: Final = "HTTP_ERROR"
     NOT_READY: Final = "NOT_READY"
+    BODY_TOO_LARGE: Final = "BODY_TOO_LARGE"
+    URL_TOO_LONG: Final = "URL_TOO_LONG"
+    RATE_LIMITED: Final = "RATE_LIMITED"
+
+
+class SettingsErrors:
+    PUBLIC_URL_SCHEME: Final = "APP_PUBLIC_URL must start with https:// (or http:// for local use)"
+    REFUSED: Final = "Unsafe production configuration:\n  - {problems}"
+    COOKIE_NOT_SECURE: Final = "AUTH_COOKIE_SECURE must be true (users sign in over HTTPS)"
+    RATE_LIMIT_OFF: Final = "APP_RATE_LIMIT_ENABLED must be true"
+    MEMORY_DATABASE: Final = "APP_DATABASE_URL points to an in-memory database; data would be lost"
+    PUBLIC_URL_HTTP: Final = (
+        "APP_PUBLIC_URL must use https:// so emailed links are not sent in clear"
+    )
+    LOCKOUT_OFF: Final = "AUTH_LOCKOUT_THRESHOLD must be greater than 0"
 
 
 class ModuleErrors:

@@ -113,4 +113,8 @@ Troubleshooting
 - Each setup/service command writes logs\deploy-<action>-<time>.log; service output is in logs\.
 - "Port ... in use": another window or the service is already serving the app.
 - "CONFIGURATION REFUSED": the message names the setting to fix in .env or secrets\app.env.
+- Every administrator locked out: in this folder run
+    .venv\Scripts\python -m app.manage unlock --username <name>
+- Rate limits and lockout use the client address. With the audit module on, an entry's client IP
+  must be the user's PC, not 127.0.0.1; otherwise check the ARR proxy settings.
 - Never share .env, secrets\ or data\; redact secrets from logs before sharing.

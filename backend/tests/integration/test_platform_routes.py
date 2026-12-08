@@ -63,6 +63,7 @@ def test_meta_lists_no_modules_by_default(client: TestClient) -> None:
         "platformVersion": PLATFORM_VERSION,
         "modules": [],
         "auth": {"csrfCookie": "andromeda_csrf", "csrfHeader": "X-CSRF-Token"},
+        "passwordLinks": False,
     }
 
 
@@ -125,7 +126,8 @@ def test_unhandled_error_returns_generic_500_with_headers(
 
 
 def test_docs_are_disabled_in_production(make_client: ClientFactory) -> None:
-    assert make_client(environment="production").get("/api/v1/docs").status_code == 404
+    production = make_client(environment="production", rate_limit_enabled=True)
+    assert production.get("/api/v1/docs").status_code == 404
     assert make_client(environment="development").get("/api/v1/docs").status_code == 200
 
 

@@ -7,6 +7,7 @@ import { RequireAuth, RequireRole } from '@/platform/auth/AuthProvider.view'
 import { ChangePasswordPage } from '@/platform/auth/ChangePassword.view'
 import { PLATFORM_DASHBOARD_ICONS } from '@/platform/dashboard/dashboard.icons'
 import { DashboardPage } from '@/platform/dashboard/Dashboard.view'
+import { SetPasswordPage } from '@/platform/auth/SetPassword.view'
 import { SignInPage } from '@/platform/auth/SignIn.view'
 import { NotFoundPage } from '@/platform/errors/ErrorPage.view'
 import { AppShell } from '@/platform/layout/AppShell.view'
@@ -38,6 +39,8 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): 
   const icons = Object.assign({}, PLATFORM_DASHBOARD_ICONS, ...modules.map((module) => module.dashboardIcons ?? {}))
   return [
     { path: '/login', element: <SignInPage appName={meta.name} /> },
+    // Public and outside RequireAuth: reached from an emailed link, signed in or not.
+    { path: '/set-password', element: <SetPasswordPage appName={meta.name} /> },
     {
       path: '/',
       element: (
@@ -52,7 +55,7 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): 
           path: 'admin/users',
           element: (
             <RequireRole minRole="ADMIN">
-              <UserManagementPage />
+              <UserManagementPage passwordLinks={meta.passwordLinks} />
             </RequireRole>
           ),
         },

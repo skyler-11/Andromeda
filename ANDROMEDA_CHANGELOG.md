@@ -81,6 +81,49 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
   They run in CI after the backend and frontend jobs.
 
+### Security
+
+- Hardening, with concepts from the CATHERINE reference reimplemented for FastAPI:
+  - **Startup guard:** production refuses to start with insecure cookies, rate limiting or
+    lockout turned off, an in-memory database, or a non-HTTPS `APP_PUBLIC_URL`. It lists every
+    problem.
+  - **Request limits:** 413 for bodies over `APP_MAX_BODY_BYTES`, including chunked ones, and 414
+    for URLs over `APP_MAX_URL_LENGTH`, before any parsing.
+  - **Rate limiting:** an in-memory sliding window per client for the API (300/min; only
+    `/health/live` is exempt), with stricter limits on sign-in (10/min per client, 5/min per
+    username and network) and on refresh, password change and link endpoints. Responses carry
+    `RateLimit-*` and `Retry-After`. Client addresses forwarded by IIS ARR as `ip:port` are
+    normalised, and IPv6 clients are grouped per /64.
+  - **Progressive lockout** per username and client network:
+    - locks of 1, 2, 4, … minutes, up to 30;
+    - after 5 cycles an administrator must unlock that username (`requiresUnlock`);
+    - unknown names are throttled and admin-locked the same way, so locks reveal nothing;
+    - a timed lock from one network does not lock the user out from another;
+    - `python -m app.manage unlock --username <name>` is the emergency recovery when every
+      administrator is locked out.
+  - **Input:** names and email addresses with control characters are refused (422, detail type
+    `control_characters`), and the user form shows this on the affected field.
+  - **Headers:** a strict Content-Security-Policy on every response (no inline script or style,
+    no external hosts), and HSTS in production.
+  - **One-time set-password links:** when email is enabled, administrators can email a link
+    instead of typing a temporary password, for new accounts and resets.
+    - The token is in the URL fragment, only a hash is stored, and it expires after 24 hours.
+    - New endpoints `/auth/password-link/inspect` and `/complete`, and a `/set-password` page.
+  - **Tests:** a dedicated test file for the request-level hardening, plus lockout and
+    password-link tests.
+
+### Changed (security hardening)
+
+- `AUTH_LOCKOUT_MINUTES` now sets the *first* lock of a doubling sequence (default 1, was 15).
+  Existing `.env` files that keep 15 now start at 15 minutes and cap at `AUTH_LOCKOUT_MAX_MINUTES`;
+  set it to 1 on existing servers.
+- The `failed_login_count` user column is replaced by the `auth_login_throttles` table. The
+  migration adds `lock_requires_admin`; existing accounts start unlocked, and locks that were active
+  before the upgrade are lifted.
+- Create/reset user requests take `temporaryPassword` *or* the link flag, exactly one.
+- Tests use a file-based SQLite database per app. Module background jobs had been interleaving
+  with requests on the shared in-memory connection, causing rare 401s in tests only.
+
 ### Changed
 
 - Visual refresh of the design system for a livelier, DIANA-like feel with Andromeda's colours:

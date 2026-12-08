@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 import { ADMIN } from './env'
 import { navLink, signInAsAdmin } from './helpers'

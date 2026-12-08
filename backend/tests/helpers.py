@@ -28,9 +28,14 @@ class FakeClock:
         self.now += timedelta(**delta)
 
 
-def https_client(app: ASGIApp) -> TestClient:
+def https_client(app: ASGIApp, client_ip: str = "testclient") -> TestClient:
     # HTTPS so the client sends the Secure session cookies.
-    return TestClient(app, base_url="https://testserver", raise_server_exceptions=False)
+    return TestClient(
+        app,
+        base_url="https://testserver",
+        raise_server_exceptions=False,
+        client=(client_ip, 50000),
+    )
 
 
 def add_user(

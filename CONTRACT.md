@@ -48,6 +48,8 @@ exception and must be documented on the endpoint.
   stable machine string. (Deliberate divergence from DIANA, where `code` was sometimes a string.)
 - Messages are safe for users: no stack traces, SQL, internal details or echoed input values.
 - Validation `details` never include the submitted value.
+- A `details[].type` of `control_characters` means that field (`loc`'s last item) contained line
+  breaks, tabs or other control characters; user names, display names and emails refuse them.
 - Unhandled errors return 500 with a generic message; details go to the server log with the
   request ID.
 
@@ -60,6 +62,14 @@ authentication codes in §7. Modules and features define their own codes in thei
   reused; anything else is replaced with a generated ID. Error bodies repeat it as `requestId`.
 - Every response carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
   `Referrer-Policy: no-referrer` and `Cross-Origin-Opener-Policy: same-origin`.
+- Every response carries a strict `Content-Security-Policy`:
+  - `default-src 'self'`, `script-src 'self'` and `style-src 'self'`, with no inline or eval;
+  - `img-src 'self' data:`, `font-src 'self'` and `connect-src 'self'`;
+  - `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` and `frame-ancestors 'none'`.
+
+  Frontend code must not need inline `<script>`/`<style>` elements, `style` attributes in HTML, or
+  external hosts. The development-only API docs page is exempt.
+- Production adds `Strict-Transport-Security: max-age=31536000`.
 
 ## 6. Platform endpoints
 
@@ -67,7 +77,7 @@ authentication codes in §7. Modules and features define their own codes in thei
 | --- | --- | --- |
 | `GET /api/v1/health/live` | public | Process is running |
 | `GET /api/v1/health/ready` | public | Dependencies (database) reachable; 503 `NOT_READY` otherwise |
-| `GET /api/v1/meta` | public | App name, short name, app `version`, template `platformVersion`, enabled module names, and the CSRF cookie and header names (`auth`) |
+| `GET /api/v1/meta` | public | App name, short name, app `version`, template `platformVersion`, enabled module names, the CSRF cookie and header names (`auth`), and `passwordLinks` (emailed set-password links available) |
 | `GET /api/v1/dashboard` | signed in (password changed) | Home page stat cards for this user: `data.cards` |
 
 The frontend composes navigation and routes from `meta.modules`. Hiding UI is convenience only:
@@ -99,11 +109,13 @@ providers (Keycloak, LDAP) are planned as optional modules.
 | `POST /api/v1/auth/logout` | public, idempotent | Revokes the session (CSRF checked when a session exists) and clears cookies |
 | `GET /api/v1/auth/me` | signed in | Current user; allowed while a password change is pending |
 | `POST /api/v1/auth/password` | signed in + CSRF | `{currentPassword, newPassword}`; signs out the user's other sessions |
+| `POST /api/v1/auth/password-link/inspect` | public (the token is the credential) | `{token}` → `{username, displayName}` for a valid one-time link |
+| `POST /api/v1/auth/password-link/complete` | public (the token is the credential) | `{token, newPassword}`; sets the password, unlocks the account and revokes every session |
 | `GET /api/v1/admin/users` | `ADMIN` or `SUPER_ADMIN` | Paginated account list; optional `search` matches username, display name or email |
-| `POST /api/v1/admin/users` | `ADMIN` or `SUPER_ADMIN` + CSRF | Create an active account with a temporary password and forced change; returns 201 |
+| `POST /api/v1/admin/users` | `ADMIN` or `SUPER_ADMIN` + CSRF | Create an active account with a temporary password or an emailed set-password link; returns 201 |
 | `PATCH /api/v1/admin/users/{user_id}` | `ADMIN` or `SUPER_ADMIN` + CSRF | Update display name, email, role and/or active state |
-| `POST /api/v1/admin/users/{user_id}/unlock` | `ADMIN` or `SUPER_ADMIN` + CSRF | Clear the login lock and failure count |
-| `POST /api/v1/admin/users/{user_id}/reset-password` | `ADMIN` or `SUPER_ADMIN` + CSRF | Set a temporary password, force a change and revoke all the user's sessions |
+| `POST /api/v1/admin/users/{user_id}/unlock` | `ADMIN` or `SUPER_ADMIN` + CSRF | Clear every lock on the account, including one that needs an administrator |
+| `POST /api/v1/admin/users/{user_id}/reset-password` | `ADMIN` or `SUPER_ADMIN` + CSRF | Set a temporary password (forces a change, revokes sessions) or email a reset link |
 
 Usernames are trimmed and case-insensitive. The current user is
 `{id, username, displayName, email, role, mustChangePassword}`.
@@ -114,19 +126,36 @@ manage every role and creates `USER` by default unless a role is specified. Only
 `SUPER_ADMIN` can create or assign `ADMIN` and `SUPER_ADMIN`. Usernames cannot be changed through
 this API. There is no account-delete endpoint.
 
-The create and reset requests include `temporaryPassword`; it is never returned or logged. The
-password must satisfy `AUTH_PASSWORD_MIN_LENGTH`. A created or reset account must change it at its
-next sign-in. Reset also clears lockout state and revokes every existing session. Deactivation
-revokes every session; role changes are effective on the next authenticated request. Unlock is
-idempotent.
+Create takes exactly one of `temporaryPassword` or `sendSetupLink: true`; reset takes exactly one
+of `temporaryPassword` or `sendLink: true` (otherwise 422). A temporary password is never returned
+or logged, must satisfy `AUTH_PASSWORD_MIN_LENGTH`, and must be changed at the next sign-in.
+Resetting with one clears every lock and revokes every session.
+
+**Emailed set-password links:**
+- **Availability:** they need the `email` module and `APP_PUBLIC_URL`. `GET /api/v1/meta` reports
+  this as `passwordLinks`.
+- **Errors:** otherwise 400 `PASSWORD_LINK_UNAVAILABLE`, or 400 `USER_EMAIL_REQUIRED` when the
+  account has no email address.
+- **The link:** `{APP_PUBLIC_URL}/set-password#token=...`, valid once for
+  `AUTH_PASSWORD_LINK_HOURS` (24). The token is in the URL fragment, so it never reaches server
+  logs. Only its SHA-256 is stored, and issuing a new link invalidates earlier unused ones.
+- **Reset by link:** the current password keeps working until the link is used.
+- **Completing a link:** sets the password without a forced change, clears locks, and revokes
+  every session.
+- **Invalid links:** unknown, used, expired and inactive-account links all return the same
+  400 `PASSWORD_LINK_INVALID`.
+
+Deactivation revokes every session; role changes are effective on the next authenticated request.
+Unlock is idempotent.
 
 The final active `SUPER_ADMIN` cannot be demoted or deactivated. Updates, unlocks and password resets
 use an immediate write transaction on SQLite. On databases with row locks, they lock the affected
 account and, before a `SUPER_ADMIN` changes a role or status, the active super-admin accounts.
 SQLite concurrency is tested; validate locking against Oracle before relying on it in production.
 
-Successful administrative changes emit structured application log events with actor and target
-IDs. This is not a durable audit-log facility; a platform audit module remains future work.
+Successful administrative changes emit structured log events and, when the `audit` module is
+enabled, audit events (section 9). Managed users include `lockedUntil` (end of the latest
+per-network lock) and `requiresUnlock` (only an administrator can sign them back in).
 The basic management screen is at `/admin/users`. Its role-aware navigation and controls are for
 convenience only; the API enforces the authorization rules above.
 
@@ -167,13 +196,40 @@ change user state. Login relies on the JSON body plus `SameSite=Strict`.
   cookies, because the browser already holds the new ones. Reuse after the grace period is treated
   as theft: the whole session is revoked.
 
-### Lockout
+### Lockout (progressive, per username and network)
 
-`AUTH_LOCKOUT_THRESHOLD` (5) consecutive failures lock the account for `AUTH_LOCKOUT_MINUTES` (15);
-`0` disables lockout. A successful sign-in resets the count. Unknown users, wrong passwords and
-inactive accounts return the same 401 with comparable timing. Admin unlock arrives with the
-user-management API. Per-IP rate limiting is **not implemented**; put it in front of the app
-(reverse proxy) until it is.
+Failures are counted per **username and client network** (IPv4 /24, IPv6 /64), for known and
+unknown names alike:
+- **Timed locks:** after `AUTH_LOCKOUT_THRESHOLD` (5) failures that pair is locked for
+  `AUTH_LOCKOUT_MINUTES` (1). Each further cycle doubles the lock, up to
+  `AUTH_LOCKOUT_MAX_MINUTES` (30). During a lock, sign-in returns 423 `ACCOUNT_LOCKED` with
+  `Retry-After`, even for a correct password.
+- **Scope:** a lock from one network does not lock the user out from another.
+- **Administrator unlock:** after `AUTH_LOCKOUT_ADMIN_AFTER_CYCLES` (5; `0` turns this off) cycles
+  from one network, the *username* is locked everywhere until an administrator unlocks it. This
+  happens for unknown names too, so the lock reveals nothing; existing accounts show
+  `requiresUnlock`. If every administrator is locked out, run
+  `python -m app.manage unlock --username <name>` on the server.
+- **Reset:** a successful sign-in resets that pair.
+- **Turning it off:** `AUTH_LOCKOUT_THRESHOLD=0` turns lockout off, which production refuses.
+- **No disclosure:** wrong passwords, unknown users and inactive accounts return the same 401 with
+  comparable timing, and locks return the same 423 whether or not the account exists.
+
+### Rate limits and request limits
+
+Limits are kept in memory per process, which matches the single worker.
+- **API requests:** limited per client (IPv4 address, IPv6 /64) to `APP_RATE_LIMIT_PER_MINUTE`
+  (300). Only `/health/live` is exempt; readiness touches the database and is limited.
+- **Sign-in:** additionally limited per client to `AUTH_LOGIN_RATE_PER_MINUTE` (10) and per
+  username and client network to `AUTH_LOGIN_USER_RATE_PER_MINUTE` (5), so guessing from one
+  network cannot block the owner elsewhere.
+- **Other sensitive endpoints:** refresh, password change and the password-link endpoints are
+  limited to `AUTH_SENSITIVE_RATE_PER_MINUTE` (30) per client.
+- **Responses:** these carry `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. A
+  refusal is 429 `RATE_LIMITED` with `Retry-After`.
+- **Request size:** bodies over `APP_MAX_BODY_BYTES` (1 MiB) get 413 `BODY_TOO_LARGE`, and URLs
+  over `APP_MAX_URL_LENGTH` (4096) get 414 `URL_TOO_LONG`, before any body is parsed.
+- **Production:** turning rate limiting off is refused.
 
 ### Status and error codes
 
@@ -186,8 +242,12 @@ user-management API. Per-IP rate limiting is **not implemented**; put it in fron
 | 403 | `FORBIDDEN` | Role too low |
 | 403 | `CSRF_FAILED` | Missing or wrong CSRF header |
 | 403 | `PASSWORD_CHANGE_REQUIRED` | Only `/auth/me`, `/auth/password` and `/auth/logout` are allowed |
-| 423 | `ACCOUNT_LOCKED` | Temporarily locked |
+| 423 | `ACCOUNT_LOCKED` | Locked for this network (`Retry-After`), or until an administrator unlocks |
+| 429 | `RATE_LIMITED` | Too many requests; wait `Retry-After` seconds |
+| 413 | `BODY_TOO_LARGE` | Request body over the limit |
+| 414 | `URL_TOO_LONG` | Request address over the limit |
 | 400 | `WRONG_CURRENT_PASSWORD`, `PASSWORD_POLICY` | Password change rejected |
+| 400 | `PASSWORD_LINK_INVALID`, `PASSWORD_LINK_UNAVAILABLE`, `USER_EMAIL_REQUIRED` | Set-password link problems |
 | 404 | `USER_NOT_FOUND` | Unknown or out-of-scope account |
 | 409 | `USERNAME_EXISTS` | Username is already in use |
 | 409 | `LAST_SUPER_ADMIN` | Change would leave no active `SUPER_ADMIN` |

@@ -7,12 +7,15 @@ export type ErrorEnvelope = components['schemas']['ErrorEnvelope']
 export class ApiError extends Error {
   readonly status: number
   readonly envelope: ErrorEnvelope | undefined
+  /** From `Retry-After` on 423 and 429 responses, when the server gives a number of seconds. */
+  readonly retryAfterSeconds: number | undefined
 
-  constructor(status: number, envelope?: ErrorEnvelope) {
+  constructor(status: number, envelope?: ErrorEnvelope, retryAfterSeconds?: number) {
     super(envelope?.message ?? `Request failed with status ${status}`)
     this.name = 'ApiError'
     this.status = status
     this.envelope = envelope
+    this.retryAfterSeconds = retryAfterSeconds
   }
 
   get errorCode(): string | undefined {
@@ -34,6 +37,8 @@ type CsrfConfig = { csrfCookie: string; csrfHeader: string }
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 const REFRESH_PATH = '/api/v1/auth/refresh'
 const LOGIN_PATH = '/api/v1/auth/login'
+// Public endpoints authorised by a one-time token, not a session: they get no CSRF header.
+const NO_CSRF_PATHS = new Set(['/api/v1/auth/password-link/inspect', '/api/v1/auth/password-link/complete'])
 
 let csrf: CsrfConfig | undefined
 let refreshing: Promise<boolean> | undefined
@@ -57,7 +62,7 @@ function readCookie(name: string): string | undefined {
 }
 
 function withCsrf(request: Request): Request {
-  if (!csrf || !UNSAFE_METHODS.has(request.method)) return request
+  if (!csrf || !UNSAFE_METHODS.has(request.method) || NO_CSRF_PATHS.has(new URL(request.url).pathname)) return request
   const token = readCookie(csrf.csrfCookie)
   if (token) request.headers.set(csrf.csrfHeader, token)
   return request
@@ -99,7 +104,7 @@ async function send(request: Request): Promise<Response> {
 }
 
 type ApiResult<T> = {
-  data?: { data: T }
+  data?: { data: T; message: string }
   error?: unknown
   response: Response
 }
@@ -108,17 +113,37 @@ function isErrorEnvelope(value: unknown): value is ErrorEnvelope {
   return typeof value === 'object' && value !== null && (value as { status?: unknown }).status === 'error'
 }
 
+/** Whole seconds from `Retry-After`; the HTTP-date form is not used by this backend. */
+function retryAfter(response: Response): number | undefined {
+  const value = response.headers.get('Retry-After')
+  return value && /^\d+$/.test(value.trim()) ? Number(value) : undefined
+}
+
+function failure(response: Response, error: unknown): ApiError {
+  return new ApiError(response.status, isErrorEnvelope(error) ? error : undefined, retryAfter(response))
+}
+
 /** Resolve a typed API call to its `data` payload, or throw ApiError with the error envelope. */
 export async function unwrap<T>(call: Promise<ApiResult<T>>): Promise<T> {
+  return (await unwrapWithMessage(call)).data
+}
+
+/** Like `unwrap`, also returning the envelope's user-facing `message` for success toasts. */
+export async function unwrapWithMessage<T>(call: Promise<ApiResult<T>>): Promise<{ data: T; message: string }> {
   const { data, error, response } = await call
-  if (data === undefined || !response.ok) {
-    throw new ApiError(response.status, isErrorEnvelope(error) ? error : undefined)
-  }
-  return data.data
+  if (data === undefined || !response.ok) throw failure(response, error)
+  return { data: data.data, message: data.message }
 }
 
 /** Like `unwrap`, for endpoints whose payload is empty. */
 export async function expectOk(call: Promise<{ error?: unknown; response: Response }>): Promise<void> {
   const { error, response } = await call
-  if (!response.ok) throw new ApiError(response.status, isErrorEnvelope(error) ? error : undefined)
+  if (!response.ok) throw failure(response, error)
+}
+
+/** For endpoints without a payload whose success `message` is shown to the user. */
+export async function expectMessage(call: Promise<{ data?: { message: string }; error?: unknown; response: Response }>): Promise<string> {
+  const { data, error, response } = await call
+  if (data === undefined || !response.ok) throw failure(response, error)
+  return data.message
 }

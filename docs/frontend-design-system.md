@@ -180,7 +180,7 @@ features (`src/features/`) use the same pieces through `FEATURE_ROUTES` and `FEA
 Core (`ui/core`)
 - `Button` - `<Button variant="primary|secondary|outline|ghost|danger|inverse" size="sm|md|lg" icon={PlusIcon} loading>Save</Button>`; `inverse` is for the brand gradient; keep the text meaningful while loading (e.g. "Saving…").
 - `ButtonLink` - a router `Link` styled as a button, for navigation.
-- `IconButton` - `<IconButton icon={XMarkIcon} label="Close" />`; `label` is required and also shown as a styled tooltip (`tooltipPlacement`); `loading` swaps the icon for a spinner. Use for compact row actions.
+- `IconButton` - `<IconButton icon={XMarkIcon} label="Close" />`; `label` is required and also shown as a styled tooltip (`tooltipPlacement`); `loading` swaps the icon for a spinner; `tooltip` (with `aria-disabled`) explains an unavailable action and is announced. Use for compact row actions.
 - `IconTile` - `<IconTile icon={UsersIcon} tint="secondary" size="sm|md|lg" solid />`; decorative icon in a tinted rounded tile.
 - `BrandMark` - `<BrandMark name={appName} variant="gradient|glass" />`; generated monogram of the app name (no image asset).
 - `Card`, `CardHeader`, `CardBody`, `CardFooter` - `<Card><CardHeader title="Details" actions={…} /><CardBody>…</CardBody></Card>`; `interactive` lifts it on hover; `cardClasses()` styles a link as a card.
@@ -198,8 +198,12 @@ Forms (`ui/forms`)
 - `Field` - `<Field label="Email" hint="…" error={error} required><Input /></Field>`; wires `for`, `aria-describedby` and `aria-invalid`.
 - `Input`, `Textarea`, `Select` (native, `options` prop), `DateInput` (native `type="date"`).
 - `SearchInput` - controlled, `onSearch` debounced (300 ms), clear button.
-- `Checkbox`, `RadioGroup` (fieldset + legend), `Switch` (immediate on/off settings).
+- `Checkbox`, `RadioGroup` (fieldset + legend, optional `error` described on the group), `Switch` (immediate on/off settings).
 - Existing forms keep `FormError` (`platform/auth/form.view.tsx`) for submit errors and `errorMessage()` for API errors.
+
+Rate limits and errors: `errorMessage()` (`platform/auth/form.ts`) turns any API error into user text.
+A 429 becomes "Too many requests. Try again in N seconds." from `Retry-After`; nothing is retried
+automatically. `errorCode()` gives the error code for mapping server errors to fields.
 
 Feedback (`ui/feedback`)
 - `useToast()` - `toast.success('Saved.')`, `toast.error(…)`, `toast.info(…)`; success and info auto-dismiss after 5 s, errors stay until dismissed.
@@ -228,6 +232,33 @@ Run `npm run dev` and open `/dev/ui` while signed in. It shows every component i
 dark panel, plus overlays, charts and error pages. The route exists only when
 `import.meta.env.DEV` is true and is lazy-loaded, so production builds contain neither the route
 nor the gallery code.
+
+## Security headers: CSP rules for frontend code
+
+The backend sends this Content-Security-Policy on every response, including the built app:
+`default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self';
+connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`.
+Frontend code must work under it:
+
+- **No inline scripts or styles in HTML.** `index.html` holds only the Vite entry `<script src>`
+  and stylesheet link. Do not add `<script>…</script>`, `<style>`, `style="…"` attributes or
+  `on…=` handlers to it. Work that must run before React (such as applying the theme class) goes in
+  `main.tsx`.
+- **No `<style>` elements at runtime**, and no libraries that inject them. React `style={{…}}` props
+  are fine: they are set through the DOM (CSSOM), which the policy allows. Headless UI, Floating UI
+  and Chart.js 4 only use the DOM and are verified under the policy.
+- **No `eval`, `new Function` or string `setTimeout`.** Pick libraries that avoid them.
+- **Self-host everything.** Fonts (Inter from `@fontsource-variable/inter`), icons (inline SVG from
+  `@heroicons/react`) and images ship in the build; no CDNs, web fonts or remote images. Images may
+  also be `data:` URIs.
+- **Same-origin API only** (`connect-src 'self'`), through `platform/api/client.ts`.
+- **Tokens in fragments.** One-time links carry their token in the URL fragment
+  (`/set-password#token=…`), which browsers never send to servers. The page reads it once, removes
+  it with a history replace and sends it only in a POST body.
+
+The e2e suite (`e2e/tests/fixtures.ts`) fails any test whose page reports a CSP violation, so run
+`cd e2e; npx playwright test` after adding a dependency that touches the DOM. Treat a violation as a
+frontend bug; do not relax the policy.
 
 ## Accessibility rules
 

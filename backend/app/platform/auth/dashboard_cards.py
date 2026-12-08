@@ -2,7 +2,7 @@
 
 from typing import Final
 
-from sqlalchemy import ColumnElement, func, select, true
+from sqlalchemy import ColumnElement, func, or_, select, true
 
 from app.platform.auth.models import ROLE_RANK, AuthSession, Role, User
 from app.platform.dashboard import DashboardCard, DashboardContext
@@ -33,7 +33,7 @@ def account_cards(context: DashboardContext) -> list[DashboardCard]:
 
     total = count()
     active = count(User.is_active == true())
-    locked = count(User.locked_until > now)
+    locked = count(or_(User.locked_until > now, User.lock_requires_admin == true()))
     must_change = count(User.must_change_password == true(), User.is_active == true())
     sessions = (
         session.scalar(

@@ -8,7 +8,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 
 from app.platform.database import Base
 
@@ -38,6 +38,40 @@ def test_upgrade_matches_models_and_downgrade_is_clean(tmp_path: Path) -> None:
 
         command.downgrade(config, "base")
         assert set(inspect(engine).get_table_names()) == {"alembic_version"}
+    finally:
+        engine.dispose()
+
+
+def test_existing_accounts_survive_the_lockout_upgrade(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'upgrade.db'}"
+    config, _ = _config(url)
+    engine = create_engine(url)
+    try:
+        command.upgrade(config, "0930a547b1b4")
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO auth_users (username, display_name, password_hash, role, "
+                    "is_active, must_change_password, failed_login_count, created_at, updated_at) "
+                    "VALUES ('alice', 'Alice', 'hash', 'USER', 1, 0, 3, "
+                    "'2026-01-01 00:00:00', '2026-01-01 00:00:00')"
+                )
+            )
+
+        command.upgrade(config, "head")
+
+        with engine.connect() as connection:
+            row = connection.execute(
+                text("SELECT username, lock_requires_admin FROM auth_users")
+            ).one()
+        assert tuple(row) == ("alice", 0)
+        columns = {column["name"] for column in inspect(engine).get_columns("auth_users")}
+        assert "failed_login_count" not in columns
+
+        command.downgrade(config, "0930a547b1b4")
+        with engine.connect() as connection:
+            count = connection.execute(text("SELECT failed_login_count FROM auth_users")).scalar()
+        assert count == 0
     finally:
         engine.dispose()
 

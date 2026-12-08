@@ -55,6 +55,10 @@ const env = {
   EMAIL_MAX_ATTEMPTS: '1',
   EMAIL_POLL_SECONDS: '1',
   EMAIL_TIMEOUT_SECONDS: '2',
+  // The suite signs in many times a minute from one address; production keeps the defaults.
+  APP_RATE_LIMIT_PER_MINUTE: '1000',
+  AUTH_LOGIN_RATE_PER_MINUTE: '100',
+  AUTH_LOGIN_USER_RATE_PER_MINUTE: '100',
 }
 
 run('uv', ['run', 'alembic', 'upgrade', 'head'], { cwd: backend, env })

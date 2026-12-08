@@ -117,11 +117,11 @@ def test_pending_password_change_blocks_other_routes(guarded: TestClient) -> Non
     assert guarded.get("/api/v1/auth/me").status_code == 200
 
 
-def test_production_requires_secret_key() -> None:
+def test_production_requires_secret_key(tmp_path: Path) -> None:
     settings = PlatformSettings(
         _env_file=None,
         environment="production",
-        database_url="sqlite://",
+        database_url=f"sqlite:///{(tmp_path / 'app.db').as_posix()}",
         auth=AuthSettings(_env_file=None),
     )
 

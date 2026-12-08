@@ -3,6 +3,7 @@
 uv run python -m app.manage create-superadmin --username admin
 echo $PASSWORD | uv run python -m app.manage create-superadmin --username admin --password-stdin
 uv run python -m app.manage create-superadmin --username admin --if-no-users
+uv run python -m app.manage unlock --username admin
 """
 
 import argparse
@@ -16,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from app.platform.auth.constants import CliMessages
 from app.platform.auth.models import Role, User
 from app.platform.auth.passwords import hash_password
+from app.platform.auth.repository import AuthRepository
 from app.platform.auth.service import normalize_username
 from app.platform.database import Database
 from app.platform.settings import PlatformSettings
@@ -72,6 +74,25 @@ def _read_password(from_stdin: bool) -> str | None:
     return password
 
 
+def unlock(settings: PlatformSettings, username: str) -> int:
+    """Emergency recovery when every administrator is locked out: clears all locks on a name."""
+    username = normalize_username(username)
+    database = Database(settings.database_url)
+    try:
+        with database.session_factory() as session:
+            repo = AuthRepository(session)
+            user = repo.user_by_username(username)
+            if user is not None:
+                repo.unlock_user(user.id, username)
+            else:
+                repo.clear_throttles(username)
+            repo.commit()
+    finally:
+        database.dispose()
+    sys.stdout.write(CliMessages.UNLOCKED.format(username=username))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.manage")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -84,9 +105,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="Do nothing, successfully, when any account already exists (for setup scripts)",
     )
+    unlock_parser = commands.add_parser(
+        "unlock", help="Clear every sign-in lock on a username (emergency recovery)"
+    )
+    unlock_parser.add_argument("--username", required=True)
     args = parser.parse_args(argv)
 
     settings = PlatformSettings()
+    if args.command == "unlock":
+        return unlock(settings, args.username)
     if args.if_no_users and has_users(settings):
         sys.stdout.write(CliMessages.USERS_EXIST)
         return 0

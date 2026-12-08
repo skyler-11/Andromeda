@@ -11,6 +11,7 @@ from app.platform import dashboard_routes, routes
 from app.platform.audit import NullAuditRecorder
 from app.platform.auth import routes as auth_routes
 from app.platform.auth import user_routes
+from app.platform.auth.rate_limits import AuthRateLimits
 from app.platform.auth.service import AuthRuntime
 from app.platform.constants import LogEvents
 from app.platform.database import Database
@@ -19,8 +20,11 @@ from app.platform.errors import register_error_handlers
 from app.platform.logging import configure_logging, get_logger
 from app.platform.middleware import RequestContextMiddleware
 from app.platform.modules import ModuleSpec, Registrar, resolve_modules
+from app.platform.protection import RateLimitMiddleware, RequestLimitsMiddleware
+from app.platform.rate_limit import SlidingWindowLimiter
 from app.platform.settings import PlatformSettings
 from app.platform.spa import mount_spa
+from app.platform.startup_checks import check_production_settings
 from app.version import APP_VERSION
 
 
@@ -29,6 +33,7 @@ def create_app(
     module_catalog: Sequence[ModuleSpec] = MODULE_CATALOG,
 ) -> FastAPI:
     settings = settings or PlatformSettings()
+    check_production_settings(settings)
     configure_logging(settings)
     log = get_logger()
     enabled = resolve_modules(settings.modules, module_catalog)
@@ -60,9 +65,26 @@ def create_app(
     app.state.app_version = APP_VERSION
     app.state.auth = auth_runtime
     app.state.enabled_modules = tuple(m.spec.name for m in enabled)
+    app.state.auth_limits = AuthRateLimits.from_settings(settings)
 
     register_error_handlers(app)
-    app.add_middleware(RequestContextMiddleware)
+    # Added innermost first: request context, then rate limit, then size limits run per request.
+    app.add_middleware(
+        RequestLimitsMiddleware,
+        max_body_bytes=settings.max_body_bytes,
+        max_url_length=settings.max_url_length,
+    )
+    if settings.rate_limit_enabled:
+        app.add_middleware(
+            RateLimitMiddleware,
+            limiter=SlidingWindowLimiter(settings.rate_limit_per_minute),
+            api_prefix=prefix,
+        )
+    app.add_middleware(
+        RequestContextMiddleware,
+        hsts=is_production,
+        csp_exempt_paths=() if is_production else (f"{prefix}/docs",),
+    )
     app.include_router(routes.router, prefix=prefix)
     app.include_router(auth_routes.router, prefix=prefix)
     app.include_router(user_routes.router, prefix=prefix)

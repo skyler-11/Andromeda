@@ -18,11 +18,18 @@ from app.platform.responses import ErrorDetail, error_payload
 class AppError(Exception):
     """Raise from services for expected failures with a safe, user-facing message."""
 
-    def __init__(self, status_code: int, message: str, error_code: str) -> None:
+    def __init__(
+        self,
+        status_code: int,
+        message: str,
+        error_code: str,
+        headers: Mapping[str, str] | None = None,
+    ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.message = message
         self.error_code = error_code
+        self.headers = headers
 
 
 def _request_id(request: Request) -> str | None:
@@ -62,7 +69,9 @@ _HTTP_MESSAGES = {404: ErrorMessages.NOT_FOUND, 405: ErrorMessages.METHOD_NOT_AL
 
 
 async def _handle_app_error(request: Request, exc: AppError) -> JSONResponse:
-    return _respond(request, exc.status_code, exc.message, "AppError", exc.error_code)
+    return _respond(
+        request, exc.status_code, exc.message, "AppError", exc.error_code, headers=exc.headers
+    )
 
 
 async def _handle_http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:

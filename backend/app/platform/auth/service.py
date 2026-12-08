@@ -20,12 +20,17 @@ from app.platform.auth.constants import (
     AuthErrorMessages,
     AuthLogEvents,
 )
-from app.platform.auth.models import AuthSession, Role, User
+from app.platform.auth.lockout import lock_duration, requires_admin
+from app.platform.auth.models import ADMIN_LOCK_NETWORK, AuthSession, Role, User
 from app.platform.auth.repository import AuthRepository
 from app.platform.database import utcnow
 from app.platform.errors import AppError
 from app.platform.logging import get_logger
+from app.platform.rate_limit import network_of
 from app.platform.settings import AuthSettings, PlatformSettings
+
+# Throttle rows without a failure or lock for this long are deleted.
+STALE_THROTTLE_AGE = timedelta(days=1)
 
 Clock = Callable[[], datetime]
 
@@ -88,6 +93,16 @@ class Principal:
     session_id: str
 
 
+def _locked(remaining: timedelta | None) -> AppError:
+    """423 with Retry-After while a timed lock lasts; none when an administrator must unlock."""
+    headers = None
+    if remaining is not None:
+        headers = {"Retry-After": str(max(1, int(remaining.total_seconds()) + 1))}
+    return AppError(
+        423, AuthErrorMessages.ACCOUNT_LOCKED, AuthErrorCodes.ACCOUNT_LOCKED, headers=headers
+    )
+
+
 def _unauthenticated(code: str = AuthErrorCodes.NOT_AUTHENTICATED) -> AppError:
     message = {
         AuthErrorCodes.ACCESS_TOKEN_EXPIRED: AuthErrorMessages.ACCESS_TOKEN_EXPIRED,
@@ -140,9 +155,33 @@ class AuthService:
         )
         self.audit.record(self.repo.session, event)
 
-    def login(self, username: str, password: str) -> tuple[Principal, SessionTokens]:
+    def login(
+        self, username: str, password: str, client_ip: str = "unknown"
+    ) -> tuple[Principal, SessionTokens]:
         now = self.runtime.clock()
-        normalized = normalize_username(username)
+        normalized = normalize_username(username)[:150]
+        network = network_of(client_ip)
+        # Both lock checks run before the user lookup and burn the same hashing time, so a lock
+        # looks identical whether or not the account exists.
+        if self.repo.throttle(normalized, ADMIN_LOCK_NETWORK) is not None:
+            passwords.burn_verification(password)
+            self._audit(
+                AuthAuditActions.LOGIN,
+                None,
+                "failure",
+                reason="locked_until_admin_unlock",
+                username=normalized,
+            )
+            self.repo.commit()
+            raise _locked(None)
+        throttle = self.repo.throttle(normalized, network)
+        if throttle is not None and throttle.locked_until and throttle.locked_until > now:
+            passwords.burn_verification(password)
+            self._audit(
+                AuthAuditActions.LOGIN, None, "failure", reason="locked", username=normalized
+            )
+            self.repo.commit()
+            raise _locked(throttle.locked_until - now)
         user = self.repo.user_by_username(normalized)
         if user is None or not user.is_active:
             passwords.burn_verification(password)
@@ -153,18 +192,15 @@ class AuthService:
                 None,
                 "failure",
                 reason="unknown_or_inactive",
-                username=normalized[:150],
+                username=normalized,
             )
-            self.repo.commit()
+            self._record_failure(normalized, network, None, now)
             raise AppError(
                 401, AuthErrorMessages.INVALID_CREDENTIALS, AuthErrorCodes.INVALID_CREDENTIALS
             )
-        if user.locked_until is not None and user.locked_until > now:
-            self._audit(AuthAuditActions.LOGIN, user, "failure", reason="locked")
-            self.repo.commit()
-            raise AppError(423, AuthErrorMessages.ACCOUNT_LOCKED, AuthErrorCodes.ACCOUNT_LOCKED)
         if not passwords.verify_password(user.password_hash, password):
-            self._record_failure(user, now)
+            self._audit(AuthAuditActions.LOGIN, user, "failure", reason="wrong_password")
+            self._record_failure(normalized, network, user, now)
             raise AppError(
                 401, AuthErrorMessages.INVALID_CREDENTIALS, AuthErrorCodes.INVALID_CREDENTIALS
             )
@@ -174,6 +210,7 @@ class AuthService:
                 user.id, passwords.hash_password(password), must_change=user.must_change_password
             )
         self.repo.record_successful_login(user.id, now)
+        self.repo.clear_throttles(normalized, network)
         session_id = tokens.new_session_id()
         refresh = tokens.new_refresh_token(session_id)
         self.repo.add(
@@ -191,17 +228,54 @@ class AuthService:
         self.log.info(AuthLogEvents.LOGIN_SUCCEEDED, user_id=user.id)
         return _principal(user, session_id), self._tokens(user.id, session_id, refresh, now)
 
-    def _record_failure(self, user: User, now: datetime) -> None:
+    def _record_failure(
+        self, username: str, network: str, user: User | None, now: datetime
+    ) -> None:
+        """Count a failure for this name and network; lock progressively at the threshold."""
         settings = self.runtime.settings
-        lock_until = now + timedelta(minutes=settings.lockout_minutes)
-        locked = self.repo.record_failed_login(user.id, settings.lockout_threshold, lock_until)
-        self._audit(AuthAuditActions.LOGIN, user, "failure", reason="wrong_password")
-        if locked:
-            self._audit(AuthAuditActions.ACCOUNT_LOCKED, user, "failure")
+        if settings.lockout_threshold > 0:
+            throttle_id = self.repo.throttle_for_update(username, network, now).id
+            self.repo.count_failure(throttle_id, now)
+            # Only one of several simultaneous failures can start the cycle.
+            cycle = self.repo.start_lock_cycle(throttle_id, settings.lockout_threshold)
+            if cycle is not None:
+                self._start_lock(username, network, user, throttle_id, cycle, now)
+            self.repo.purge_stale_throttles(now - STALE_THROTTLE_AGE)
         self.repo.commit()
-        self.log.info(AuthLogEvents.LOGIN_FAILED, reason="wrong_password", user_id=user.id)
-        if locked:
-            self.log.warning(AuthLogEvents.ACCOUNT_LOCKED, user_id=user.id)
+        self.log.info(
+            AuthLogEvents.LOGIN_FAILED,
+            reason="wrong_password" if user else "unknown_or_inactive",
+            user_id=user.id if user else None,
+        )
+
+    def _start_lock(
+        self,
+        username: str,
+        network: str,
+        user: User | None,
+        throttle_id: int,
+        cycle: int,
+        now: datetime,
+    ) -> None:
+        settings = self.runtime.settings
+        locked_until = now + lock_duration(settings, cycle)
+        needs_admin = requires_admin(settings, cycle)
+        self.repo.set_throttle_lock(throttle_id, locked_until)
+        if needs_admin:
+            # A per-name row, created for unknown names too, so the lock reveals nothing.
+            self.repo.throttle_for_update(username, ADMIN_LOCK_NETWORK, now)
+        if user is None:
+            return
+        self.repo.mark_user_locked(user.id, locked_until, needs_admin)
+        self._audit(
+            AuthAuditActions.ACCOUNT_LOCKED,
+            user,
+            "failure",
+            cycle=cycle,
+            network=network,
+            requires_admin=needs_admin,
+        )
+        self.log.warning(AuthLogEvents.ACCOUNT_LOCKED, user_id=user.id, cycle=cycle)
 
     def refresh(
         self, refresh_token: str | None, csrf_header: str | None
@@ -319,6 +393,7 @@ class AuthService:
         self.repo.set_password(user.id, passwords.hash_password(new), must_change=False)
         # Other devices may hold a session opened with the old password.
         self.repo.revoke_other_sessions(user.id, principal.session_id, now)
+        self.repo.delete_unused_links(user.id)
         self._audit(AuthAuditActions.PASSWORD_CHANGED, user)
         self.repo.commit()
         self.log.info(AuthLogEvents.PASSWORD_CHANGED, user_id=user.id)

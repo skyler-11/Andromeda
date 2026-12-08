@@ -4,7 +4,7 @@ import { ApiError } from '@/platform/api/client'
 import { useAuth, useCurrentUser } from '@/platform/auth/auth.hook'
 
 import * as usersApi from './users.api'
-import type { CreateUserRequest, ManagedUser, ManagedUserPage, UpdateUserRequest } from './users.api'
+import type { CreateUserRequest, ManagedUserPage, ResetPasswordRequest, SavedUser, UpdateUserRequest } from './users.api'
 
 type ListState =
   | { status: 'loading' }
@@ -51,12 +51,12 @@ export function useUsers() {
     setQuery((current) => ({ ...current, page, revision: current.revision + 1 }))
   }
 
-  async function mutate(action: () => Promise<ManagedUser>): Promise<ManagedUser> {
+  async function mutate(action: () => Promise<SavedUser>): Promise<SavedUser> {
     try {
-      const user = await action()
-      if (user.id === actor.id) await refreshUser()
+      const result = await action()
+      if (result.user.id === actor.id) await refreshUser()
       reload()
-      return user
+      return result
     } catch (error) {
       if (error instanceof ApiError && error.errorCode === 'FORBIDDEN') await refreshUser()
       throw error
@@ -71,6 +71,6 @@ export function useUsers() {
     create: (body: CreateUserRequest) => mutate(() => usersApi.createUser(body)),
     update: (userId: number, body: UpdateUserRequest) => mutate(() => usersApi.updateUser(userId, body)),
     unlock: (userId: number) => mutate(() => usersApi.unlockUser(userId)),
-    resetPassword: (userId: number, password: string) => mutate(() => usersApi.resetPassword(userId, password)),
+    resetPassword: (userId: number, body: ResetPasswordRequest) => mutate(() => usersApi.resetPassword(userId, body)),
   }
 }

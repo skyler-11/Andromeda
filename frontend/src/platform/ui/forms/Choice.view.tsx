@@ -45,14 +45,17 @@ type RadioGroupProps = {
   onChange: (value: string) => void
   disabled?: boolean
   orientation?: 'vertical' | 'horizontal'
+  /** Error for the whole group, e.g. from the server; described on the fieldset. */
+  error?: ReactNode
   className?: string
 }
 
 /** Native radios in a fieldset: arrow keys move the selection, the legend names the group. */
-export function RadioGroup({ legend, name, options, value, onChange, disabled, orientation = 'vertical', className }: RadioGroupProps) {
+export function RadioGroup({ legend, name, options, value, onChange, disabled, orientation = 'vertical', error, className }: RadioGroupProps) {
   const groupId = useId()
+  const errorId = error ? `${groupId}-error` : undefined
   return (
-    <fieldset disabled={disabled} className={cn('space-y-2', className)}>
+    <fieldset disabled={disabled} aria-describedby={errorId} className={cn('space-y-2', className)}>
       <legend className="text-sm font-medium text-fg">{legend}</legend>
       <div className={cn('flex gap-3', orientation === 'vertical' ? 'flex-col' : 'flex-wrap gap-x-6')}>
         {options.map((option) => {
@@ -85,6 +88,11 @@ export function RadioGroup({ legend, name, options, value, onChange, disabled, o
           )
         })}
       </div>
+      {error && (
+        <p id={errorId} className="text-sm font-medium text-danger-soft-fg">
+          {error}
+        </p>
+      )}
     </fieldset>
   )
 }
