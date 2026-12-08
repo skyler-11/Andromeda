@@ -9,9 +9,17 @@ export async function signIn(page: Page, username = ADMIN.username, password = A
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
+/**
+ * A sidebar entry. Scoped to the navigation because the home page's quick-link and stat cards
+ * repeat these names (Playwright matches names by substring).
+ */
+export function navLink(page: Page, name: string) {
+  return page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true })
+}
+
 export async function signInAsAdmin(page: Page) {
   await signIn(page)
-  await expect(page.getByRole('link', { name: 'Users' })).toBeVisible()
+  await expect(navLink(page, 'Users')).toBeVisible()
 }
 
 /** The CLI-created administrator's display name is its username. */

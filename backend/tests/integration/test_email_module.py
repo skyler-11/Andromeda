@@ -3,7 +3,6 @@
 import ssl
 import threading
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -114,11 +113,11 @@ def test_test_email_requires_admin_csrf_and_a_valid_address(mailer: TestClient) 
     assert error_code(response) == "FORBIDDEN"
 
 
-def test_failed_delivery_backs_off_then_gives_up_and_admin_can_retry(mailer: TestClient) -> None:
+def test_failed_delivery_backs_off_then_gives_up_and_admin_can_retry(
+    mailer: TestClient, clock: FakeClock
+) -> None:
     app: Any = mailer.app
     database = app.state.database
-    # Queueing and retry use the real time, so the delivery clock must start from it too.
-    clock = FakeClock(datetime.now(UTC))
     email_id = _queue_test_email(mailer)
     clock.advance(seconds=1)
     failing = FakeTransport(failures=2)
@@ -147,7 +146,9 @@ def test_failed_delivery_backs_off_then_gives_up_and_admin_can_retry(mailer: Tes
     assert page["items"][0]["lastError"] is None
 
 
-def test_delivery_stops_between_messages_when_shutting_down(mailer: TestClient) -> None:
+def test_delivery_stops_between_messages_when_shutting_down(
+    mailer: TestClient, clock: FakeClock
+) -> None:
     app: Any = mailer.app
     _queue_test_email(mailer, "first@example.test")
     _queue_test_email(mailer, "second@example.test")
@@ -159,7 +160,6 @@ def test_delivery_stops_between_messages_when_shutting_down(mailer: TestClient) 
             stop.set()
 
     transport = StopAfterFirst()
-    clock = FakeClock(datetime.now(UTC) + timedelta(seconds=1))
 
     assert deliver_due(app.state.database, transport, 2, clock, stop) == 1
     assert transport.sent == ["first@example.test"]

@@ -26,15 +26,37 @@ export function parseTokens(...sources: string[]): Record<Mode, Variables> {
   return { light: base, dark: new Map([...base, ...dark]) }
 }
 
+const MIX = /^color-mix\(in srgb, (\S+) (\d+(?:\.\d+)?)%, (\S+)\)$/
+
+function mixHex(a: string, b: string, weight: number): string {
+  const channel = (hex: string, index: number) => parseInt(hex.slice(index, index + 2), 16)
+  return `#${[1, 3, 5]
+    .map((index) => Math.round(channel(a, index) * weight + channel(b, index) * (1 - weight)))
+    .map((value) => value.toString(16).padStart(2, '0'))
+    .join('')}`
+}
+
+/** Resolve a token to a 6-digit hex colour, following `var()` and opaque sRGB `color-mix()`. */
 export function resolveColor(variables: Variables, name: string, depth = 0): string {
   const value = variables.get(name)
   if (value === undefined) throw new Error(`Undefined token ${name}`)
+  return resolveValue(variables, value, name, depth)
+}
+
+function resolveValue(variables: Variables, value: string, name: string, depth: number): string {
+  if (depth > 10) throw new Error(`Token ${name} nests too deeply`)
   const reference = /^var\((--[\w-]+)\)$/.exec(value)
-  if (reference?.[1] && depth < 10) return resolveColor(variables, reference[1], depth + 1)
+  if (reference?.[1]) return resolveColor(variables, reference[1], depth + 1)
+  const mix = MIX.exec(value)
+  if (mix) {
+    const [, first = '', percent = '0', second = ''] = mix
+    const a = resolveValue(variables, first, name, depth + 1)
+    const b = resolveValue(variables, second, name, depth + 1)
+    return mixHex(a, b, Number(percent) / 100)
+  }
   if (!/^#[0-9a-f]{6}$/i.test(value)) throw new Error(`Token ${name} is not a 6-digit hex colour: ${value}`)
   return value
 }
-
 function luminance(hex: string): number {
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map((index) => {
     const channel = parseInt(hex.slice(index, index + 2), 16) / 255
@@ -51,7 +73,21 @@ export function contrastRatio(foreground: string, background: string): number {
 const TEXT = 4.5
 const UI = 3
 
-const SURFACES = ['--app-canvas', '--app-surface', '--app-surface-muted']
+const SURFACES = [
+  '--app-canvas',
+  '--app-surface',
+  '--app-surface-muted',
+  '--app-surface-raised',
+  '--app-canvas-glow',
+  '--app-canvas-glow-alt',
+  '--app-hero-from',
+  '--app-hero-to',
+  '--app-table-head',
+  '--app-row-hover',
+]
+
+/** Tint hues used by icon tiles, badges, stat cards and navigation accents. */
+export const TINTS = ['primary', 'secondary', 'neutral', 'success', 'warning', 'danger', 'info']
 
 /** Key foreground/background pairs every theme must satisfy, with the WCAG minimum for each. */
 export const CONTRAST_PAIRS: { fg: string; bg: string; min: number }[] = [
@@ -77,6 +113,18 @@ export const CONTRAST_PAIRS: { fg: string; bg: string; min: number }[] = [
     min: TEXT,
   })),
   ...[1, 2, 3, 4, 5, 6].map((index) => ({ fg: `--app-chart-${index}`, bg: '--app-surface', min: UI })),
+  // Top bar: white text and the focus ring on both ends of the gradient.
+  { fg: '--app-on-header', bg: '--app-header-from', min: TEXT },
+  { fg: '--app-on-header', bg: '--app-header-to', min: TEXT },
+  ...TINTS.flatMap((tint) => [
+    // Icon on its tile; badge text on its tile; active nav text on the tinted row.
+    { fg: `--app-tint-${tint}-fg`, bg: `--app-tint-${tint}-tile`, min: TEXT },
+    { fg: `--app-tint-${tint}-fg`, bg: `--app-tint-${tint}-soft`, min: TEXT },
+    { fg: '--app-fg', bg: `--app-tint-${tint}-soft`, min: TEXT },
+    { fg: `--app-tint-${tint}-fg`, bg: '--app-surface', min: UI },
+    // Icon on the filled tile of the active entry.
+    { fg: `--app-tint-${tint}-on-solid`, bg: `--app-tint-${tint}-solid`, min: TEXT },
+  ]),
 ]
 
 export type ContrastFailure = { mode: Mode; fg: string; bg: string; ratio: number; min: number }

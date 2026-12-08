@@ -5,12 +5,14 @@ import { FEATURE_NAV, FEATURE_ROUTES } from '@/features'
 import { AccountMenu } from '@/platform/auth/AccountMenu.view'
 import { RequireAuth, RequireRole } from '@/platform/auth/AuthProvider.view'
 import { ChangePasswordPage } from '@/platform/auth/ChangePassword.view'
+import { PLATFORM_DASHBOARD_ICONS } from '@/platform/dashboard/dashboard.icons'
+import { DashboardPage } from '@/platform/dashboard/Dashboard.view'
 import { SignInPage } from '@/platform/auth/SignIn.view'
 import { NotFoundPage } from '@/platform/errors/ErrorPage.view'
 import { AppShell } from '@/platform/layout/AppShell.view'
 import { PLATFORM_NAV } from '@/platform/layout/nav'
 import type { AppMeta } from '@/platform/meta/meta.api'
-import { Home, Loading } from '@/platform/pages/pages.view'
+import { Loading } from '@/platform/pages/pages.view'
 import { selectEnabledModules, type FrontendModule } from '@/platform/registry/registry'
 import { UserManagementPage } from '@/platform/users/Users.view'
 
@@ -33,17 +35,18 @@ if (import.meta.env.DEV) {
 export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): RouteObject[] {
   const modules = selectEnabledModules(catalog, meta.modules)
   const nav = [...PLATFORM_NAV, ...modules.flatMap((module) => module.nav), ...FEATURE_NAV]
+  const icons = Object.assign({}, PLATFORM_DASHBOARD_ICONS, ...modules.map((module) => module.dashboardIcons ?? {}))
   return [
     { path: '/login', element: <SignInPage appName={meta.name} /> },
     {
       path: '/',
       element: (
-        <RequireAuth>
-          <AppShell appName={meta.name} nav={nav} account={<AccountMenu />} />
+        <RequireAuth appName={meta.name}>
+          <AppShell appName={meta.name} version={meta.version} nav={nav} account={<AccountMenu />} />
         </RequireAuth>
       ),
       children: [
-        { index: true, element: <Home appName={meta.name} modules={meta.modules} /> },
+        { index: true, element: <DashboardPage appName={meta.name} modules={meta.modules} nav={nav} icons={icons} /> },
         { path: 'account/password', element: <ChangePasswordPage /> },
         {
           path: 'admin/users',

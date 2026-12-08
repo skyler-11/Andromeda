@@ -8,4 +8,6 @@ export const LAYOUT_TEXT = {
   sections: { main: 'Main', admin: 'Administration' },
   home: 'Home',
   users: 'Users',
+  usersDescription: 'Create accounts, reset passwords and manage roles.',
+  version: (version: string) => `Version ${version}`,
 } as const

@@ -40,6 +40,8 @@ export type DataTableProps<T> = {
   sort?: SortState | null
   onSortChange?: (sort: SortState) => void
   defaultSort?: SortState
+  /** Limits the height (e.g. '32rem') so the table scrolls under its sticky header. */
+  maxHeight?: string
   className?: string
 }
 
@@ -60,12 +62,15 @@ function sortRows<T>(rows: readonly T[], columns: readonly Column<T>[], sort: So
 function SortHeader({ header, direction, onClick }: { header: ReactNode; direction?: SortDirection; onClick: () => void }) {
   const Icon = direction === 'ascending' ? ChevronUpIcon : direction === 'descending' ? ChevronDownIcon : ChevronUpDownIcon
   return (
-    <button type="button" onClick={onClick} className="-mx-1 inline-flex items-center gap-1 rounded px-1 font-semibold hover:text-fg">
+    <button type="button" onClick={onClick} className="-mx-1 inline-flex items-center gap-1 rounded px-1 font-semibold transition-colors hover:text-fg">
       {header}
       <Icon aria-hidden="true" className={cn('size-4', !direction && 'text-fg-muted')} />
     </button>
   )
 }
+
+// Opaque header cells so the sticky header hides rows scrolling beneath it.
+const headClass = 'sticky top-0 z-10 bg-table-head px-4 py-3 text-xs font-semibold tracking-wide whitespace-nowrap'
 
 /** Accessible table with typed columns, sortable headers (`aria-sort`), row actions and states. */
 export function DataTable<T>(props: DataTableProps<T>) {
@@ -84,22 +89,25 @@ export function DataTable<T>(props: DataTableProps<T>) {
 
   const message = (content: ReactNode) => (
     <tr>
-      <td colSpan={columnCount} className="px-4 py-8 text-center text-fg-muted">
+      <td colSpan={columnCount} className="px-4 py-12 text-center text-fg-muted">
         {content}
       </td>
     </tr>
   )
 
   return (
-    <div className={cn('overflow-x-auto rounded-lg border border-border bg-surface', props.className)}>
+    <div
+      className={cn('overflow-auto rounded-2xl border border-border bg-surface elevate-md', props.className)}
+      style={props.maxHeight ? { maxHeight: props.maxHeight } : undefined}
+    >
       <table className="w-full text-left text-sm" aria-busy={loading || undefined}>
-        <caption className={showCaption ? 'px-4 py-3 text-left font-semibold' : 'sr-only'}>{caption}</caption>
-        <thead className="bg-surface-muted text-fg">
+        <caption className={showCaption ? 'px-5 py-4 text-left font-semibold' : 'sr-only'}>{caption}</caption>
+        <thead className="text-fg-muted">
           <tr>
             {columns.map((column) => {
               const direction = sort?.key === column.key ? sort.direction : undefined
               return (
-                <th key={column.key} scope="col" aria-sort={direction} className={cn('px-4 py-3 font-semibold', column.className)}>
+                <th key={column.key} scope="col" aria-sort={direction} className={cn(headClass, column.className)}>
                   {column.sortable ? (
                     <SortHeader header={column.header} direction={direction} onClick={() => toggleSort(column.key)} />
                   ) : (
@@ -109,7 +117,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
               )
             })}
             {actions && (
-              <th scope="col" className="px-4 py-3 font-semibold">
+              <th scope="col" className={cn(headClass, 'text-right')}>
                 {props.actionsHeader ?? UI_TEXT.actions}
               </th>
             )}
@@ -125,21 +133,21 @@ export function DataTable<T>(props: DataTableProps<T>) {
             )}
           {!loading && shown.length === 0 && message(props.empty ?? UI_TEXT.noResults)}
           {shown.map((row) => (
-            <tr key={rowKey(row)} className="border-t border-border">
+            <tr key={rowKey(row)} className="border-t border-border transition-colors even:bg-surface-muted/30 hover:bg-row-hover">
               {columns.map((column) =>
                 column.rowHeader ? (
-                  <th key={column.key} scope="row" className={cn('px-4 py-3 font-medium', column.className)}>
+                  <th key={column.key} scope="row" className={cn('px-4 py-3.5 font-semibold text-fg', column.className)}>
                     {column.cell(row)}
                   </th>
                 ) : (
-                  <td key={column.key} className={cn('px-4 py-3', column.className)}>
+                  <td key={column.key} className={cn('px-4 py-3.5', column.className)}>
                     {column.cell(row)}
                   </td>
                 ),
               )}
               {actions && (
-                <td className="px-4 py-3">
-                  <div className="flex flex-wrap gap-2">{actions(row)}</div>
+                <td className="px-4 py-2">
+                  <div className="flex justify-end gap-1">{actions(row)}</div>
                 </td>
               )}
             </tr>

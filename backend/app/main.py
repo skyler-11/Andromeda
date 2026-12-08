@@ -7,7 +7,7 @@ from fastapi import FastAPI
 
 from app.features import register_features
 from app.modules import MODULE_CATALOG
-from app.platform import routes
+from app.platform import dashboard_routes, routes
 from app.platform.audit import NullAuditRecorder
 from app.platform.auth import routes as auth_routes
 from app.platform.auth import user_routes
@@ -66,6 +66,7 @@ def create_app(
     app.include_router(routes.router, prefix=prefix)
     app.include_router(auth_routes.router, prefix=prefix)
     app.include_router(user_routes.router, prefix=prefix)
+    app.include_router(dashboard_routes.router, prefix=prefix)
 
     registrar = Registrar(app=app, api_prefix=prefix)
     for module in enabled:
@@ -74,6 +75,7 @@ def create_app(
     register_features(registrar)
     app.state.audit = registrar.audit_recorder or NullAuditRecorder()
     app.state.email = registrar.email_sender or NullEmailSender()
+    app.state.dashboard_providers = tuple(registrar.dashboard_providers)
     if settings.static_dir is not None:
         mount_spa(app, settings.static_dir, prefix)
     return app

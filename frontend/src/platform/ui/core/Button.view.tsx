@@ -6,6 +6,7 @@ import type { IconComponent } from '@/platform/ui/icon'
 
 import { buttonClasses, iconButtonClasses, type ButtonStyle } from './button.styles'
 import { Spinner } from './Spinner.view'
+import { Tooltip, type TooltipPlacement } from './Tooltip.view'
 
 export type ButtonProps = ComponentPropsWithRef<'button'> &
   ButtonStyle & {
@@ -59,20 +60,37 @@ export function ButtonLink({ variant, size, fullWidth, icon: Icon, className, ch
 export type IconButtonProps = Omit<ComponentPropsWithRef<'button'>, 'children'> &
   Omit<ButtonStyle, 'fullWidth'> & {
     icon: IconComponent
-    /** Required accessible name: icon-only controls have no visible text. */
+    /** Required accessible name: icon-only controls have no visible text. Also shown as a tooltip. */
     label: string
+    tooltipPlacement?: TooltipPlacement
+    /** Replaces the icon with a spinner and disables the button. */
+    loading?: boolean
   }
 
-export function IconButton({ icon: Icon, label, variant, size, type = 'button', className, ...rest }: IconButtonProps) {
+export function IconButton({
+  icon: Icon,
+  label,
+  variant,
+  size,
+  type = 'button',
+  tooltipPlacement = 'top',
+  loading = false,
+  disabled,
+  className,
+  ...rest
+}: IconButtonProps) {
   return (
-    <button
-      type={type}
-      aria-label={label}
-      title={label}
-      className={cn(iconButtonClasses({ variant, size }), className)}
-      {...rest}
-    >
-      <Icon className="size-5" />
-    </button>
+    <Tooltip content={label} placement={tooltipPlacement} decorative>
+      <button
+        type={type}
+        aria-label={label}
+        disabled={disabled || loading}
+        aria-busy={loading || undefined}
+        className={cn(iconButtonClasses({ variant, size }), className)}
+        {...rest}
+      >
+        {loading ? <Spinner size="sm" label={null} /> : <Icon className="size-5" />}
+      </button>
+    </Tooltip>
   )
 }

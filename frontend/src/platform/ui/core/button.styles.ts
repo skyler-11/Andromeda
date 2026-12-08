@@ -1,19 +1,22 @@
 import { cn } from '@/platform/ui/cn'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'inverse'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-md border font-medium transition-colors ' +
-  'disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60'
+  'inline-flex items-center justify-center gap-2 rounded-lg border font-medium transition duration-150 ' +
+  'active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 disabled:active:translate-y-0 ' +
+  'aria-disabled:cursor-not-allowed aria-disabled:opacity-60'
 
 const variants: Record<ButtonVariant, string> = {
   // The brand fill is light, so it carries dark text and a darker edge for a 3:1 boundary.
-  primary: 'border-action-edge bg-action text-on-action hover:bg-action-hover',
-  secondary: 'border-transparent bg-action-alt text-on-action-alt hover:bg-action-alt-hover',
+  primary: 'border-action-edge bg-action text-on-action elevate-sm hover:bg-action-hover hover:elevate-md',
+  secondary: 'border-transparent bg-action-alt text-on-action-alt elevate-sm hover:bg-action-alt-hover hover:elevate-md',
   outline: 'border-border-strong bg-surface text-fg hover:bg-surface-muted',
   ghost: 'border-transparent bg-transparent text-fg hover:bg-surface-muted',
-  danger: 'border-transparent bg-danger-solid text-on-danger-solid hover:bg-danger-solid-hover',
+  danger: 'border-transparent bg-danger-solid text-on-danger-solid elevate-sm hover:bg-danger-solid-hover',
+  // For the gradient top bar and other dark brand surfaces: white text, translucent hover.
+  inverse: 'border-transparent bg-transparent text-on-header hover:bg-white/15',
 }
 
 const sizes: Record<ButtonSize, string> = {

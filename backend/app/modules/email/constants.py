@@ -48,6 +48,11 @@ class EmailAuditActions:
     RETRY: Final = "email.retry"
 
 
+class EmailCardText:
+    FAILED: Final = "Undelivered emails"
+    FAILED_HINT: Final = "{pending} waiting to be sent"
+
+
 class EmailLogEvents:
     SENT: Final = "email_sent"
     ATTEMPT_FAILED: Final = "email_attempt_failed"

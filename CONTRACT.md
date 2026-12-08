@@ -68,9 +68,21 @@ authentication codes in §7. Modules and features define their own codes in thei
 | `GET /api/v1/health/live` | public | Process is running |
 | `GET /api/v1/health/ready` | public | Dependencies (database) reachable; 503 `NOT_READY` otherwise |
 | `GET /api/v1/meta` | public | App name, short name, app `version`, template `platformVersion`, enabled module names, and the CSRF cookie and header names (`auth`) |
+| `GET /api/v1/dashboard` | signed in (password changed) | Home page stat cards for this user: `data.cards` |
 
 The frontend composes navigation and routes from `meta.modules`. Hiding UI is convenience only:
 a disabled module registers no backend routes.
+
+Each dashboard card has `key` (stable; the frontend may pick an icon by it), `label`, `value`
+(integer), `tone` (`neutral`, `info`, `success`, `warning`, `danger`), and optional
+`description` and `href` (a frontend route). Cards are already filtered by role.
+- **Platform cards, for `ADMIN` and above:** `accounts`, `active_sessions`, `locked_accounts` and
+  `password_change_pending`. For `ADMIN` they count only `USER` accounts, the same scope as the
+  user list.
+- **Module cards:** enabled modules add their own: `failed_sign_ins_24h` (audit) and
+  `email_failed` (email).
+- **Other users:** a `USER` currently gets an empty list.
+- **Extending:** app features add cards with `Registrar.add_dashboard_cards`.
 
 ## 7. Authentication and CSRF
 

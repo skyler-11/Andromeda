@@ -1,0 +1,9 @@
+/** Up to two initials, e.g. "Andromeda" -> "A", "Leave Planner" -> "LP". */
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('')
+}

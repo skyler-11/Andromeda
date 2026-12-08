@@ -23,8 +23,3 @@ export function withAlpha(color: string | undefined, alpha: number): string | un
   if (!color || !/^#[0-9a-f]{6}$/i.test(color)) return color
   return `${color}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`
 }
-
-export function prefersReducedMotion(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-

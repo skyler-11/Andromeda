@@ -1,8 +1,10 @@
+import { KeyIcon } from '@heroicons/react/24/outline'
 import { useState, type FormEvent } from 'react'
 
-import { Alert, Button, Card, Field, Input, PageHeader, ThemeToggle } from '@/platform/ui'
+import { Alert, Button, Card, Field, Input, PageHeader } from '@/platform/ui'
 
 import { useAuth } from './auth.hook'
+import { AuthLayout } from './AuthLayout.view'
 import { errorMessage } from './form'
 import { FormError } from './form.view'
 
@@ -13,7 +15,7 @@ const FIELDS = [
 ] as const
 
 /** `forced` renders the standalone page shown while the server requires a password change. */
-export function ChangePasswordPage({ forced = false }: { forced?: boolean }) {
+export function ChangePasswordPage({ forced = false, appName }: { forced?: boolean; appName?: string }) {
   const { changePassword, signOut } = useAuth()
   const [error, setError] = useState<string>()
   const [done, setDone] = useState(false)
@@ -68,20 +70,17 @@ export function ChangePasswordPage({ forced = false }: { forced?: boolean }) {
   if (!forced) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Change password" />
-        <Card className="max-w-md p-6">{form}</Card>
+        <PageHeader title="Change password" description="Other devices are signed out when you change it." icon={KeyIcon} />
+        <Card className="max-w-lg p-6 sm:p-8">{form}</Card>
       </div>
     )
   }
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-canvas px-4 text-fg">
-      <div className="absolute top-3 right-3">
-        <ThemeToggle />
-      </div>
-      <Card className="w-full max-w-sm space-y-4 p-6">
+    <AuthLayout appName={appName}>
+      <div className="space-y-5">
         <PageHeader title="Change password" description="You must choose a new password before continuing." />
         {form}
-      </Card>
-    </main>
+      </div>
+    </AuthLayout>
   )
 }

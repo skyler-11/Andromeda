@@ -21,7 +21,12 @@ function ToastCard({ toast, onDismiss }: { toast: ToastEntry; onDismiss: (id: nu
   }, [toast.id, toast.duration, onDismiss])
 
   return (
-    <div className={cn('pointer-events-auto flex w-full gap-3 rounded-md border p-3 text-sm shadow-lg', tones[toast.tone])}>
+    <div
+      className={cn(
+        'pointer-events-auto flex w-full animate-toast-in gap-3 rounded-xl border p-4 text-sm elevate-xl',
+        tones[toast.tone],
+      )}
+    >
       <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
       <div className="min-w-0 flex-1">
         {toast.title && <p className="font-semibold">{toast.title}</p>}

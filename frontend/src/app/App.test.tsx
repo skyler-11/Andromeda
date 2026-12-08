@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { FrontendModule } from '@/platform/registry/registry'
 import { signOutFromAccountMenu } from '@/test/account'
-import { envelope, errorResponse, metaEnvelope, stubApi, testUser } from '@/test/api'
+import { envelope, errorResponse, HOME_HEADING, metaEnvelope, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
 
@@ -30,7 +30,8 @@ describe('App', () => {
 
     render(<App catalog={[demoModule]} />)
 
-    expect(await screen.findByRole('heading', { name: 'Test App' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Test App' })).toHaveAttribute('href', '/')
     expect(screen.getByText('No optional modules are enabled.')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Demo' })).not.toBeInTheDocument()
   })
@@ -104,10 +105,10 @@ describe('Authentication', () => {
     await userEvent.type(await screen.findByLabelText('Current password'), 'temporary password')
     await userEvent.type(screen.getByLabelText('New password'), 'a new long password')
     await userEvent.type(screen.getByLabelText('Repeat new password'), 'a new long password')
-    expect(screen.queryByRole('heading', { name: 'Test App' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: HOME_HEADING })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
 
-    expect(await screen.findByRole('heading', { name: 'Test App' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeInTheDocument()
   })
 
   it('rejects mismatched new passwords without calling the server', async () => {

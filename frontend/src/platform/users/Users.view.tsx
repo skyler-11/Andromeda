@@ -1,11 +1,12 @@
-import { PlusIcon } from '@heroicons/react/20/solid'
+import { KeyIcon, LockOpenIcon, PencilSquareIcon, PlusIcon } from '@heroicons/react/20/solid'
+import { UsersIcon } from '@heroicons/react/24/outline'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
-import type { CurrentUser } from '@/platform/auth/auth.api'
+import type { CurrentUser, Role } from '@/platform/auth/auth.api'
 import { useCurrentUser } from '@/platform/auth/auth.hook'
 import { errorMessage } from '@/platform/auth/form'
 import { FormError } from '@/platform/auth/form.view'
-import { Alert, Badge, Button, DataTable, Field, Input, PageHeader, Pagination, type Column } from '@/platform/ui'
+import { Alert, Badge, Button, Card, DataTable, Field, IconButton, Input, PageHeader, Pagination, type Column, type Tint } from '@/platform/ui'
 
 import { ResetPassword } from './ResetPassword.view'
 import { UserForm } from './UserForm.view'
@@ -20,19 +21,24 @@ type Panel =
 // The API rejects pages beyond this; refining the search is the way to reach further results.
 const MAX_PAGE = 10000
 
+const ROLE_TINTS: Record<Role, Tint> = { USER: 'neutral', ADMIN: 'info', SUPER_ADMIN: 'secondary' }
+
 const COLUMNS: Column<ManagedUser>[] = [
-  { key: 'name', header: 'Name', rowHeader: true, cell: (user) => user.displayName },
-  { key: 'username', header: 'Username', cell: (user) => user.username },
-  { key: 'email', header: 'Email', cell: (user) => user.email ?? '-' },
-  { key: 'role', header: 'Role', cell: (user) => user.role },
+  { key: 'name', header: 'Name', rowHeader: true, className: 'whitespace-nowrap', cell: (user) => user.displayName },
+  { key: 'username', header: 'Username', className: 'whitespace-nowrap', cell: (user) => user.username },
+  { key: 'email', header: 'Email', className: 'whitespace-nowrap', cell: (user) => <span className="text-fg-muted">{user.email ?? '-'}</span> },
+  { key: 'role', header: 'Role', cell: (user) => <Badge tone={ROLE_TINTS[user.role]}>{user.role}</Badge> },
   {
     key: 'status',
     header: 'Status',
+    className: 'whitespace-nowrap',
     cell: (user) => (
       <div className="flex flex-col items-start gap-1">
-        <Badge tone={user.isActive ? 'success' : 'neutral'}>{user.isActive ? 'Active' : 'Inactive'}</Badge>
-        {user.mustChangePassword && <span>Password change required</span>}
-        {user.lockedUntil && <span>Lock until {new Date(user.lockedUntil).toLocaleString()}</span>}
+        <Badge dot tone={user.isActive ? 'success' : 'neutral'}>{user.isActive ? 'Active' : 'Inactive'}</Badge>
+        {user.mustChangePassword && <span className="text-xs text-fg-muted">Password change required</span>}
+        {user.lockedUntil && (
+          <span className="text-xs text-danger-soft-fg">Lock until {new Date(user.lockedUntil).toLocaleString()}</span>
+        )}
       </div>
     ),
   },
@@ -105,27 +111,28 @@ function UsersScreen({ actor }: { actor: CurrentUser }) {
 
   const rowActions = (user: ManagedUser) => (
     <>
-      <Button
-        variant="ghost"
+      <IconButton
+        icon={PencilSquareIcon}
         size="sm"
-        aria-label={`Edit ${user.username}`}
+        label={`Edit ${user.username}`}
         disabled={busy}
         onClick={(event) => openPanel({ kind: 'edit', user }, event.currentTarget)}
-      >
-        Edit
-      </Button>
-      <Button variant="ghost" size="sm" aria-label={`Unlock ${user.username}`} disabled={busy} onClick={() => void unlock(user)}>
-        {unlocking === user.id ? 'Unlocking…' : 'Unlock'}
-      </Button>
-      <Button
-        variant="ghost"
+      />
+      <IconButton
+        icon={LockOpenIcon}
         size="sm"
-        aria-label={`Reset password for ${user.username}`}
+        label={`Unlock ${user.username}`}
+        loading={unlocking === user.id}
+        disabled={busy}
+        onClick={() => void unlock(user)}
+      />
+      <IconButton
+        icon={KeyIcon}
+        size="sm"
+        label={`Reset password for ${user.username}`}
         disabled={busy}
         onClick={(event) => openPanel({ kind: 'reset', user }, event.currentTarget)}
-      >
-        Reset password
-      </Button>
+      />
     </>
   )
 
@@ -133,6 +140,9 @@ function UsersScreen({ actor }: { actor: CurrentUser }) {
     <div className="space-y-6">
       <PageHeader
         title="User management"
+        description="Accounts, roles and sign-in access."
+        icon={UsersIcon}
+        tint="secondary"
         titleRef={titleRef}
         actions={
           <Button icon={PlusIcon} disabled={busy} onClick={(event) => openPanel({ kind: 'create' }, event.currentTarget)}>
@@ -169,20 +179,22 @@ function UsersScreen({ actor }: { actor: CurrentUser }) {
           onSaved={saved}
         />
       )}
-      <form onSubmit={search} className="flex max-w-lg flex-wrap items-end gap-3">
-        <Field label="Search users" id="user-search" className="min-w-48 flex-1">
-          <Input
-            type="search"
-            maxLength={100}
-            value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
-            disabled={busy}
-          />
-        </Field>
-        <Button type="submit" variant="outline" disabled={busy}>
-          Search
-        </Button>
-      </form>
+      <Card>
+        <form onSubmit={search} className="flex flex-wrap items-end gap-3 px-6 py-5">
+          <Field label="Search users" id="user-search" className="max-w-md min-w-48 flex-1">
+            <Input
+              type="search"
+              maxLength={100}
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              disabled={busy}
+            />
+          </Field>
+          <Button type="submit" variant="outline" disabled={busy}>
+            Search
+          </Button>
+        </form>
+      </Card>
       {users.list.status === 'error' ? (
         <div className="space-y-2">
           <FormError message={errorMessage(users.list.error)} />

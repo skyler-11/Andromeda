@@ -14,11 +14,32 @@ Component structure informed by the DIANA frontend (Apache-2.0); code rewritten 
 | `frontend/src/app/brand.css` | **App-owned** brand colours; the one file to edit when re-branding. |
 | `frontend/src/platform/layout/` | App shell: top bar, sidebar, mobile drawer, navigation rules. |
 | `frontend/src/platform/errors/` | Error page layout and the 404, 403, 500, 503 and session-expired pages. |
+| `frontend/src/platform/dashboard/` | Home page: greeting, stat cards from `GET /api/v1/dashboard`, quick links. |
 | `frontend/src/platform/ui/gallery/` | Development-only gallery at `/dev/ui`. |
 
 Files follow the repository layering: `*.view.tsx` render, `*.hook.ts` hold state and context,
 plain `*.ts` hold helpers and styles. Default component text is in `ui/ui.messages.ts`; error page
 text is in `errors/errors.messages.ts`.
+
+## Visual language
+
+- **Depth over borders.** Cards are `rounded-2xl` with a layered shadow (`elevate-sm` to
+  `elevate-2xl`). Shadows are stronger in dark mode and carry a faint top highlight, and dark
+  surfaces step up in lightness: page (`canvas`) < card (`surface`) < menu and dialog
+  (`surface-raised`).
+- **Brand gradient.** The top bar, sign-in panel and brand mark use the navy-to-blue
+  `--app-header-from` / `--app-header-to` gradient with white text. The page carries a soft
+  wash of the brand colours in two corners (`--app-canvas-glow`).
+- **Tints.** Icons sit in rounded tiles tinted with an accent hue (`IconTile`); badges, stat
+  cards and navigation use the same seven tints: `primary`, `secondary`, `neutral`, `info`,
+  `success`, `warning`, `danger`.
+- **Motion, moderate and optional.** Pages fade and slide in on route change (`animate-page-in`);
+  menus, dialogs and tooltips scale in (`animate-pop-in`); toasts rise in; interactive cards lift
+  on hover; skeletons pulse; stat numbers count up once. All of it is switched off under
+  `prefers-reduced-motion` (CSS rule in `base.css`; the count-up checks the media query).
+- **Type.** Inter (variable, SIL Open Font License 1.1) is self-hosted from
+  `@fontsource-variable/inter`; only the latin file (about 48 kB) is bundled, declared in
+  `base.css`. Page titles are bold with tight tracking.
 
 ## Colours and re-branding
 
@@ -38,12 +59,28 @@ Components use **semantic tokens**, which switch with the theme:
 | `action`, `on-action`, `action-edge` | Filled primary button: light-blue fill, navy text, darker edge |
 | `action-alt`, `on-action-alt` | Secondary (navy) button |
 | `selected`, `on-selected` | Active navigation entry |
-| `danger-solid`, `{info,success,warning,danger}-soft[-fg/-border]` | Danger button; alerts, badges, toasts |
+| `danger-solid`, `{info,success,warning,danger}-soft[-fg/-border]` | Danger button; alerts and toasts |
+| `surface-raised` | Menus, dialogs, popovers (lighter than cards in dark mode) |
+| `on-header` and `--app-header-from/-to` | White text on the brand gradient; the gradient ends |
+| `table-head`, `row-hover` | Tinted table header row; row hover |
+| `--app-hero-from/-to`, `--app-canvas-glow[-alt]`, `--app-display-from/-to` | Home banner, page wash, large decorative numerals |
+
+**Tints.** Each `.tint-<name>` class (`primary`, `secondary`, `neutral`, `info`,
+`success`, `warning`, `danger`) sets five variables that components read with Tailwind's
+`bg-(--tint-tile)` syntax: `--tint-tile` (tinted fill), `--tint-fg` (icon/text on it),
+`--tint-soft` (lighter fill, e.g. the active nav row), `--tint-solid` and `--tint-on-solid`
+(filled tile of the active entry). Their values live in `--app-tint-<name>-*` per theme and are
+mixed with the surface colour (`color-mix`), so they stay opaque and testable.
+
+**Elevation.** Utilities `elevate-sm`, `-md`, `-lg`, `-xl`, `-2xl` apply
+`--app-shadow-*`. Cards use `md` (`xl` on hover when interactive), menus `xl`, dialogs `2xl`.
 
 To re-brand an app, edit `src/app/brand.css`: replace both `primary` and `secondary` scales (all
 steps, light to dark). Filled buttons use `primary-400` with `secondary-700` text; links use
 `primary-700`; focus rings use `primary-600` (light) and `primary-400` (dark). Semantic variables
-(`--app-*`) may also be overridden there in `:root, .light` or `.dark` blocks. Then run `npm test`:
+(`--app-*`) may also be overridden there in `:root, .light` or `.dark` blocks, including the top-bar
+gradient ends `--app-header-from` and `--app-header-to`, which must keep white text at 4.5:1 (the
+light theme's end is `#2677c2` rather than the brighter `#75c0ff` for that reason). Then run `npm test`:
 `src/app/brand.test.ts` fails if the new colours break text or focus contrast.
 
 ## Theme
@@ -61,19 +98,45 @@ steps, light to dark). Filled buttons use `primary-400` with `secondary-700` tex
 
 ## Layout and navigation
 
-The shell (`AppShell`) has a top bar (menu button on small screens, app name, theme menu, account
-menu with **Change password** and **Sign out**) and a left sidebar with sections **Main** and
-**Administration**. The sidebar collapses to icons on desktop (remembered as
+The shell (`AppShell`) has a gradient top bar (menu button on small screens, brand mark and app
+name, theme menu, account menu with **Change password** and **Sign out**) that gains a shadow
+once the page scrolls, and a left sidebar with sections **Main** and **Administration**. Section
+headers fold their section away (remembered as `<short name>:sidebar-closed-sections`). Each entry
+shows its icon in a tile tinted with the section's accent (Main: `primary`, Administration:
+`secondary`); the active entry gets a tinted row, a filled tile, an accent bar and
+`aria-current="page"`. The sidebar footer shows the app version from `/meta` and the collapse
+button. The sidebar collapses to icons on desktop (remembered as
 `<short name>:sidebar-collapsed`) and becomes a drawer below the `lg` breakpoint. A skip link
 leads to `#main`. Each page renders inside an error boundary: a crash shows the 500 page in the
 shell, and navigating away clears it.
 
 Modules and features add entries through their `nav` arrays (`FrontendModule.nav`, `FEATURE_NAV`).
-Each entry is `{ label, path, icon?, section?: 'main' | 'admin', minRole?: 'USER' | 'ADMIN' | 'SUPER_ADMIN' }`;
+Each entry is `{ label, path, icon?, section?: 'main' | 'admin', minRole?: 'USER' | 'ADMIN' | 'SUPER_ADMIN', accent?, description? }`;
+`accent` (any tint) overrides the section's accent for that entry (`SECTION_ACCENTS` in
+`platform/layout/nav.ts` maps sections to accents; unknown sections fall back to `neutral`), and
+`description` is the line shown on the entry's home-page quick-link card;
 `section` defaults to `'main'` and entries without `minRole` are visible to every signed-in user.
 Platform entries (Home; Users for ADMIN and above) use the same mechanism. Hiding an entry and
 `RequireRole` (which shows the 403 page) are navigation aids only: the backend enforces access.
 Disabled modules contribute nothing.
+
+## Home page (dashboard)
+
+`DashboardPage` (`platform/dashboard`) shows:
+
+- a greeting banner ("Good morning/afternoon/evening, {display name}" by the browser's local time),
+  the app name, today's date and the enabled modules;
+- stat cards from `GET /api/v1/dashboard` (`data.cards[]`: `key`, `label`, `value`, `tone`,
+  `description?`, `href?`). The `tone` picks the tint, the `key` picks the icon, and a card with
+  `href` is a link. Numbers count up once; the exact value is in screen-reader text. Loading shows
+  skeletons, errors show an alert with **Try again**, and an empty list (users without
+  administrative cards) shows a "You're all set" panel;
+- quick links: a card for every navigation entry the user may open, except Home, with its
+  `description`.
+
+Icons come from `PLATFORM_DASHBOARD_ICONS` plus each enabled module's `dashboardIcons`
+(`FrontendModule.dashboardIcons: Record<cardKey, Icon>`); unknown keys get a chart icon. The
+backend adds cards with `Registrar.add_dashboard_cards` (see `CONTRACT.md` section 6).
 
 ## How a module adds UI
 
@@ -96,13 +159,14 @@ Each module folder has the same files:
 | `<Page>.view.tsx` | The screen, built only from `@/platform/ui` |
 | `<name>.messages.ts` | All user-facing text of the module |
 | `<Name>Route.view.tsx` | `RequireRole` around the lazily loaded page, so its code downloads on first visit |
-| `index.tsx` | The `FrontendModule`: `name` equal to the backend module name, `nav` and `routes` |
+| `index.tsx` | The `FrontendModule`: `name` equal to the backend module name, `nav`, `routes` and `dashboardIcons` |
 
 ```tsx
 export const auditModule: FrontendModule = {
   name: 'audit',
   nav: [{ label: AUDIT_TEXT.nav, path: '/admin/audit', icon: ClipboardDocumentListIcon, section: 'admin', minRole: 'ADMIN' }],
   routes: [{ path: 'admin/audit', element: <AuditLogRoute /> }],
+  dashboardIcons: { failed_sign_ins_24h: ShieldExclamationIcon },
 }
 ```
 
@@ -114,11 +178,13 @@ features (`src/features/`) use the same pieces through `FEATURE_ROUTES` and `FEA
 ## Components
 
 Core (`ui/core`)
-- `Button` - `<Button variant="primary|secondary|outline|ghost|danger" size="sm|md|lg" icon={PlusIcon} loading>Save</Button>`; keep the text meaningful while loading (e.g. "Saving…").
+- `Button` - `<Button variant="primary|secondary|outline|ghost|danger|inverse" size="sm|md|lg" icon={PlusIcon} loading>Save</Button>`; `inverse` is for the brand gradient; keep the text meaningful while loading (e.g. "Saving…").
 - `ButtonLink` - a router `Link` styled as a button, for navigation.
-- `IconButton` - `<IconButton icon={XMarkIcon} label="Close" />`; `label` is required.
-- `Card`, `CardHeader`, `CardBody`, `CardFooter` - `<Card><CardHeader title="Details" actions={…} /><CardBody>…</CardBody></Card>`.
-- `Badge` - `<Badge tone="success">Active</Badge>`.
+- `IconButton` - `<IconButton icon={XMarkIcon} label="Close" />`; `label` is required and also shown as a styled tooltip (`tooltipPlacement`); `loading` swaps the icon for a spinner. Use for compact row actions.
+- `IconTile` - `<IconTile icon={UsersIcon} tint="secondary" size="sm|md|lg" solid />`; decorative icon in a tinted rounded tile.
+- `BrandMark` - `<BrandMark name={appName} variant="gradient|glass" />`; generated monogram of the app name (no image asset).
+- `Card`, `CardHeader`, `CardBody`, `CardFooter` - `<Card><CardHeader title="Details" actions={…} /><CardBody>…</CardBody></Card>`; `interactive` lifts it on hover; `cardClasses()` styles a link as a card.
+- `Badge` - `<Badge tone="success" dot>Active</Badge>`; pill in any tint.
 - `Alert` - `<Alert tone="danger" role="alert" title="Failed" onDismiss={…}>…</Alert>`; pass `role="alert"` or `role="status"` when it appears after an action.
 - `Modal` - `<Modal open onClose title description footer>…</Modal>`; focus trap, Escape and backdrop close.
 - `Tabs` - `<Tabs label="Sections" tabs={[{ id, label, content }]} />`; arrow-key navigation.
@@ -126,7 +192,7 @@ Core (`ui/core`)
 - `Tooltip` - `<Tooltip content="More"><IconButton … /></Tooltip>`; supplementary text only.
 - `Spinner`, `Skeleton` - loading indicators announced as a status.
 - `EmptyState` - `<EmptyState icon={InboxIcon} title="No records" action={…} />`.
-- `PageHeader` - the page's single `<h1>` with `description` and `actions`.
+- `PageHeader` - the page's single `<h1>` with `description`, `actions` and an optional `icon` tile.
 
 Forms (`ui/forms`)
 - `Field` - `<Field label="Email" hint="…" error={error} required><Input /></Field>`; wires `for`, `aria-describedby` and `aria-invalid`.
@@ -143,7 +209,7 @@ Feedback (`ui/feedback`)
 - `SessionExpiryWarning` - `<SessionExpiryWarning open secondsLeft onStayIn onSignOut />`. Presentation only: it is **not wired**, because the backend does not expose session timing yet.
 
 Data display (`ui/data-display`)
-- `DataTable` - typed `columns` (`header`, `cell`, `sortable`, `sortValue`, `rowHeader`), `rows`, `rowKey`, `caption`, `loading`, `empty`, `actions`. Without `onSortChange` it sorts rows itself; with `sort` + `onSortChange` it leaves order to the server. Sorted headers carry `aria-sort`.
+- `DataTable` - rounded card with a tinted header row (sticky when `maxHeight` makes the table scroll), zebra and hover rows; typed `columns` (`header`, `cell`, `sortable`, `sortValue`, `rowHeader`, `className`), `rows`, `rowKey`, `caption`, `loading`, `empty`, `actions` (right-aligned). Without `onSortChange` it sorts rows itself; with `sort` + `onSortChange` it leaves order to the server. Sorted headers carry `aria-sort`.
 - `Pagination` - `<Pagination page totalPages total itemLabel={{ one: 'user', other: 'users' }} maxPage onPageChange />`, matching the API's page envelope.
 - `Breadcrumb` - `<Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Current' }]} />`.
 
@@ -154,7 +220,7 @@ Charts (`ui/charts`)
 - The canvas is exposed as one image named by `title`; put the key numbers in nearby text or a table when users need exact values.
 
 Error pages (`platform/errors`)
-- `ErrorPage` layout plus `NotFoundPage` (catch-all route, inside the shell), `ForbiddenPage` (`RequireRole`), `ServerErrorPage` (page crashes), `ServiceUnavailablePage` and `SessionExpiredPage` (available; not routed yet).
+- `ErrorPage` layout (large gradient status numeral with a soft glow and a tinted icon tile) plus `NotFoundPage` (catch-all route, inside the shell), `ForbiddenPage` (`RequireRole`), `ServerErrorPage` (page crashes), `ServiceUnavailablePage` and `SessionExpiredPage` (available; not routed yet).
 
 ## Gallery
 
@@ -166,9 +232,13 @@ nor the gallery code.
 ## Accessibility rules
 
 - Contrast: text at least 4.5:1, focus rings and control boundaries at least 3:1, in both themes.
-  `platform/ui/theme/contrast.test.ts` and `app/brand.test.ts` compute the key pairs. White text on
+  `platform/ui/theme/contrast.test.ts` and `app/brand.test.ts` compute the key pairs (124 per theme),
+  including white text on both gradient ends, every tint's text on its tile and soft fill, body
+  text on tinted rows, and the hero, table-header and page-wash backgrounds. `color-mix(in srgb …)`
+  tokens are resolved in the test, so keep mixes opaque (mix with a surface, not `transparent`). White text on
   the brand light blue fails (about 2:1); use the navy `on-action` text.
-- Focus: every focusable element gets a 2 px ring in the `ring` colour (`base.css`). Dialogs trap
+- Focus: every focusable element gets a 2 px ring in the `ring` colour (`base.css`); on the brand
+  gradient the ring turns white. Dialogs trap
   focus, close on Escape and return focus to their trigger.
 - Labels: every control has a visible label (`Field`, `Checkbox`, `Switch`) or, for icon-only
   buttons, a `label`. Charts need a `title`. Tables need a `caption` (may be visually hidden).

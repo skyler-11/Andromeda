@@ -1,3 +1,4 @@
+import { ClipboardDocumentListIcon } from '@heroicons/react/24/outline'
 import { useState } from 'react'
 
 import { errorMessage } from '@/platform/auth/form'
@@ -38,7 +39,7 @@ const COLUMNS: Column<AuditEvent>[] = [
     key: 'outcome',
     header: AUDIT_TEXT.columns.outcome,
     cell: (event) => (
-      <Badge tone={event.outcome === 'success' ? 'success' : 'danger'}>{AUDIT_TEXT.outcomes[event.outcome]}</Badge>
+      <Badge dot tone={event.outcome === 'success' ? 'success' : 'danger'}>{AUDIT_TEXT.outcomes[event.outcome]}</Badge>
     ),
   },
   { key: 'actor', header: AUDIT_TEXT.columns.actor, cell: (event) => event.actorUsername ?? none },
@@ -76,7 +77,7 @@ export function AuditLogPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={AUDIT_TEXT.title} description={AUDIT_TEXT.description} />
+      <PageHeader title={AUDIT_TEXT.title} description={AUDIT_TEXT.description} icon={ClipboardDocumentListIcon} tint="secondary" />
       <Card>
         <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <Field label={AUDIT_TEXT.filters.action}>

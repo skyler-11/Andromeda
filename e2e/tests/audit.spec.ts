@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { ADMIN } from './env'
-import { signInAsAdmin } from './helpers'
+import { navLink, signInAsAdmin } from './helpers'
 
 test('administrators can find failed sign-ins in the audit log', async ({ page, request }) => {
   await request.post('/api/v1/auth/login', {
@@ -9,7 +9,7 @@ test('administrators can find failed sign-ins in the audit log', async ({ page, 
   })
 
   await signInAsAdmin(page)
-  await page.getByRole('link', { name: 'Audit log' }).click()
+  await navLink(page, 'Audit log').click()
   await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible()
   await page.getByLabel('Outcome').selectOption('failure')
 

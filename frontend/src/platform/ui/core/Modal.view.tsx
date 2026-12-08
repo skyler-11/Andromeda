@@ -42,14 +42,20 @@ export function Modal({
 }: ModalProps) {
   return (
     <Dialog open={open} onClose={onClose} role={role} initialFocus={initialFocus} className="relative z-50">
-      <DialogBackdrop className="fixed inset-0 bg-neutral-950/60" />
+      <DialogBackdrop className="fixed inset-0 animate-fade-in bg-neutral-950/50 backdrop-blur-sm" />
       <div className="fixed inset-0 flex items-end justify-center overflow-y-auto p-4 sm:items-center">
         <DialogPanel
-          className={cn('w-full rounded-lg border border-border bg-surface p-5 text-fg shadow-xl', widths[size], className)}
+          className={cn(
+            'w-full animate-pop-in rounded-2xl border border-border bg-surface-raised p-6 text-fg elevate-2xl',
+            widths[size],
+            className,
+          )}
         >
           <div className="flex items-start justify-between gap-4">
-            <DialogTitle className="text-lg font-semibold">{title}</DialogTitle>
-            {!hideCloseButton && <IconButton icon={XMarkIcon} label={UI_TEXT.close} size="sm" onClick={onClose} />}
+            <DialogTitle className="text-lg font-semibold tracking-tight">{title}</DialogTitle>
+            {!hideCloseButton && (
+              <IconButton icon={XMarkIcon} label={UI_TEXT.close} size="sm" tooltipPlacement="bottom" onClick={onClose} className="-mt-1 -mr-2" />
+            )}
           </div>
           {description && <Description className="mt-2 text-sm text-fg-muted">{description}</Description>}
           {children && <div className="mt-4">{children}</div>}

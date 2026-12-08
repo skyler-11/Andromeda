@@ -2,9 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router'
 
 import { Loading } from '@/platform/pages/pages.view'
-import { Button, Card, Field, Input, ThemeToggle } from '@/platform/ui'
+import { Button, Field, Input } from '@/platform/ui'
 
 import { useAuth } from './auth.hook'
+import { AuthLayout } from './AuthLayout.view'
 import { errorMessage } from './form'
 import { FormError } from './form.view'
 
@@ -36,25 +37,23 @@ export function SignInPage({ appName }: { appName: string }) {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-canvas px-4 text-fg">
-      <div className="absolute top-3 right-3">
-        <ThemeToggle />
-      </div>
-      <Card className="w-full max-w-sm p-6">
-        <form onSubmit={submit} className="space-y-4">
-          <h1 className="text-xl font-semibold">Sign in to {appName}</h1>
-          <FormError message={error} />
-          <Field label="Username" id="username">
-            <Input name="username" autoComplete="username" required />
-          </Field>
-          <Field label="Password" id="password">
-            <Input name="password" type="password" autoComplete="current-password" required />
-          </Field>
-          <Button type="submit" fullWidth loading={pending}>
-            {pending ? 'Signing in…' : 'Sign in'}
-          </Button>
-        </form>
-      </Card>
-    </main>
+    <AuthLayout appName={appName}>
+      <form onSubmit={submit} className="space-y-5">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Sign in to {appName}</h1>
+          <p className="text-sm text-fg-muted">Use the account your administrator gave you.</p>
+        </div>
+        <FormError message={error} />
+        <Field label="Username" id="username">
+          <Input name="username" autoComplete="username" required />
+        </Field>
+        <Field label="Password" id="password">
+          <Input name="password" type="password" autoComplete="current-password" required />
+        </Field>
+        <Button type="submit" size="lg" fullWidth loading={pending}>
+          {pending ? 'Signing in…' : 'Sign in'}
+        </Button>
+      </form>
+    </AuthLayout>
   )
 }

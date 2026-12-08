@@ -59,3 +59,6 @@ export function testUser(overrides: Record<string, unknown> = {}) {
     ...overrides,
   }
 }
+
+/** The home page's heading for testUser(): a greeting that depends on the time of day. */
+export const HOME_HEADING = /^Good (morning|afternoon|evening), Alice Doe$/

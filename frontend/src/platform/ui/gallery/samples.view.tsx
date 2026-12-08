@@ -4,13 +4,16 @@ import { useState, type ReactNode } from 'react'
 
 import { Alert } from '@/platform/ui/core/Alert.view'
 import { Badge } from '@/platform/ui/core/Badge.view'
+import { BrandMark } from '@/platform/ui/core/BrandMark.view'
 import { Button, IconButton } from '@/platform/ui/core/Button.view'
 import { Card, CardBody, CardFooter, CardHeader } from '@/platform/ui/core/Card.view'
 import { Dropdown } from '@/platform/ui/core/Dropdown.view'
 import { EmptyState } from '@/platform/ui/core/EmptyState.view'
+import { IconTile } from '@/platform/ui/core/IconTile.view'
 import { Skeleton } from '@/platform/ui/core/Skeleton.view'
 import { Spinner } from '@/platform/ui/core/Spinner.view'
 import { Tabs } from '@/platform/ui/core/Tabs.view'
+import type { Tint } from '@/platform/ui/core/tone'
 import { Tooltip } from '@/platform/ui/core/Tooltip.view'
 import { Breadcrumb } from '@/platform/ui/data-display/Breadcrumb.view'
 import { DataTable, type Column } from '@/platform/ui/data-display/DataTable.view'
@@ -21,6 +24,8 @@ import { DateInput, Input, Textarea } from '@/platform/ui/forms/Input.view'
 import { SearchInput } from '@/platform/ui/forms/SearchInput.view'
 import { Select } from '@/platform/ui/forms/Select.view'
 import { Switch } from '@/platform/ui/forms/Switch.view'
+
+const TINTS: Tint[] = ['primary', 'secondary', 'neutral', 'info', 'success', 'warning', 'danger']
 
 export function GallerySection({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -56,8 +61,8 @@ export function CoreSamples() {
       </GallerySection>
       <GallerySection title="Badges and alerts">
         <div className="flex flex-wrap gap-2">
-          {(['neutral', 'info', 'success', 'warning', 'danger'] as const).map((tone) => (
-            <Badge key={tone} tone={tone}>
+          {TINTS.map((tone) => (
+            <Badge key={tone} tone={tone} dot={tone === 'success'}>
               {tone}
             </Badge>
           ))}
@@ -70,6 +75,20 @@ export function CoreSamples() {
         <Alert tone="danger" onDismiss={() => undefined}>
           The request failed.
         </Alert>
+      </GallerySection>
+      <GallerySection title="Brand mark, icon tiles and inverse buttons">
+        <div className="flex flex-wrap items-center gap-3">
+          <BrandMark name="Sample App" />
+          {TINTS.map((tint) => (
+            <IconTile key={tint} icon={Cog6ToothIcon} tint={tint} />
+          ))}
+          <IconTile icon={InboxIcon} tint="primary" solid />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-linear-to-r from-(--app-header-from) to-(--app-header-to) p-3">
+          <BrandMark name="Sample App" size="sm" variant="glass" />
+          <Button variant="inverse">Inverse</Button>
+          <IconButton icon={Cog6ToothIcon} label="Settings" variant="inverse" tooltipPlacement="bottom" />
+        </div>
       </GallerySection>
       <GallerySection title="Card, tabs and menu">
         <Card>

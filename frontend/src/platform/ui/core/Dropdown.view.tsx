@@ -29,8 +29,8 @@ type DropdownProps = {
 
 const itemClass = (tone: ItemBase['tone']) =>
   cn(
-    'flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm data-disabled:opacity-50',
-    'data-focus:bg-surface-muted',
+    'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm data-disabled:opacity-50',
+    'data-focus:bg-(--tint-soft)',
     tone === 'danger' ? 'text-danger-soft-fg' : 'text-fg',
   )
 
@@ -38,7 +38,7 @@ function ItemContent({ item }: { item: ItemBase }) {
   const Icon = item.icon
   return (
     <>
-      {Icon && <Icon className="size-4 shrink-0" />}
+      {Icon && <Icon className="size-4 shrink-0 opacity-80" />}
       <span className="flex-1">{item.label}</span>
       {item.selected && (
         <>
@@ -63,10 +63,10 @@ export function Dropdown({ trigger, ariaLabel, items, variant = 'ghost', iconOnl
       <MenuItems
         anchor={align === 'end' ? 'bottom end' : 'bottom start'}
         // The panel takes focus while open; the active item shows the highlight instead of an outline.
-        className="z-50 mt-1 min-w-48 rounded-md border border-border bg-surface p-1 shadow-lg [--anchor-gap:4px] focus:outline-none"
+        className="tint-primary z-50 min-w-52 origin-top animate-pop-in rounded-xl border border-border bg-surface-raised p-1.5 elevate-xl [--anchor-gap:8px] focus:outline-none"
       >
         {items.map((item, index) => {
-          if ('separator' in item) return <MenuSeparator key={`separator-${index}`} className="my-1 h-px bg-border" />
+          if ('separator' in item) return <MenuSeparator key={`separator-${index}`} className="my-1.5 h-px bg-border" />
           return (
             <MenuItem key={item.label} disabled={item.disabled}>
               {item.to !== undefined ? (

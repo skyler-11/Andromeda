@@ -4,7 +4,10 @@ Enable with APP_MODULES=email and the EMAIL_* settings (see README.md). When dis
 messages are discarded, no routes exist and no delivery worker runs.
 """
 
+from datetime import datetime
+
 from app.modules.email.constants import MODULE_NAME
+from app.modules.email.dashboard import email_cards
 from app.modules.email.delivery import delivery_lifespan
 from app.modules.email.routes import router
 from app.modules.email.sender import OutboxEmailSender
@@ -15,12 +18,20 @@ from app.platform.tls import ssl_context
 
 
 def register(registrar: Registrar, settings: EmailSettings) -> None:
-    platform = registrar.app.state.settings
+    state = registrar.app.state
+    platform = state.settings
     transport = SmtpTransport(settings, ssl_context(platform), platform.name)
-    registrar.set_email_sender(OutboxEmailSender())
+
+    # One clock for the whole app (tests replace it), read at call time.
+    def clock() -> datetime:
+        now: datetime = state.auth.clock()
+        return now
+
+    registrar.set_email_sender(OutboxEmailSender(clock))
     registrar.include_router(router)
+    registrar.add_dashboard_cards(email_cards)
     registrar.add_lifespan(
-        delivery_lifespan(transport, settings.max_attempts, settings.poll_seconds)
+        delivery_lifespan(transport, settings.max_attempts, settings.poll_seconds, clock)
     )
 
 

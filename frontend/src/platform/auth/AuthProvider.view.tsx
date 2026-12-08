@@ -15,7 +15,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 /** Route guard: signed-out users go to /login; a pending password change blocks everything else. */
-export function RequireAuth({ children }: { children: ReactNode }) {
+export function RequireAuth({ children, appName }: { children: ReactNode; appName?: string }) {
   const { state } = useAuth()
   const location = useLocation()
   if (state.status === 'loading') return <Loading />
@@ -23,7 +23,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (state.status === 'signedOut') {
     return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />
   }
-  if (state.user.mustChangePassword) return <ChangePasswordPage forced />
+  if (state.user.mustChangePassword) return <ChangePasswordPage forced appName={appName} />
   return children
 }
 

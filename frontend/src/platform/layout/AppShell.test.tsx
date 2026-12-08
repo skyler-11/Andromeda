@@ -11,14 +11,14 @@ import { UiProvider } from '@/platform/ui'
 import { testUser } from '@/test/api'
 
 import { AppShell } from './AppShell.view'
-import { SIDEBAR_STORAGE_KEY } from './layout.hook'
+import { SECTIONS_STORAGE_KEY, SIDEBAR_STORAGE_KEY } from './layout.hook'
 import { PLATFORM_NAV } from './nav'
 
 const NAV: NavItem[] = [
   ...PLATFORM_NAV,
   { label: 'Reports', path: '/reports' },
   { label: 'Audit log', path: '/admin/audit', icon: ClipboardDocumentListIcon, section: 'admin', minRole: 'ADMIN' },
-  { label: 'System settings', path: '/admin/settings', section: 'admin', minRole: 'SUPER_ADMIN' },
+  { label: 'System settings', path: '/admin/settings', section: 'admin', minRole: 'SUPER_ADMIN', accent: 'warning' },
 ]
 
 function renderShell(role: Role = 'USER') {
@@ -33,7 +33,7 @@ function renderShell(role: Role = 'USER') {
     [
       {
         path: '/',
-        element: <AppShell appName="Test App" nav={NAV} />,
+        element: <AppShell appName="Test App" nav={NAV} version="1.2.3" />,
         children: [
           { index: true, element: <h1>Home page</h1> },
           { path: 'reports', element: <h1>Reports page</h1> },
@@ -114,5 +114,35 @@ describe('sidebar', () => {
     renderShell()
     expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#main')
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main')
+  })
+  it('gives each section its accent, which an entry may override', () => {
+    renderShell('SUPER_ADMIN')
+    const accent = (name: string) => screen.getByRole('link', { name }).closest('li')?.getAttribute('data-accent')
+    expect(accent('Home')).toBe('primary')
+    expect(accent('Users')).toBe('secondary')
+    expect(accent('System settings')).toBe('warning')
+  })
+
+  it('folds a section away, remembers it, and unfolds it again', async () => {
+    const { unmount } = renderShell('ADMIN')
+    const header = screen.getByRole('button', { name: 'Administration' })
+    expect(header).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(header)
+    expect(header).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument()
+    expect(window.localStorage.getItem(SECTIONS_STORAGE_KEY)).toBe('["admin"]')
+    unmount()
+
+    renderShell('ADMIN')
+    expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Administration' }))
+    expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument()
+  })
+
+  it('shows the app version in the sidebar footer', () => {
+    renderShell()
+    expect(screen.getByText('Version 1.2.3')).toBeInTheDocument()
   })
 })

@@ -11,6 +11,7 @@ class Messages:
     READY: Final = "Service is ready"
     NOT_READY: Final = "Service is not ready"
     META: Final = "Application metadata"
+    DASHBOARD: Final = "Dashboard"
 
 
 class ErrorMessages:

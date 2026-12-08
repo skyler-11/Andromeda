@@ -92,7 +92,7 @@ def _deliver_one(
 
 
 def delivery_lifespan(
-    transport: Transport, max_attempts: int, poll_seconds: int
+    transport: Transport, max_attempts: int, poll_seconds: int, clock: Clock = utcnow
 ) -> LifespanFactory:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -101,7 +101,7 @@ def delivery_lifespan(
         # engine is disposed.
         stop = threading.Event()
         task = asyncio.create_task(
-            _deliver_forever(app.state.database, transport, max_attempts, poll_seconds, stop)
+            _deliver_forever(app.state.database, transport, max_attempts, poll_seconds, clock, stop)
         )
         try:
             yield
@@ -119,13 +119,14 @@ async def _deliver_forever(
     transport: Transport,
     max_attempts: int,
     poll_seconds: int,
+    clock: Clock,
     stop: threading.Event,
 ) -> None:
     log = get_logger()
     while not stop.is_set():
         # SMTP and database work block, so they run off the event loop.
         batch = asyncio.ensure_future(
-            asyncio.to_thread(deliver_due, database, transport, max_attempts, utcnow, stop)
+            asyncio.to_thread(deliver_due, database, transport, max_attempts, clock, stop)
         )
         try:
             await asyncio.shield(batch)

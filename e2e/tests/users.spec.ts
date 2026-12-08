@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { signIn, signInAsAdmin, signOut, uniqueName } from './helpers'
+import { navLink, signIn, signInAsAdmin, signOut, uniqueName } from './helpers'
 
 test('a new user must replace the temporary password and sees no administration', async ({
   page,
@@ -10,7 +10,7 @@ test('a new user must replace the temporary password and sees no administration'
   const chosen = 'Chosen-Pass-456789'
 
   await signInAsAdmin(page)
-  await page.getByRole('link', { name: 'Users' }).click()
+  await navLink(page, 'Users').click()
   await page.getByRole('button', { name: 'Add user' }).click()
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Display name').fill('E2E User')

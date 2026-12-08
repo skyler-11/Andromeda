@@ -20,6 +20,11 @@ class AuditErrorCodes:
     INVALID_RANGE: Final = "AUDIT_INVALID_RANGE"
 
 
+class AuditCardText:
+    FAILED_SIGN_INS: Final = "Failed sign-ins (24 h)"
+    FAILED_SIGN_INS_HINT: Final = "Wrong passwords, unknown or locked accounts"
+
+
 class AuditLogEvents:
     PURGED: Final = "audit_purged"
     PURGE_FAILED: Final = "audit_purge_failed"

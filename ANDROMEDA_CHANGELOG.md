@@ -52,6 +52,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Opt-in backend hosting of the built frontend through `APP_STATIC_DIR`. API paths keep the JSON
   404, dotfiles and path traversal are refused, and hashed assets are cached as immutable.
 - `create-superadmin --if-no-users`, which exits without prompting once any account exists.
+- Home dashboard API (`GET /api/v1/dashboard`): role-filtered stat cards.
+  - The platform supplies account, session, locked and password-change counts.
+  - The `audit` and `email` modules add failed sign-ins and undelivered email.
+  - App features and modules contribute cards with `Registrar.add_dashboard_cards`.
 - Frontend design system in `frontend/src/platform/ui` (TypeScript; structure informed by the
   DIANA frontend, code rewritten):
   - Colour tokens: primary `#75C0FF` with navy `#2B2D80` text and secondary `#2B2D80`, with
@@ -78,6 +82,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   They run in CI after the backend and frontend jobs.
 
 ### Changed
+
+- Visual refresh of the design system for a livelier, DIANA-like feel with Andromeda's colours:
+  - a navy-to-blue gradient top bar;
+  - sidebar icons in tinted tiles, with an accent per section and collapsible sections;
+  - layered shadows and rounder cards;
+  - Inter, self-hosted;
+  - moderate CSS motion that respects reduced-motion;
+  - a split sign-in page and more visual error pages;
+  - a dashboard home page with a greeting, stat cards and quick links.
 
 - The account menu (change password, sign out) is a dropdown in the top bar, and users who open
   a page above their role see the shared 403 page.

@@ -1,6 +1,8 @@
 import type { ChartData, ChartOptions } from 'chart.js'
 
-import { prefersReducedMotion, seriesColor, withAlpha, type ChartPalette } from './chart.theme'
+import { prefersReducedMotion } from '@/platform/ui/motion'
+
+import { seriesColor, withAlpha, type ChartPalette } from './chart.theme'
 
 export type ChartSeries = { name: string; data: (number | null)[] }
 

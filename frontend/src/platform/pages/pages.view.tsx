@@ -1,28 +1,4 @@
-import { PuzzlePieceIcon } from '@heroicons/react/24/outline'
-
-import { Alert, Card, CardBody, EmptyState, PageHeader, Spinner } from '@/platform/ui'
-
-type HomeProps = {
-  appName: string
-  modules: string[]
-}
-
-export function Home({ appName, modules }: HomeProps) {
-  return (
-    <div className="space-y-6">
-      <PageHeader title={appName} />
-      <Card>
-        {modules.length > 0 ? (
-          <CardBody>
-            <p className="text-fg-muted">{`Enabled modules: ${modules.join(', ')}`}</p>
-          </CardBody>
-        ) : (
-          <EmptyState icon={PuzzlePieceIcon} title="No optional modules are enabled." />
-        )}
-      </Card>
-    </div>
-  )
-}
+import { Alert, Spinner } from '@/platform/ui'
 
 export function Loading() {
   return (

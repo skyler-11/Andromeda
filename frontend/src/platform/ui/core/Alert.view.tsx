@@ -35,7 +35,7 @@ export type AlertProps = Omit<ComponentPropsWithRef<'div'>, 'title'> & {
 export function Alert({ tone = 'info', title, onDismiss, className, children, ...rest }: AlertProps) {
   const Icon = icons[tone]
   return (
-    <div className={cn('flex gap-3 rounded-md border px-3 py-2 text-sm', toneClasses[tone], className)} {...rest}>
+    <div className={cn('flex gap-3 rounded-xl border px-4 py-3 text-sm', toneClasses[tone], className)} {...rest}>
       <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
       <div className="min-w-0 flex-1 space-y-1">
         {title && <p className="font-semibold">{title}</p>}

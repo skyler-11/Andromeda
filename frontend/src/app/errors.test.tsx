@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { FrontendModule } from '@/platform/registry/registry'
-import { envelope, metaEnvelope, stubApi, testUser } from '@/test/api'
+import { envelope, HOME_HEADING, metaEnvelope, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
 
@@ -35,7 +35,7 @@ describe('error pages', () => {
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
     expect(within(sidebar()).getByRole('link', { name: 'Home' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: 'Go to the home page' }))
-    expect(await screen.findByRole('heading', { name: 'Test App' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeInTheDocument()
   })
 
   it('shows 403 inside the shell when a user opens an administrator page', async () => {
@@ -53,7 +53,7 @@ describe('error pages', () => {
     expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
     await userEvent.click(within(sidebar()).getByRole('link', { name: 'Home' }))
-    expect(await screen.findByRole('heading', { name: 'Test App' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Something went wrong' })).not.toBeInTheDocument()
   })
 })

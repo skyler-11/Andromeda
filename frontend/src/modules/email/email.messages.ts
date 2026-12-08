@@ -1,5 +1,6 @@
 export const EMAIL_TEXT = {
   nav: 'Email',
+  navDescription: 'Watch the outbox and test mail delivery.',
   title: 'Email',
   description: 'Messages queued for delivery through the SMTP relay. Newest first.',
   caption: 'Email outbox',

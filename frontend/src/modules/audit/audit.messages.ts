@@ -1,5 +1,6 @@
 export const AUDIT_TEXT = {
   nav: 'Audit log',
+  navDescription: 'Review sign-ins and administrator changes.',
   title: 'Audit log',
   description: 'Who did what, and when. Newest first.',
   caption: 'Audit events',

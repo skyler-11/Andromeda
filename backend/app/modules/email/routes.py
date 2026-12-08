@@ -20,7 +20,7 @@ from app.platform.audit import AuditEvent, AuditRecorder, get_audit_recorder
 from app.platform.auth.dependencies import require_role
 from app.platform.auth.models import Role
 from app.platform.auth.service import Principal
-from app.platform.database import get_session, utcnow
+from app.platform.database import get_session
 from app.platform.email import EmailMessage, EmailSender, compose, get_email_sender
 from app.platform.errors import AppError
 from app.platform.responses import ErrorEnvelope, SuccessEnvelope, success
@@ -105,6 +105,7 @@ def list_outbox(
 @router.post("/outbox/{email_id}/retry", responses=_errors(401, 403, 404, 409))
 def retry_email(
     email_id: Annotated[int, Path(ge=1)],
+    request: Request,
     actor: Admin,
     session: DbSession,
     audit: Audit,
@@ -116,7 +117,7 @@ def retry_email(
         raise AppError(409, EmailErrorMessages.NOT_FAILED, EmailErrorCodes.NOT_FAILED)
     email.status = OutboxStatus.PENDING
     email.attempts = 0
-    email.next_attempt_at = utcnow()
+    email.next_attempt_at = request.app.state.auth.clock()
     audit.record(session, _audit(actor, EmailAuditActions.RETRY, email_id=str(email.id)))
     session.commit()
     return success(OutboxItem.of(email), EmailMessages.RETRY_QUEUED)

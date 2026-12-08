@@ -15,6 +15,7 @@ from pydantic_settings import BaseSettings
 
 from app.platform.audit import AuditRecorder
 from app.platform.constants import ModuleErrors
+from app.platform.dashboard import CardProvider
 from app.platform.email import EmailSender
 
 LifespanFactory = Callable[[FastAPI], AbstractAsyncContextManager[None]]
@@ -33,6 +34,7 @@ class Registrar:
     lifespans: list[LifespanFactory] = field(default_factory=list)
     audit_recorder: AuditRecorder | None = None
     email_sender: EmailSender | None = None
+    dashboard_providers: list[CardProvider] = field(default_factory=list)
 
     def include_router(self, router: APIRouter, prefix: str = "") -> None:
         self.app.include_router(router, prefix=f"{self.api_prefix}{prefix}")
@@ -52,6 +54,10 @@ class Registrar:
         if self.email_sender is not None:
             raise ModuleConfigError(ModuleErrors.DUPLICATE_PROVIDER.format(provider="email"))
         self.email_sender = sender
+
+    def add_dashboard_cards(self, provider: CardProvider) -> None:
+        """Contribute stat cards to the home dashboard, shown after the platform's own."""
+        self.dashboard_providers.append(provider)
 
 
 @dataclass(frozen=True)

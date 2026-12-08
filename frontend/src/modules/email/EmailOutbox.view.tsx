@@ -1,4 +1,5 @@
 import { ArrowPathIcon, PaperAirplaneIcon } from '@heroicons/react/20/solid'
+import { EnvelopeIcon } from '@heroicons/react/24/outline'
 import { useState } from 'react'
 
 import { useCurrentUser } from '@/platform/auth/auth.hook'
@@ -49,7 +50,7 @@ const COLUMNS: Column<OutboxItem>[] = [
   {
     key: 'status',
     header: EMAIL_TEXT.columns.status,
-    cell: (item) => <Badge tone={STATUS_TONES[item.status]}>{EMAIL_TEXT.statuses[item.status]}</Badge>,
+    cell: (item) => <Badge dot tone={STATUS_TONES[item.status]}>{EMAIL_TEXT.statuses[item.status]}</Badge>,
   },
   { key: 'attempts', header: EMAIL_TEXT.columns.attempts, cell: (item) => item.attempts },
   { key: 'schedule', header: EMAIL_TEXT.columns.schedule, cell: schedule },
@@ -60,7 +61,7 @@ const COLUMNS: Column<OutboxItem>[] = [
     cell: (item) =>
       item.lastError ? (
         <Tooltip content={item.lastError} placement="bottom">
-          <span tabIndex={0} className="block max-w-48 truncate rounded">
+          <span tabIndex={0} className="block max-w-40 truncate rounded">
             {item.lastError}
           </span>
         </Tooltip>
@@ -112,14 +113,16 @@ export function EmailOutboxPage() {
       <PageHeader
         title={EMAIL_TEXT.title}
         description={EMAIL_TEXT.description}
+        icon={EnvelopeIcon}
+        tint="secondary"
         actions={
           <Button icon={PaperAirplaneIcon} onClick={() => setTestOpen(true)}>
             {EMAIL_TEXT.test.button}
           </Button>
         }
       />
-      <Card>
-        <CardBody className="max-w-xs">
+      <Card className="sm:max-w-sm">
+        <CardBody>
           <Field label={EMAIL_TEXT.statusFilter}>
             <Select
               value={outbox.status ?? ''}

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { ADMIN } from './env'
-import { signIn, signInAsAdmin, signOut } from './helpers'
+import { navLink, signIn, signInAsAdmin, signOut } from './helpers'
 
 test('a wrong password is refused without revealing which part was wrong', async ({ page }) => {
   await signIn(page, ADMIN.username, 'not-the-password')
@@ -14,7 +14,7 @@ test('an administrator signs in, survives a reload and signs out', async ({ page
   await signInAsAdmin(page)
 
   await page.reload()
-  await expect(page.getByRole('link', { name: 'Users' })).toBeVisible()
+  await expect(navLink(page, 'Users')).toBeVisible()
 
   await signOut(page)
   await page.goto('/admin/users')
@@ -42,5 +42,5 @@ test('unknown pages show the not-found page inside the app', async ({ page }) =>
   await page.goto('/no/such/page')
 
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Users' })).toBeVisible()
+  await expect(navLink(page, 'Users')).toBeVisible()
 })

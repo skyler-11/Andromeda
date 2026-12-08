@@ -4,18 +4,25 @@ import { cn } from '@/platform/ui/cn'
 
 type TooltipTarget = ReactElement<{ 'aria-describedby'?: string }>
 
+export type TooltipPlacement = 'top' | 'bottom'
+
 type TooltipProps = {
   content: ReactNode
   /** One focusable element; it gets `aria-describedby` pointing at the tooltip. */
   children: TooltipTarget
-  placement?: 'top' | 'bottom'
+  placement?: TooltipPlacement
+  /**
+   * The tooltip only repeats the target's accessible name (icon buttons): it is shown but hidden
+   * from assistive technology, so the name is not read twice.
+   */
+  decorative?: boolean
   className?: string
 }
 
 const placements = { top: 'bottom-full mb-2', bottom: 'top-full mt-2' }
 
 /** Supplementary text on hover and keyboard focus; Escape hides it. Never put essential text here. */
-export function Tooltip({ content, children, placement = 'top', className }: TooltipProps) {
+export function Tooltip({ content, children, placement = 'top', decorative = false, className }: TooltipProps) {
   const id = useId()
   const [open, setOpen] = useState(false)
 
@@ -28,7 +35,7 @@ export function Tooltip({ content, children, placement = 'top', className }: Too
     return () => document.removeEventListener('keydown', onKey)
   }, [open])
 
-  const describedBy = [children.props['aria-describedby'], open ? id : undefined].filter(Boolean).join(' ')
+  const describedBy = [children.props['aria-describedby'], open && !decorative ? id : undefined].filter(Boolean).join(' ')
   return (
     <span
       className="relative inline-flex"
@@ -40,11 +47,12 @@ export function Tooltip({ content, children, placement = 'top', className }: Too
       {cloneElement(children, { 'aria-describedby': describedBy || undefined })}
       {open && (
         <span
-          id={id}
-          role="tooltip"
+          id={decorative ? undefined : id}
+          role={decorative ? undefined : 'tooltip'}
+          aria-hidden={decorative || undefined}
           className={cn(
-            'pointer-events-none absolute left-1/2 z-50 w-max max-w-64 -translate-x-1/2 rounded-md',
-            'bg-fg px-2 py-1 text-xs text-surface shadow-lg',
+            'pointer-events-none absolute left-1/2 z-50 w-max max-w-64 -translate-x-1/2 rounded-lg',
+            'animate-pop-in bg-neutral-900 px-2.5 py-1.5 text-xs font-medium text-white elevate-lg dark:bg-neutral-700',
             placements[placement],
             className,
           )}

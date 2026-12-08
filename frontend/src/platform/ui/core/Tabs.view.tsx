@@ -26,7 +26,7 @@ export function Tabs({ tabs, label, selectedIndex, defaultIndex, onChange, class
             disabled={tab.disabled}
             className={cn(
               '-mb-px border-b-2 border-transparent px-4 py-2 text-sm font-medium whitespace-nowrap text-fg-muted',
-              'hover:text-fg data-selected:border-action-edge data-selected:text-fg data-disabled:opacity-50',
+              'transition-colors hover:text-fg data-selected:border-action-edge data-selected:text-fg data-disabled:opacity-50',
             )}
           >
             {tab.label}
