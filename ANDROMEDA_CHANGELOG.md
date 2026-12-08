@@ -103,6 +103,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - **Cleanup job:** deletes sessions a day after they end (with their browser and address),
     set-password links 7 days after use or expiry, and stale sign-in throttles.
   - **Blackbox mode** now drains requests for up to 30 seconds on Ctrl+C, like the service.
+- Display preferences on the account (`preferences` on the current user, `PUT /auth/preferences`):
+  theme, accent palette or custom colour, and layout. They follow the user between devices
+  (migration `88cfe32031ee` adds `auth_users.preferences`).
+- Design and user experience (frontend):
+  - **Personalize** (top bar): theme, the brand colour or six curated accent palettes, or a
+    custom colour. Custom colours are adjusted automatically to meet WCAG AA contrast in both
+    themes, and the panel says when they were.
+  - **Layout:** an optional top-navigation layout alongside the default sidebar.
+  - **Tokens:** motion (standard 200 ms, enter 300 ms, exit 200 ms; reduced motion respected)
+    and surface/spacing presets.
+  - **Data layer:** TanStack Query replaces the hand-written loading and paging code. Each
+    signed-in user gets a fresh cache, and HTTP errors are not retried.
+  - **Large lists:** a virtualised `DataTable` option (TanStack Virtual), shown in the `/dev/ui`
+    gallery.
+  - **Smaller first load:** routes and heavy libraries load on demand; the main chunk went from
+    546 kB to 73 kB.
+  - **What's new:** a viewer for the app's `CHANGELOG.md` with a once-per-version badge.
+  - **Help:** searchable pages at `/help`, with administrator and module topics shown only where
+    they apply.
+  - **New dependencies (MIT):** `@tanstack/react-query`, `@tanstack/react-virtual` and
+    `react-markdown`.
+
+### Fixed (design and user experience)
+
+- Return-to after sign-in accepted `/\evil.example` and paths with a tab, which browsers treat
+  as another site. Only same-origin paths are now accepted.
 
 ### Security
 

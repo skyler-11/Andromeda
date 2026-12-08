@@ -27,6 +27,7 @@ class Role(StrEnum):
 ROLE_RANK = {Role.USER: 1, Role.ADMIN: 2, Role.SUPER_ADMIN: 3}
 ADMIN_LOCK_NETWORK = "*"
 USER_AGENT_MAX = 300
+PREFERENCES_MAX = 1000
 
 _ROLE_VALUES = ", ".join(f"'{role.value}'" for role in Role)
 
@@ -51,6 +52,8 @@ class User(Base):
         Boolean, default=False, server_default=false()
     )
     last_login_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    # Display preferences as JSON (theme, accent, layout); None means the defaults.
+    preferences: Mapped[str | None] = mapped_column(String(PREFERENCES_MAX))
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, onupdate=utcnow)
 

@@ -1,9 +1,10 @@
 import { ArrowRightStartOnRectangleIcon } from '@heroicons/react/20/solid'
-import { useCallback, useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useCallback } from 'react'
 
 import { errorMessage } from '@/platform/auth/form'
 import { listUserSessions, revokeUserSessions } from '@/platform/sessions/sessions.api'
-import { useSessionList } from '@/platform/sessions/sessions.hook'
+import { SESSIONS_KEY, useSessionList } from '@/platform/sessions/sessions.hook'
 import { SESSIONS_TEXT as TEXT } from '@/platform/sessions/sessions.messages'
 import { SessionList } from '@/platform/sessions/SessionList.view'
 import { Button, Modal, useConfirm, useToast } from '@/platform/ui'
@@ -14,11 +15,15 @@ type Props = { user: ManagedUser; onClose: () => void }
 
 function UserSessions({ user, onClose }: Props) {
   const load = useCallback((signal: AbortSignal) => listUserSessions(user.id, signal), [user.id])
-  const list = useSessionList(load)
+  const list = useSessionList(['user', user.id], load)
   const toast = useToast()
   const confirm = useConfirm()
-  const [pending, setPending] = useState(false)
-  const count = list.state.status === 'ready' ? list.state.sessions.length : 0
+  const queryClient = useQueryClient()
+  const revoke = useMutation({
+    mutationFn: () => revokeUserSessions(user.id),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: SESSIONS_KEY }),
+  })
+  const count = list.state.status === 'ready' ? list.state.data.length : 0
 
   async function signOutEverywhere() {
     const confirmed = await confirm({
@@ -28,14 +33,10 @@ function UserSessions({ user, onClose }: Props) {
       tone: 'danger',
     })
     if (!confirmed) return
-    setPending(true)
     try {
-      toast.success((await revokeUserSessions(user.id)).message)
+      toast.success((await revoke.mutateAsync()).message)
     } catch (caught) {
       toast.error(errorMessage(caught))
-    } finally {
-      setPending(false)
-      list.reload()
     }
   }
 
@@ -54,7 +55,7 @@ function UserSessions({ user, onClose }: Props) {
             variant="danger"
             icon={ArrowRightStartOnRectangleIcon}
             disabled={count === 0}
-            loading={pending}
+            loading={revoke.isPending}
             onClick={() => void signOutEverywhere()}
           >
             {TEXT.signOutEverywhere}

@@ -97,6 +97,8 @@ class Principal:
     role: Role
     must_change_password: bool
     session_id: str
+    # The user's display preferences as stored JSON (see auth/preferences.py); None for defaults.
+    preferences: str | None = None
 
 
 def _locked(remaining: timedelta | None) -> AppError:
@@ -126,6 +128,7 @@ def _principal(user: User, session_id: str) -> Principal:
         role=Role(user.role),
         must_change_password=user.must_change_password,
         session_id=session_id,
+        preferences=user.preferences,
     )
 
 

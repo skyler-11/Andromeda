@@ -17,6 +17,8 @@ export type Auth = {
   signOut: () => Promise<void>
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>
   refreshUser: () => Promise<void>
+  /** Adopt a user the server just returned, e.g. after saving preferences. */
+  replaceUser: (user: CurrentUser) => void
 }
 
 export const AuthContext = createContext<Auth | undefined>(undefined)
@@ -101,8 +103,13 @@ export function useAuthSession(): Auth {
     }
   }, [cancelRefresh])
 
+  const replaceUser = useCallback((user: CurrentUser) => {
+    cancelRefresh()
+    setState({ status: 'signedIn', user })
+  }, [cancelRefresh])
+
   return useMemo(
-    () => ({ state, signIn, signOut, changePassword, refreshUser }),
-    [state, signIn, signOut, changePassword, refreshUser],
+    () => ({ state, signIn, signOut, changePassword, refreshUser, replaceUser }),
+    [state, signIn, signOut, changePassword, refreshUser, replaceUser],
   )
 }

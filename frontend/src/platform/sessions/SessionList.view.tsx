@@ -71,10 +71,10 @@ export function SessionList({ list, label, empty, action }: SessionListProps) {
       </div>
     )
   }
-  if (state.sessions.length === 0) return <p className="py-6 text-center text-fg-muted">{empty}</p>
+  if (state.data.length === 0) return <p className="py-6 text-center text-fg-muted">{empty}</p>
   return (
     <ul aria-label={label} className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface elevate-md">
-      {state.sessions.map((session) => (
+      {state.data.map((session) => (
         <SessionRow key={session.id} session={session} action={action?.(session)} />
       ))}
     </ul>

@@ -9,7 +9,15 @@ import { UI_TEXT } from '@/platform/ui/ui.messages'
 
 import { buttonClasses, iconButtonClasses, type ButtonVariant } from './button.styles'
 
-type ItemBase = { label: string; icon?: IconComponent; tone?: 'default' | 'danger'; selected?: boolean; disabled?: boolean }
+type ItemBase = {
+  label: string
+  icon?: IconComponent
+  tone?: 'default' | 'danger'
+  selected?: boolean
+  disabled?: boolean
+  /** Short pill after the label, e.g. "New"; part of the item's accessible name. */
+  badge?: string
+}
 
 export type DropdownItem =
   | (ItemBase & { onSelect: () => void; to?: never })
@@ -40,6 +48,10 @@ function ItemContent({ item }: { item: ItemBase }) {
     <>
       {Icon && <Icon className="size-4 shrink-0 opacity-80" />}
       <span className="flex-1">{item.label}</span>
+      {item.badge && ' '}
+      {item.badge && (
+        <span className="rounded-full bg-(--tint-solid) px-2 py-0.5 text-[0.7rem] font-semibold text-(--tint-on-solid)">{item.badge}</span>
+      )}
       {item.selected && (
         <>
           <CheckIcon aria-hidden="true" className="size-4 text-accent" />

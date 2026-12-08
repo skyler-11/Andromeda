@@ -1,5 +1,5 @@
 import { ArchiveBoxArrowDownIcon } from '@heroicons/react/20/solid'
-import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { errorMessage } from '@/platform/auth/form'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, CopyButton, DataTable, useToast, type Column, type Tint } from '@/platform/ui'
@@ -7,7 +7,7 @@ import { Alert, Badge, Button, Card, CardBody, CardHeader, CopyButton, DataTable
 import { RemoteSection } from './RemoteSection.view'
 import { createBackup, fetchBackups, type BackupItem } from './system.api'
 import { formatBytes } from './system.format'
-import { useRemote } from './system.hook'
+import { BACKUPS_KEY, SYSTEM_STATUS_KEY, useRemote } from './system.hook'
 import { SYSTEM_TEXT } from './system.messages'
 
 const TEXT = SYSTEM_TEXT.backups
@@ -46,20 +46,21 @@ function RestoreHelp() {
 }
 
 export function BackupsTab() {
-  const remote = useRemote(fetchBackups)
+  const remote = useRemote(BACKUPS_KEY, fetchBackups)
   const toast = useToast()
-  const [pending, setPending] = useState(false)
+  const queryClient = useQueryClient()
+  const backup = useMutation({
+    mutationFn: createBackup,
+    // The list and the overview's "latest backup" both change.
+    onSuccess: () => Promise.all([BACKUPS_KEY, SYSTEM_STATUS_KEY].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+  })
   const available = remote.state.status === 'ready' && remote.state.data.available
 
   async function backUpNow() {
-    setPending(true)
     try {
-      toast.success((await createBackup()).message)
-      remote.reload()
+      toast.success((await backup.mutateAsync()).message)
     } catch (caught) {
       toast.error(errorMessage(caught))
-    } finally {
-      setPending(false)
     }
   }
 
@@ -68,7 +69,7 @@ export function BackupsTab() {
       remote={remote}
       actions={
         available && (
-          <Button size="sm" icon={ArchiveBoxArrowDownIcon} loading={pending} onClick={() => void backUpNow()}>
+          <Button size="sm" icon={ArchiveBoxArrowDownIcon} loading={backup.isPending} onClick={() => void backUpNow()}>
             {TEXT.backUpNow}
           </Button>
         )

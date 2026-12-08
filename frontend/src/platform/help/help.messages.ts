@@ -1,0 +1,20 @@
+export const HELP_TEXT = {
+  nav: 'Help',
+  menuItem: 'Help',
+  title: 'Help',
+  description: 'How to use this app. Search, or pick a topic.',
+  searchLabel: 'Search help',
+  searchPlaceholder: 'e.g. password, locked, backup',
+  searchHint: 'Press / to search from anywhere on this page; use the arrow keys to move through results.',
+  results: (count: number, query: string) =>
+    count === 0 ? `No pages match “${query}”.` : `${count} ${count === 1 ? 'page matches' : 'pages match'} “${query}”.`,
+  noResultsTitle: 'Nothing found',
+  noResultsHint: 'Try fewer or different words, such as “password” or “session”.',
+  everyone: 'Using the app',
+  administration: 'Administration',
+  backToHelp: 'All help topics',
+  backToResults: 'Back to results',
+  notFoundTitle: 'Help page not found',
+  notFoundMessage: 'This topic does not exist or is not available to you.',
+  breadcrumb: 'Help',
+} as const

@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { errorMessage } from '@/platform/auth/form'
@@ -5,6 +6,7 @@ import { useMaintenance } from '@/platform/maintenance/maintenance.hook'
 import { Button, Card, CardBody, CardHeader, Field, Switch, Textarea, useConfirm, useToast } from '@/platform/ui'
 
 import { setMaintenance, type MaintenanceAdminInfo } from './system.api'
+import { SYSTEM_STATUS_KEY } from './system.hook'
 import { SYSTEM_TEXT } from './system.messages'
 
 const TEXT = SYSTEM_TEXT.maintenance
@@ -17,24 +19,26 @@ export function MaintenancePanel({ initial }: { initial: MaintenanceAdminInfo })
   const confirm = useConfirm()
   const [state, setState] = useState(initial)
   const [message, setMessage] = useState(initial.message ?? '')
-  const [pending, setPending] = useState(false)
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: ({ enabled, text }: { enabled: boolean; text: string | null }) => setMaintenance(enabled, text),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: SYSTEM_STATUS_KEY }),
+  })
+  const pending = mutation.isPending
 
   async function save(enabled: boolean) {
     if (enabled && !state.enabled) {
       const confirmed = await confirm({ title: TEXT.confirmTitle, message: TEXT.confirmMessage, confirmLabel: TEXT.confirmLabel, tone: 'danger' })
       if (!confirmed) return
     }
-    setPending(true)
     try {
-      const result = await setMaintenance(enabled, message.trim() || null)
+      const result = await mutation.mutateAsync({ enabled, text: message.trim() || null })
       setState(result.data)
       // The shell banner and anything else reading maintenance state update at once.
       maintenance.set({ enabled: result.data.enabled, message: result.data.message, since: result.data.since })
       toast.success(result.message)
     } catch (caught) {
       toast.error(errorMessage(caught))
-    } finally {
-      setPending(false)
     }
   }
 

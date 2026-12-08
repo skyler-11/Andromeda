@@ -21,3 +21,11 @@ export function writeStorage(key: string, value: string): void {
     // Storage can be blocked by policy or private browsing; the preference then lasts for the page only.
   }
 }
+
+export function removeStorage(key: string): void {
+  try {
+    window.localStorage.removeItem(key)
+  } catch {
+    // See writeStorage.
+  }
+}

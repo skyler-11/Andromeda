@@ -4,7 +4,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'dan
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-lg border font-medium transition duration-150 ' +
+  'inline-flex items-center justify-center gap-2 rounded-lg border font-medium transition ' +
   'active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 disabled:active:translate-y-0 ' +
   'aria-disabled:cursor-not-allowed aria-disabled:opacity-60'
 

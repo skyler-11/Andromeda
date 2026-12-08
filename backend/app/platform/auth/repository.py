@@ -185,6 +185,9 @@ class AuthRepository:
     def record_successful_login(self, user_id: int, now: datetime) -> None:
         self.session.execute(update(User).where(User.id == user_id).values(last_login_at=now))
 
+    def set_preferences(self, user_id: int, preferences: str) -> None:
+        self.session.execute(update(User).where(User.id == user_id).values(preferences=preferences))
+
     def rotate_refresh(self, session_id: str, old_hash: str, new_hash: str, now: datetime) -> bool:
         """Compare-and-swap, so two concurrent refreshes cannot both rotate the same token."""
         result = self._execute(

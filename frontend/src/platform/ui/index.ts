@@ -8,6 +8,9 @@ export { ThemeProvider } from './theme/ThemeProvider.view'
 export { ThemeToggle } from './theme/ThemeToggle.view'
 export { useTheme, type ThemeState } from './theme/theme.hook'
 export { THEME_MODES, type ResolvedTheme, type ThemeMode } from './theme/theme'
+export { ACCENT_PALETTES, applyAccent, CUSTOM_ACCENT, deriveAccent, resolveAccent, type DerivedAccent } from './theme/accent'
+export { contrast, normalizeHex } from './theme/color'
+export { PAGE_GUTTERS } from './layout.styles'
 
 export { Alert, type AlertProps, type AlertTone } from './core/Alert.view'
 export { Badge, type BadgeProps } from './core/Badge.view'
@@ -35,6 +38,7 @@ export { DateInput, Input, Textarea, type DateInputProps, type InputProps, type 
 export { SearchInput, type SearchInputProps } from './forms/SearchInput.view'
 export { Select, type SelectOption, type SelectProps } from './forms/Select.view'
 export { Switch } from './forms/Switch.view'
+export { OptionTiles, type OptionTile } from './forms/OptionTiles.view'
 
 export { ConfirmDialog, ConfirmProvider, type ConfirmDialogProps } from './feedback/ConfirmDialog.view'
 export { useConfirm, type Confirm, type ConfirmOptions } from './feedback/confirm.hook'

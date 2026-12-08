@@ -16,6 +16,10 @@ Component structure informed by the DIANA frontend (Apache-2.0); code rewritten 
 | `frontend/src/platform/errors/` | Error page layout and the 404, 403, 500, 503 and session-expired pages. |
 | `frontend/src/platform/dashboard/` | Home page: greeting, stat cards from `GET /api/v1/dashboard`, quick links. |
 | `frontend/src/platform/ui/gallery/` | Development-only gallery at `/dev/ui`. |
+| `frontend/src/platform/preferences/` | Personalize menu and account preferences (theme, accent, layout). |
+| `frontend/src/platform/help/`, `frontend/src/help/` | Help centre and search; the app's own help pages (Markdown). |
+| `frontend/src/platform/whatsnew/`, `frontend/src/platform/content/` | What's new (release notes) and the shared Markdown renderer. |
+| `frontend/src/platform/api/query.ts` | TanStack Query defaults and `remoteState()`. |
 
 Files follow the repository layering: `*.view.tsx` render, `*.hook.ts` hold state and context,
 plain `*.ts` hold helpers and styles. Default component text is in `ui/ui.messages.ts`; error page
@@ -34,12 +38,38 @@ text is in `errors/errors.messages.ts`.
   cards and navigation use the same seven tints: `primary`, `secondary`, `neutral`, `info`,
   `success`, `warning`, `danger`.
 - **Motion, moderate and optional.** Pages fade and slide in on route change (`animate-page-in`);
-  menus, dialogs and tooltips scale in (`animate-pop-in`); toasts rise in; interactive cards lift
-  on hover; skeletons pulse; stat numbers count up once. All of it is switched off under
+  menus, dialogs and tooltips scale in (`animate-pop-in`); toasts rise in; the drawer slides in;
+  interactive cards lift on hover; skeletons pulse; stat numbers count up once. Durations and
+  easings come from the motion tokens below. All of it is switched off under
   `prefers-reduced-motion` (CSS rule in `base.css`; the count-up checks the media query).
 - **Type.** Inter (variable, SIL Open Font License 1.1) is self-hosted from
   `@fontsource-variable/inter`; only the latin file (about 48 kB) is bundled, declared in
   `base.css`. Page titles are bold with tight tracking.
+
+## Motion tokens
+
+Three durations and one easing per direction, as CSS variables and Tailwind utilities (`tokens.css`):
+
+| Use | Duration | Easing | Utilities |
+| --- | --- | --- | --- |
+| State changes (hover, colour, size) | `--motion-standard` 200 ms | `--ease-standard` | `transition`, `transition-colors` (default), `duration-standard`, `ease-standard` |
+| Something appears | `--motion-enter` 300 ms | `--ease-enter` (decelerate) | `duration-enter`, `ease-enter`; `animate-page-in`, `-pop-in`, `-toast-in`, `-fade-in`, `-drawer-in` |
+| Something leaves | `--motion-exit` 200 ms | `--ease-exit` (accelerate) | `duration-exit`, `ease-exit`, `animate-fade-out` |
+
+Do not write `duration-150` or `ease-out` in components; `transition` without a duration already
+uses the standard token. Under `prefers-reduced-motion` every animation and transition is cut to
+near zero.
+
+## Surfaces and spacing
+
+- **Page gutters:** `PAGE_GUTTERS` (`px-4 sm:px-6 lg:px-8`, from `@/platform/ui`) on the top bar,
+  the top navigation, banners and page content, so their edges line up.
+- **Quiet accent surface:** `surface-accent` (accent at about 8% on the surface, with a 20% hairline
+  border colour; add `border`) for callouts that belong to the accent, such as the selected
+  Personalize tile or the readability note.
+- **Glass surface:** `surface-glass` (surface at 95% with `backdrop-blur-sm`) for surfaces that
+  float over content: the sidebar, the top navigation bar and the Personalize panel.
+- Cards stay opaque `surface` with elevation; menus and dialogs use `surface-raised`.
 
 ## Colours and re-branding
 
@@ -85,12 +115,14 @@ light theme's end is `#2677c2` rather than the brighter `#75c0ff` for that reaso
 
 ## Theme
 
-- Modes: light, dark and system, chosen from the top-bar theme menu (also on the sign-in page).
+- Modes: light, dark and system. Signed in, the choice is part of the account's preferences
+  (Personalize, below); the sign-in and other signed-out pages keep a local theme menu.
 - Stored in `localStorage` under `<short name>:theme`. The short name is the optional build-time
   variable `VITE_APP_SHORT_NAME`; without it the key is `andromeda:theme`. The backend's
   `shortName` cannot be used because the theme is applied before `/meta` loads. When storage is
   blocked the choice lasts for the page only.
 - System mode follows `prefers-color-scheme` live.
+- The local copy only avoids a flash before `/auth/me` answers; once signed in, the account wins.
 - `main.tsx` sets the `dark` class on `<html>` before React renders (no flash, no inline script,
   so a strict Content-Security-Policy remains possible).
 - Tailwind's `dark:` variant works (`.dark` on an ancestor), but components should prefer semantic
@@ -99,8 +131,11 @@ light theme's end is `#2677c2` rather than the brighter `#75c0ff` for that reaso
 ## Layout and navigation
 
 The shell (`AppShell`) has a gradient top bar (menu button on small screens, brand mark and app
-name, theme menu, account menu with **Change password** and **Sign out**) that gains a shadow
-once the page scrolls, and a left sidebar with sections **Main** and **Administration**. Section
+name, the **Personalize** button, and the account menu with **Change password**, **Signed-in
+devices**, **What's new**, **Help** and **Sign out**) that gains a shadow once the page scrolls,
+and navigation with sections **Main** and **Administration**: a left sidebar by default, or a
+bar under the header when the user picks *Top bar* in Personalize (`TopNav`: Main entries as
+links, every other section as a menu; below `lg` both layouts use the drawer). Section
 headers fold their section away (remembered as `<short name>:sidebar-closed-sections`). Each entry
 shows its icon in a tile tinted with the section's accent (Main: `primary`, Administration:
 `secondary`); the active entry gets a tinted row, a filled tile, an accent bar and
@@ -119,6 +154,38 @@ Each entry is `{ label, path, icon?, section?: 'main' | 'admin', minRole?: 'USER
 Platform entries (Home; Users for ADMIN and above) use the same mechanism. Hiding an entry and
 `RequireRole` (which shows the 403 page) are navigation aids only: the backend enforces access.
 Disabled modules contribute nothing.
+
+## Personalize: account preferences
+
+The swatch button in the top bar opens **Personalize** (`platform/preferences`): theme, accent
+(Brand, six curated palettes, or Custom with a colour picker and hex field) and navigation layout.
+Preferences are saved on the account (`PUT /api/v1/auth/preferences`, `CONTRACT.md` section 7) and
+follow the user to other browsers:
+
+- Changes apply at once (optimistic) and roll back with a toast if saving fails. Rapid changes are
+  merged; only the latest answer counts. The custom colour saves when typing pauses (400 ms).
+- `main.tsx` applies a local copy (`<short name>:accent`, and the theme key) before React renders,
+  only to avoid a flash; after `/auth/me` the account wins. Signing out removes the accent copy, so
+  the next person at the browser sees the brand.
+- `usePreferences()` gives `{ preferences, accent, update, saving }`; outside the provider it
+  returns the defaults (brand, sidebar).
+
+**Accents** (`ui/theme/accent.ts`, maths in `ui/theme/color.ts`). An accent is derived from one
+colour: an 11-step scale at fixed OKLCH lightness with the colour's hue, then per-theme roles
+(button fill, hover, label, text, focus ring) corrected for contrast. The fill is moved to the
+nearest lightness that reaches 3:1 against every surface it sits on (WCAG 1.4.11) with a white or
+near-black label at 4.5:1; text and rings likewise reach 4.5:1 and 3:1, including on tinted tiles.
+When the fill differs from the chosen colour in either theme, Personalize says **Adjusted for
+readability** and shows the shades used. `applyAccent()` sets `--color-primary-*` and
+`--accent-*-light|dark` on `<html>` through the CSSOM (allowed by the CSP); `tokens.css` maps them
+onto `--app-action`, `--app-accent`, `--app-ring`, the primary tint and the end of the top-bar
+gradient (a dark shade, so white text keeps 4.5:1). The navy start and the secondary colours stay
+the brand's.
+
+- Add or change curated palettes in `ACCENT_PALETTES` (an id and a base colour) and their names in
+  `preferences.messages.ts`. The id is stored on the account; unknown ids fall back to the brand.
+- `accent.test.ts` runs every palette and 250 random colours through the full token contrast matrix
+  in both themes; keep it green.
 
 ## Home page (dashboard)
 
@@ -155,7 +222,7 @@ Each module folder has the same files:
 | File | Role |
 | --- | --- |
 | `<name>.api.ts` | Typed calls with `api` and `unwrap` from `platform/api/client`; types from `schema.gen.ts` |
-| `<name>.hook.ts` | Loading, error and ready state; filters and paging; actions that refresh the list |
+| `<name>.hook.ts` | `useQuery` for lists and details (filters and page in the query key, `keepPreviousData` for paging), `useMutation` for actions that invalidate the list; returns `remoteState()` |
 | `<Page>.view.tsx` | The screen, built only from `@/platform/ui` |
 | `<name>.messages.ts` | All user-facing text of the module |
 | `<Name>Route.view.tsx` | `RequireRole` around the lazily loaded page, so its code downloads on first visit |
@@ -188,7 +255,7 @@ Core (`ui/core`)
 - `Alert` - `<Alert tone="danger" role="alert" title="Failed" onDismiss={…}>…</Alert>`; pass `role="alert"` or `role="status"` when it appears after an action.
 - `Modal` - `<Modal open onClose title description footer>…</Modal>`; focus trap, Escape and backdrop close.
 - `Tabs` - `<Tabs label="Sections" tabs={[{ id, label, content }]} />`; arrow-key navigation.
-- `Dropdown` - `<Dropdown trigger="Actions" items={[{ label, onSelect }, { label, to }, { separator: true }]} />`.
+- `Dropdown` - `<Dropdown trigger="Actions" items={[{ label, onSelect }, { label, to, badge: 'New' }, { separator: true }]} />`; `badge` is a short pill that is part of the item's name.
 - `Tooltip` - `<Tooltip content="More"><IconButton … /></Tooltip>`; supplementary text only.
 - `Spinner`, `Skeleton` - loading indicators announced as a status.
 - `EmptyState` - `<EmptyState icon={InboxIcon} title="No records" action={…} />`.
@@ -203,6 +270,7 @@ Forms (`ui/forms`)
 - `Input`, `Textarea`, `Select` (native, `options` prop), `DateInput` (native `type="date"`).
 - `SearchInput` - controlled, `onSearch` debounced (300 ms), clear button.
 - `Checkbox`, `RadioGroup` (fieldset + legend, optional `error` described on the group), `Switch` (immediate on/off settings).
+- `OptionTiles` - native radios drawn as tiles with an icon or a `visual` (e.g. a colour swatch): `<OptionTiles legend="Theme" name="theme" value={v} onChange={set} options={[{ value, label, icon }]} columns={3} />`.
 - Existing forms keep `FormError` (`platform/auth/form.view.tsx`) for submit errors and `errorMessage()` for API errors.
 
 Rate limits and errors: `errorMessage()` (`platform/auth/form.ts`) turns any API error into user text.
@@ -217,7 +285,7 @@ Feedback (`ui/feedback`)
 - `SessionExpiryWarning` - `<SessionExpiryWarning open secondsLeft onStayIn onSignOut />`. Presentation only: it is **not wired**, because the backend does not expose session timing yet.
 
 Data display (`ui/data-display`)
-- `DataTable` - rounded card with a tinted header row (sticky when `maxHeight` makes the table scroll), zebra and hover rows; typed `columns` (`header`, `cell`, `sortable`, `sortValue`, `rowHeader`, `className`), `rows`, `rowKey`, `caption`, `loading`, `empty`, `actions` (right-aligned). Without `onSortChange` it sorts rows itself; with `sort` + `onSortChange` it leaves order to the server. Sorted headers carry `aria-sort`.
+- `DataTable` - rounded card with a tinted header row (sticky when `maxHeight` makes the table scroll), zebra and hover rows; typed `columns` (`header`, `cell`, `sortable`, `sortValue`, `rowHeader`, `className`), `rows`, `rowKey`, `caption`, `loading`, `empty`, `actions` (right-aligned). Without `onSortChange` it sorts rows itself; with `sort` + `onSortChange` it leaves order to the server. Sorted headers carry `aria-sort`. With `maxHeight` the table scrolls inside a focusable, named region. `virtualize={{ rowHeight }}` (with `maxHeight`) renders only the rows in view for thousands of rows: rows have that fixed height (keep cells to one line), the table keeps `aria-rowcount`/`aria-rowindex` and announces the row count in its caption, and the virtualizer (`@tanstack/react-virtual`) loads only for such tables. The gallery shows 10,000 rows; no production list needs it yet (they are paged on the server).
 - `Pagination` - `<Pagination page totalPages total itemLabel={{ one: 'user', other: 'users' }} maxPage onPageChange />`, matching the API's page envelope.
 - `Breadcrumb` - `<Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Current' }]} />`.
 
@@ -259,6 +327,78 @@ Error pages (`platform/errors`)
   `/api/v1/health/live` is polled every 5 s and the notice goes when it answers. Failed requests are
   not retried: users repeat their action. The API client exposes this through `onConnectionProblem()`
   and `onMaintenance()`; features do not need to do anything.
+
+## Server data (TanStack Query)
+
+Lists and details load through `@tanstack/react-query`; `platform/api/client.ts` stays the only
+HTTP layer (typed calls, CSRF, the single 401 refresh, maintenance and reconnecting signals).
+
+- **Keys** start with the feature: `['users', 'list', { page, search }]`, `['audit', 'events', …]`,
+  `['email', 'outbox', …]`, `['dashboard']`, `['sessions', 'mine' | 'user', id]`,
+  `['system', 'status' | 'backups']`. Each hook exports its root key for invalidation.
+- **Hooks** return `remoteState(query)` (`loading` / `error` / `ready` with `data` and `updatedAt`),
+  so views keep one render shape. Paged lists use `placeholderData: keepPreviousData`: the current
+  rows stay while the next page loads (`updating` is true meanwhile).
+- **Mutations** use `useMutation` and invalidate their feature's key on success (sessions on
+  settle, because a "not found" answer also means the list changed).
+- **Defaults** (`createAppQueryClient`): HTTP errors are never retried (4xx will not change; 401 is
+  the client's; 502-504 and 503 `MAINTENANCE` drive the reconnecting banner and maintenance page);
+  a network failure is retried once; mutations never; no refetch on window focus.
+- **Per user**: `SessionQueryProvider` gives every signed-in user (and the signed-out state) a new
+  cache, created during render when the user changes, so no data from the previous account renders.
+  A 403 `FORBIDDEN` from any query or mutation refreshes the current user (roles may have changed).
+- **Not in Query**: `/meta` (bootstrap, before any provider), `/auth/me` (the session state machine)
+  and the set-password link check (its token is a secret and must not sit in a cache key).
+- **Tests**: `renderPage()` wraps pages in a fresh `createTestQueryClient()` (`retry: false`); app tests
+  use the real provider.
+
+## Signing in: return address
+
+After sign-in the app returns to the page that sent the user to `/login` (kept in router state).
+`safeReturnTo()` (`platform/auth/returnTo.ts`) accepts only a same-origin path: one leading `/`,
+not `//` or `/\`, no control characters, whitespace or backslashes (browsers drop tabs and
+newlines, turning `/\t/evil.example` into `//evil.example`), and it must still resolve to this
+origin. Anything else goes to `/`. Tested in `returnTo.test.ts`, `DataLayer.test.tsx` and e2e.
+
+## Help
+
+`/help` (account menu → **Help**) is searchable, role-aware help built from Markdown in
+`frontend/src/help/` (app-owned content):
+
+- Add `<slug>.md` starting with `# Title`, and an entry in `src/help/pages.ts` with a one-line
+  `summary`, an optional `minRole` (hides administrator topics) and an optional `module` (shown only
+  while that backend module is enabled). Hiding is a convenience; the pages hold no secrets.
+- Search runs in the browser over titles, summaries and text: every word must match, title hits
+  rank first, results show highlighted snippets, and the opened page marks the words too. `/`
+  focuses the search box; arrow keys move between it and the results; Escape clears it.
+- Keep pages short and true to the screens: name buttons as they appear, say "by default" for
+  numbers an operator can change, and update a page when its screen changes.
+
+## What's new
+
+`/whats-new` (account menu) renders the app's root `CHANGELOG.md`: only its release sections, with
+empty ones (a bare *Unreleased*) and link definitions dropped. The file is read at build time by
+the `app-changelog` plugin in `vite.config.ts` as `virtual:app-changelog` (a virtual module rather
+than `?raw`, so the dev server never has to serve files outside `frontend/`). The account menu shows
+a dot and a **New** item until the user opens the notes for the current `meta.version`; the seen
+version is kept per browser (`<short name>:whats-new-seen`). Write entries for users, in Keep a
+Changelog sections.
+
+**Markdown** (help and changelog) is rendered by `MarkdownContent` (`platform/content`) on
+`react-markdown`: elements, never `innerHTML`; raw HTML is dropped; URLs are sanitised; in-app links
+use the router, web links open in a new tab, repository-relative links become plain text. It is
+loaded only with those pages.
+
+## Bundles and code splitting
+
+- Lazy routes: Users, System health, Signed-in devices, Help, What's new, module pages and the
+  development gallery (`app/lazyPages.view.tsx`, module `*Route.view.tsx`). Home, sign-in and the
+  forced password change stay in the main chunk because they are the first screens.
+- Vendor chunks (`vite.config.ts`, `codeSplitting.groups`): `react`, `router`, `headlessui`
+  (with Floating UI and React Aria) and `tanstack-query`. They change less often than app code, so
+  browsers keep them cached across releases. Chart.js, the Markdown renderer and the virtualizer stay
+  in the lazy chunks that use them.
+- Keep every chunk under Vite's 500 kB warning; check `npm run build` output when adding a library.
 
 ## Gallery
 

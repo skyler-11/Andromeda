@@ -192,7 +192,18 @@ providers (Keycloak, LDAP) are planned as optional modules.
 | `POST /api/v1/admin/users/{user_id}/sessions/revoke` | `ADMIN` or `SUPER_ADMIN` + CSRF | Sign that user out everywhere; returns `{count}` |
 
 Usernames are trimmed and case-insensitive. The current user is
-`{id, username, displayName, email, role, mustChangePassword}`.
+`{id, username, displayName, email, role, mustChangePassword, preferences}`.
+
+`preferences` is `{theme, accent, customAccent, layout}`, saved on the account so it follows the
+user to other devices. `PUT /api/v1/auth/preferences` (signed in + CSRF) replaces it and returns
+the current user.
+- `theme`: `light`, `dark` or `system` (the default).
+- `accent`: a palette name owned by the frontend (`^[a-z][a-z0-9-]{0,30}$`), `custom`, or null for
+  the brand colour. The frontend falls back to the brand colour for names it does not know.
+- `customAccent`: `#RRGGBB`, used when `accent` is `custom`; the frontend adjusts it for contrast.
+- `layout`: `sidebar` (the default) or `top`.
+
+Stored values that no longer validate read back as the defaults.
 
 Administrators may manage `USER` accounts only; their list contains only those accounts. A request
 for an account outside that scope returns the same 404 as an unknown account. `SUPER_ADMIN` may

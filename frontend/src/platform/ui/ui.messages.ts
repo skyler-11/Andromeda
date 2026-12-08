@@ -12,6 +12,7 @@ export const UI_TEXT = {
   clearSearch: 'Clear search',
   search: 'Search',
   noResults: 'No results.',
+  rowCount: (count: number) => `(${count.toLocaleString()} rows)`,
   actions: 'Actions',
   previous: 'Previous',
   next: 'Next',

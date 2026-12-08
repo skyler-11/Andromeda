@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 
 import { useAuth } from '@/platform/auth/auth.hook'
 import { AuthLayout } from '@/platform/auth/AuthLayout.view'
-import { Alert, Button, IconTile } from '@/platform/ui'
+import { Alert, Button, cn, IconTile, PAGE_GUTTERS } from '@/platform/ui'
 
 import { useMaintenance } from './maintenance.hook'
 import { MAINTENANCE_TEXT as TEXT } from './maintenance.messages'
@@ -50,7 +50,7 @@ export function MaintenanceBanner({ linkToSystem }: { linkToSystem: boolean }) {
   const { info } = useMaintenance()
   if (!info.enabled) return null
   return (
-    <div role="status" className="border-b border-warning-soft-border bg-warning-soft px-4 py-2 text-sm text-warning-soft-fg sm:px-6 lg:px-10">
+    <div role="status" className={cn('border-b border-warning-soft-border bg-warning-soft py-2 text-sm text-warning-soft-fg', PAGE_GUTTERS)}>
       <p className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1">
         <ExclamationTriangleIcon aria-hidden="true" className="size-4 shrink-0" />
         <span className="font-semibold">{TEXT.banner}</span>

@@ -1,0 +1,13 @@
+import { api, unwrap } from '@/platform/api/client'
+import type { components } from '@/platform/api/schema.gen'
+import type { CurrentUser } from '@/platform/auth/auth.api'
+
+export type Preferences = components['schemas']['UserPreferences']
+export type LayoutMode = Preferences['layout']
+
+export const DEFAULT_PREFERENCES: Preferences = { theme: 'system', accent: null, customAccent: null, layout: 'sidebar' }
+
+/** Replaces the signed-in user's preferences; resolves to the updated user. */
+export function savePreferences(preferences: Preferences): Promise<CurrentUser> {
+  return unwrap(api.PUT('/api/v1/auth/preferences', { body: preferences }))
+}

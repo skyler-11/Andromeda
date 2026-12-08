@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useCallback, useState } from 'react'
 
 import { ApiError } from '@/platform/api/client'
-import { useAuth } from '@/platform/auth/auth.hook'
+import { remoteState } from '@/platform/api/query'
 
 import * as auditApi from './audit.api'
-import type { AuditEventPage, AuditOutcome, AuditQuery } from './audit.api'
+import type { AuditOutcome, AuditQuery } from './audit.api'
 import { startOfDayIso, startOfNextDayIso } from './audit.dates'
 import { AUDIT_ERROR_CODES } from './audit.messages'
 
@@ -13,10 +14,7 @@ export type AuditFilters = { action: string; outcome: '' | AuditOutcome; actor: 
 
 export const EMPTY_FILTERS: AuditFilters = { action: '', outcome: '', actor: '', from: '', to: '' }
 
-type ListState =
-  | { status: 'loading' }
-  | { status: 'error'; error: unknown }
-  | { status: 'ready'; data: AuditEventPage }
+export const AUDIT_KEY = ['audit'] as const
 
 export function toAuditQuery(filters: AuditFilters, page: number): AuditQuery {
   return {
@@ -29,62 +27,44 @@ export function toAuditQuery(filters: AuditFilters, page: number): AuditQuery {
   }
 }
 
-function isForbidden(error: unknown): boolean {
-  return error instanceof ApiError && error.errorCode === 'FORBIDDEN'
-}
-
 /** Audit events for the current filters and page; filter changes return to page 1. */
 export function useAuditLog() {
-  const { refreshUser } = useAuth()
-  const [query, setQuery] = useState({ filters: EMPTY_FILTERS, page: 1, revision: 0 })
-  const [list, setList] = useState<ListState>({ status: 'loading' })
-  const [actions, setActions] = useState<string[]>([])
+  const [query, setQuery] = useState({ filters: EMPTY_FILTERS, page: 1 })
 
-  useEffect(() => {
-    const controller = new AbortController()
-    auditApi
-      .listAuditActions(controller.signal)
-      .then(setActions)
-      // The action filter then offers only "All actions"; the event list reports the error.
-      .catch(() => undefined)
-    return () => controller.abort()
-  }, [])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    let active = true
-    auditApi
-      .listAuditEvents(toAuditQuery(query.filters, query.page), controller.signal)
-      .then((data) => {
-        if (active) setList({ status: 'ready', data })
-      })
-      .catch((error: unknown) => {
-        if (!active) return
-        setList({ status: 'error', error })
-        // A stale role: refresh identity so the 403 page and navigation update.
-        if (isForbidden(error)) void refreshUser()
-      })
-    return () => {
-      active = false
-      controller.abort()
-    }
-  }, [query, refreshUser])
-
-  const update = useCallback((next: (current: typeof query) => Pick<typeof query, 'filters' | 'page'>) => {
-    setList({ status: 'loading' })
-    setQuery((current) => ({ ...next(current), revision: current.revision + 1 }))
-  }, [])
+  const eventsQuery = useQuery({
+    queryKey: [...AUDIT_KEY, 'events', query],
+    queryFn: ({ signal }) => auditApi.listAuditEvents(toAuditQuery(query.filters, query.page), signal),
+    placeholderData: keepPreviousData,
+  })
+  // On failure the action filter offers only "All actions"; the event list reports the error.
+  const actionsQuery = useQuery({
+    queryKey: [...AUDIT_KEY, 'actions'],
+    queryFn: ({ signal }) => auditApi.listAuditActions(signal),
+    staleTime: 5 * 60_000,
+  })
 
   const setFilters = useCallback(
-    (patch: Partial<AuditFilters>) => update((current) => ({ filters: { ...current.filters, ...patch }, page: 1 })),
-    [update],
+    (patch: Partial<AuditFilters>) => setQuery((current) => ({ filters: { ...current.filters, ...patch }, page: 1 })),
+    [],
   )
-  const clearFilters = useCallback(() => update(() => ({ filters: EMPTY_FILTERS, page: 1 })), [update])
-  const goToPage = useCallback((page: number) => update((current) => ({ filters: current.filters, page })), [update])
-  const reload = useCallback(() => update((current) => current), [update])
+  const clearFilters = useCallback(() => setQuery({ filters: EMPTY_FILTERS, page: 1 }), [])
+  const goToPage = useCallback((page: number) => setQuery((current) => ({ ...current, page })), [])
+  const { refetch } = eventsQuery
+  const reload = useCallback(() => void refetch(), [refetch])
 
+  const list = remoteState(eventsQuery)
   const rangeInvalid =
     list.status === 'error' && list.error instanceof ApiError && list.error.errorCode === AUDIT_ERROR_CODES.invalidRange
 
-  return { filters: query.filters, list, actions, rangeInvalid, setFilters, clearFilters, goToPage, reload }
+  return {
+    filters: query.filters,
+    list,
+    updating: eventsQuery.isFetching && eventsQuery.data !== undefined,
+    actions: actionsQuery.data ?? [],
+    rangeInvalid,
+    setFilters,
+    clearFilters,
+    goToPage,
+    reload,
+  }
 }

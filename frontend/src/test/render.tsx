@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -20,16 +21,24 @@ export function renderPage(page: ReactNode, user: Record<string, unknown> = {}) 
     signOut: vi.fn(),
     changePassword: vi.fn(),
     refreshUser: vi.fn(async () => undefined),
+    replaceUser: vi.fn(),
   }
   const router = createMemoryRouter([{ path: '*', element: page }])
   render(
     <UiProvider>
       <AuthContext value={auth}>
-        <RouterProvider router={router} />
+        <QueryClientProvider client={createTestQueryClient()}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
       </AuthContext>
     </UiProvider>,
   )
   return auth
+}
+
+/** A fresh cache per test that never retries, so failures show at once. */
+export function createTestQueryClient(): QueryClient {
+  return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
 }
 
 /** Query parameters of every request the stubbed fetch received for `path`. */

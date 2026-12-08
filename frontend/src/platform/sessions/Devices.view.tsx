@@ -1,5 +1,6 @@
 import { ArrowRightStartOnRectangleIcon } from '@heroicons/react/20/solid'
 import { ComputerDesktopIcon } from '@heroicons/react/24/outline'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { errorCode, errorMessage } from '@/platform/auth/form'
@@ -7,7 +8,7 @@ import { Button, PageHeader, useConfirm, useToast } from '@/platform/ui'
 import { relativeTime } from '@/platform/ui/format'
 
 import { listMySessions, revokeMyOtherSessions, revokeMySession, type SessionInfo } from './sessions.api'
-import { useSessionList } from './sessions.hook'
+import { SESSIONS_KEY, useSessionList } from './sessions.hook'
 import { SESSION_ERROR_CODES, SESSIONS_TEXT as TEXT } from './sessions.messages'
 import { SessionList } from './SessionList.view'
 import { describeUserAgent } from './userAgent'
@@ -16,11 +17,16 @@ const STALE_CODES: readonly (string | undefined)[] = [SESSION_ERROR_CODES.curren
 
 /** `/account/sessions`: the signed-in user's own sessions, with sign-out for the others. */
 export function DevicesPage() {
-  const list = useSessionList(listMySessions)
+  const list = useSessionList(['mine'], listMySessions)
   const toast = useToast()
   const confirm = useConfirm()
   const [pending, setPending] = useState<string | null>(null)
-  const others = list.state.status === 'ready' ? list.state.sessions.filter((session) => !session.current) : []
+  const queryClient = useQueryClient()
+  // Settled either way: a stale-list error is answered by showing the current list.
+  const onSettled = () => queryClient.invalidateQueries({ queryKey: SESSIONS_KEY })
+  const revokeOne = useMutation({ mutationFn: revokeMySession, onSettled })
+  const revokeOthers = useMutation({ mutationFn: revokeMyOtherSessions, onSettled })
+  const others = list.state.status === 'ready' ? list.state.data.filter((session) => !session.current) : []
 
   async function run(key: string, action: () => Promise<string>) {
     setPending(key)
@@ -32,7 +38,6 @@ export function DevicesPage() {
       else toast.error(errorMessage(caught))
     } finally {
       setPending(null)
-      list.reload()
     }
   }
 
@@ -43,7 +48,7 @@ export function DevicesPage() {
       confirmLabel: TEXT.signOutOthers,
       tone: 'danger',
     })
-    if (confirmed) await run('others', async () => (await revokeMyOtherSessions()).message)
+    if (confirmed) await run('others', async () => (await revokeOthers.mutateAsync()).message)
   }
 
   const signOutButton = (session: SessionInfo) =>
@@ -55,7 +60,7 @@ export function DevicesPage() {
         aria-label={TEXT.signOutLabel(describeUserAgent(session.userAgent), relativeTime(session.lastUsedAt))}
         loading={pending === session.id}
         disabled={pending !== null}
-        onClick={() => void run(session.id, () => revokeMySession(session.id))}
+        onClick={() => void run(session.id, () => revokeOne.mutateAsync(session.id))}
       >
         {TEXT.signOut}
       </Button>

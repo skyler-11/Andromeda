@@ -4,12 +4,39 @@ import { Loading } from '@/platform/pages/pages.view'
 
 // Loaded on first visit: few users open these pages, so the main bundle stays smaller.
 const SystemHealthPage = lazy(() => import('@/platform/system/SystemHealth.view').then((module) => ({ default: module.SystemHealthPage })))
+const UserManagementPage = lazy(() => import('@/platform/users/Users.view').then((module) => ({ default: module.UserManagementPage })))
+const HelpPages = lazy(() => import('@/help/HelpRoute.view').then((module) => ({ default: module.HelpRoute })))
+const WhatsNew = lazy(() => import('./WhatsNewRoute.view').then((module) => ({ default: module.WhatsNewRoute })))
 const DevicesPage = lazy(() => import('@/platform/sessions/Devices.view').then((module) => ({ default: module.DevicesPage })))
 
 export function SystemHealthRoute() {
   return (
     <Suspense fallback={<Loading />}>
       <SystemHealthPage />
+    </Suspense>
+  )
+}
+
+export function UsersRoute({ passwordLinks }: { passwordLinks: boolean }) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <UserManagementPage passwordLinks={passwordLinks} />
+    </Suspense>
+  )
+}
+
+export function HelpPagesRoute({ modules }: { modules: readonly string[] }) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <HelpPages modules={modules} />
+    </Suspense>
+  )
+}
+
+export function WhatsNewPageRoute({ version }: { version: string }) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <WhatsNew version={version} />
     </Suspense>
   )
 }

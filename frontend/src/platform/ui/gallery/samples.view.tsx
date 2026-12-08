@@ -1,6 +1,6 @@
 import { ArrowDownTrayIcon, PencilSquareIcon, TrashIcon } from '@heroicons/react/20/solid'
-import { Cog6ToothIcon, InboxIcon } from '@heroicons/react/24/outline'
-import { useState, type ReactNode } from 'react'
+import { Cog6ToothIcon, InboxIcon, ListBulletIcon, Squares2X2Icon, TableCellsIcon } from '@heroicons/react/24/outline'
+import { useId, useState, type ReactNode } from 'react'
 
 import { Alert } from '@/platform/ui/core/Alert.view'
 import { Badge } from '@/platform/ui/core/Badge.view'
@@ -20,6 +20,7 @@ import { DataTable, type Column } from '@/platform/ui/data-display/DataTable.vie
 import { Pagination } from '@/platform/ui/data-display/Pagination.view'
 import { Checkbox, RadioGroup } from '@/platform/ui/forms/Choice.view'
 import { Field } from '@/platform/ui/forms/Field.view'
+import { OptionTiles } from '@/platform/ui/forms/OptionTiles.view'
 import { DateInput, Input, Textarea } from '@/platform/ui/forms/Input.view'
 import { SearchInput } from '@/platform/ui/forms/SearchInput.view'
 import { Select } from '@/platform/ui/forms/Select.view'
@@ -135,6 +136,9 @@ export function FormSamples() {
   const [search, setSearch] = useState('')
   const [choice, setChoice] = useState('email')
   const [enabled, setEnabled] = useState(true)
+  const [view, setView] = useState('grid')
+  // Both theme panels render this sample: each radio group needs its own name.
+  const viewName = useId()
   return (
     <GallerySection title="Forms">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -173,6 +177,18 @@ export function FormSamples() {
           options={[
             { value: 'email', label: 'Email' },
             { value: 'none', label: 'Do not notify' },
+          ]}
+        />
+        <OptionTiles
+          className="sm:col-span-2"
+          legend="Show records as"
+          name={viewName}
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'grid', label: 'Cards', icon: Squares2X2Icon },
+            { value: 'list', label: 'List', icon: ListBulletIcon },
+            { value: 'table', label: 'Table', icon: TableCellsIcon },
           ]}
         />
         <Switch className="sm:col-span-2" label="Weekly digest" description="Takes effect immediately." checked={enabled} onChange={setEnabled} />

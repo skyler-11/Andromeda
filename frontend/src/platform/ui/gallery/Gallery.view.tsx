@@ -4,6 +4,7 @@ import { PageHeader } from '@/platform/ui/core/PageHeader.view'
 
 import { ChartSamples, ErrorPageSamples, OverlaySamples } from './overlays.view'
 import { CoreSamples, DataSamples, FormSamples } from './samples.view'
+import { VirtualTableSample } from './virtual.view'
 
 /** Renders its content twice, in a light and a dark panel, to compare both themes at once. */
 function ThemePanels({ render }: { render: () => ReactNode }) {
@@ -30,6 +31,7 @@ export function Gallery() {
       <ThemePanels render={() => <CoreSamples />} />
       <ThemePanels render={() => <FormSamples />} />
       <ThemePanels render={() => <DataSamples />} />
+      <VirtualTableSample />
       <OverlaySamples />
       <ChartSamples />
       <ErrorPageSamples />

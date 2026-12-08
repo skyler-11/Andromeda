@@ -10,10 +10,10 @@ import { useAuth } from './auth.hook'
 import { AuthLayout } from './AuthLayout.view'
 import { errorCode, errorMessage } from './form'
 import { FormError } from './form.view'
+import { safeReturnTo } from './returnTo'
 
 function redirectTarget(state: unknown): string {
-  const from = (state as { from?: unknown } | null)?.from
-  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/'
+  return safeReturnTo((state as { from?: unknown } | null)?.from)
 }
 
 export function SignInPage({ appName }: { appName: string }) {

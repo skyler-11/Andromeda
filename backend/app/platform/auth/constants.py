@@ -23,6 +23,7 @@ class AuthMessages:
     PASSWORD_LINK_VALID: Final = "The link is valid"
     PASSWORD_SET: Final = "Password set. You can now sign in"
     SESSIONS: Final = "Sessions"
+    PREFERENCES_SAVED: Final = "Preferences saved"
     SESSION_REVOKED: Final = "That session was signed out"
     OTHER_SESSIONS_REVOKED: Final = "Signed out of {count} other {sessions}"
     USER_SESSIONS_REVOKED: Final = "Signed the user out of {count} {sessions}"

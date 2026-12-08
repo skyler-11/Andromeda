@@ -1,40 +1,18 @@
+import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 
+import { remoteState } from '@/platform/api/query'
 import { prefersReducedMotion } from '@/platform/ui/motion'
 
-import { fetchDashboard, type DashboardData } from './dashboard.api'
+import { fetchDashboard } from './dashboard.api'
 
-type DashboardState =
-  | { status: 'loading' }
-  | { status: 'error'; error: unknown }
-  | { status: 'ready'; data: DashboardData }
+export const DASHBOARD_KEY = ['dashboard'] as const
 
 export function useDashboard() {
-  const [revision, setRevision] = useState(0)
-  const [state, setState] = useState<DashboardState>({ status: 'loading' })
-
-  useEffect(() => {
-    const controller = new AbortController()
-    let active = true
-    fetchDashboard(controller.signal)
-      .then((data) => {
-        if (active) setState({ status: 'ready', data })
-      })
-      .catch((error: unknown) => {
-        if (active) setState({ status: 'error', error })
-      })
-    return () => {
-      active = false
-      controller.abort()
-    }
-  }, [revision])
-
-  const reload = useCallback(() => {
-    setState({ status: 'loading' })
-    setRevision((current) => current + 1)
-  }, [])
-
-  return { state, reload }
+  const query = useQuery({ queryKey: DASHBOARD_KEY, queryFn: ({ signal }) => fetchDashboard(signal) })
+  const { refetch } = query
+  const reload = useCallback(() => void refetch(), [refetch])
+  return { state: remoteState(query), reload }
 }
 
 const COUNT_UP_MS = 900

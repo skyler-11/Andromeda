@@ -21,21 +21,6 @@ test('an administrator signs in, survives a reload and signs out', async ({ page
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
 })
 
-test('the chosen colour theme is applied and remembered', async ({ page }) => {
-  await signInAsAdmin(page)
-
-  await page.getByRole('button', { name: /^Colour theme/ }).click()
-  await page.getByRole('menuitem', { name: 'Dark' }).click()
-  await expect(page.locator('html')).toHaveClass(/\bdark\b/)
-
-  await page.reload()
-  await expect(page.locator('html')).toHaveClass(/\bdark\b/)
-
-  await page.getByRole('button', { name: /^Colour theme/ }).click()
-  await page.getByRole('menuitem', { name: 'Light' }).click()
-  await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
-})
-
 test('unknown pages show the not-found page inside the app', async ({ page }) => {
   await signInAsAdmin(page)
 

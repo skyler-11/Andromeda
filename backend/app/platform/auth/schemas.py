@@ -7,6 +7,7 @@ from pydantic import Field, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
 from app.platform.auth.models import AuthSession, Role, User
+from app.platform.auth.preferences import UserPreferences, read_preferences
 from app.platform.auth.service import Principal
 from app.platform.auth.tokens import session_handle
 from app.platform.responses import ApiModel
@@ -45,6 +46,7 @@ class CurrentUser(ApiModel):
     email: str | None
     role: Role
     must_change_password: bool
+    preferences: UserPreferences
 
     @classmethod
     def of(cls, principal: Principal) -> "CurrentUser":
@@ -55,6 +57,7 @@ class CurrentUser(ApiModel):
             email=principal.email,
             role=principal.role,
             must_change_password=principal.must_change_password,
+            preferences=read_preferences(principal.preferences),
         )
 
 

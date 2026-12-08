@@ -1,5 +1,5 @@
 import { ChevronDownIcon, ChevronUpDownIcon, ChevronUpIcon } from '@heroicons/react/20/solid'
-import { useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useId, useMemo, useState, type ReactNode } from 'react'
 
 import { cn } from '@/platform/ui/cn'
 import { Spinner } from '@/platform/ui/core/Spinner.view'
@@ -42,6 +42,13 @@ export type DataTableProps<T> = {
   defaultSort?: SortState
   /** Limits the height (e.g. '32rem') so the table scrolls under its sticky header. */
   maxHeight?: string
+  /**
+   * Render only the rows in view, for thousands of rows. Needs maxHeight. The table keeps its
+   * semantics: ria-rowcount and ria-rowindex give the real size, and the scroll area is a
+   * focusable region, so arrow and page keys scroll it. Every row is owHeight pixels high, so
+   * keep cells to one line.
+   */
+  virtualize?: { rowHeight: number }
   className?: string
 }
 
@@ -69,6 +76,9 @@ function SortHeader({ header, direction, onClick }: { header: ReactNode; directi
   )
 }
 
+// Loaded only by tables that virtualise, so other screens do not download the virtualizer.
+const VirtualBody = lazy(() => import('./VirtualBody.view'))
+
 // Opaque header cells so the sticky header hides rows scrolling beneath it.
 const headClass = 'sticky top-0 z-10 bg-table-head px-4 py-3 text-xs font-semibold tracking-wide whitespace-nowrap'
 
@@ -80,6 +90,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const sort = controlled ? (props.sort ?? null) : ownSort
   const shown = useMemo(() => (controlled ? rows : sortRows(rows, columns, sort)), [controlled, rows, columns, sort])
   const columnCount = columns.length + (actions ? 1 : 0)
+  const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null)
+  const captionId = useId()
+  const virtual = props.virtualize && props.maxHeight ? props.virtualize : undefined
 
   function toggleSort(key: string) {
     const direction: SortDirection = sort?.key === key && sort.direction === 'ascending' ? 'descending' : 'ascending'
@@ -97,13 +110,28 @@ export function DataTable<T>(props: DataTableProps<T>) {
 
   return (
     <div
+      ref={setScrollElement}
       className={cn('overflow-auto rounded-2xl border border-border bg-surface elevate-md', props.className)}
       style={props.maxHeight ? { maxHeight: props.maxHeight } : undefined}
+      // A scrolling region must be reachable by keyboard; named after the table.
+      {...(props.maxHeight ? { tabIndex: 0, role: 'region', 'aria-labelledby': captionId } : {})}
     >
-      <table className="w-full text-left text-sm" aria-busy={loading || undefined}>
-        <caption className={showCaption ? 'px-5 py-4 text-left font-semibold' : 'sr-only'}>{caption}</caption>
+      <table
+        className="w-full text-left text-sm"
+        aria-busy={loading || undefined}
+        aria-rowcount={virtual ? shown.length + 1 : undefined}
+      >
+        <caption id={captionId} className={showCaption ? 'px-5 py-4 text-left font-semibold' : 'sr-only'}>
+          {caption}
+          {virtual && (
+            <>
+              {' '}
+              <span className="sr-only">{UI_TEXT.rowCount(shown.length)}</span>
+            </>
+          )}
+        </caption>
         <thead className="text-fg-muted">
-          <tr>
+          <tr aria-rowindex={virtual ? 1 : undefined}>
             {columns.map((column) => {
               const direction = sort?.key === column.key ? sort.direction : undefined
               return (
@@ -132,28 +160,50 @@ export function DataTable<T>(props: DataTableProps<T>) {
               </span>,
             )}
           {!loading && shown.length === 0 && message(props.empty ?? UI_TEXT.noResults)}
-          {shown.map((row) => (
-            <tr key={rowKey(row)} className="border-t border-border transition-colors even:bg-surface-muted/30 hover:bg-row-hover">
-              {columns.map((column) =>
-                column.rowHeader ? (
-                  <th key={column.key} scope="row" className={cn('px-4 py-3.5 font-semibold text-fg', column.className)}>
-                    {column.cell(row)}
-                  </th>
-                ) : (
-                  <td key={column.key} className={cn('px-4 py-3.5', column.className)}>
-                    {column.cell(row)}
-                  </td>
-                ),
-              )}
-              {actions && (
-                <td className="px-4 py-2">
-                  <div className="flex justify-end gap-1">{actions(row)}</div>
-                </td>
-              )}
-            </tr>
-          ))}
+          {virtual ? (
+            <Suspense fallback={message(<Spinner size="sm" label={props.loadingLabel ?? UI_TEXT.loading} />)}>
+              <VirtualBody
+                rows={shown}
+                scrollElement={scrollElement}
+                rowHeight={virtual.rowHeight}
+                columnCount={columnCount}
+                renderRow={(row, index) => renderRow(row as T, index)}
+              />
+            </Suspense>
+          ) : (
+            shown.map((row, index) => renderRow(row, index))
+          )}
         </tbody>
       </table>
     </div>
   )
+
+  function renderRow(row: T, index: number) {
+    return (
+      <tr
+        key={rowKey(row)}
+        aria-rowindex={virtual ? index + 2 : undefined}
+        className={cn('border-t border-border transition-colors hover:bg-row-hover', index % 2 === 1 && 'bg-surface-muted/30')}
+        // Virtual rows have one fixed height, so offsets stay exact without measuring each row.
+        style={virtual ? { height: virtual.rowHeight } : undefined}
+      >
+        {columns.map((column) =>
+          column.rowHeader ? (
+            <th key={column.key} scope="row" className={cn('px-4 py-3.5 font-semibold text-fg', column.className)}>
+              {column.cell(row)}
+            </th>
+          ) : (
+            <td key={column.key} className={cn('px-4 py-3.5', column.className)}>
+              {column.cell(row)}
+            </td>
+          ),
+        )}
+        {actions && (
+          <td className="px-4 py-2">
+            <div className="flex justify-end gap-1">{actions(row)}</div>
+          </td>
+        )}
+      </tr>
+    )
+  }
 }

@@ -1,76 +1,57 @@
-import { useCallback, useEffect, useState } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useState } from 'react'
 
-import { ApiError } from '@/platform/api/client'
+import { remoteState } from '@/platform/api/query'
 import { useAuth, useCurrentUser } from '@/platform/auth/auth.hook'
 
 import * as usersApi from './users.api'
-import type { CreateUserRequest, ManagedUserPage, ResetPasswordRequest, SavedUser, UpdateUserRequest } from './users.api'
+import type { CreateUserRequest, ResetPasswordRequest, SavedUser, UpdateUserRequest } from './users.api'
 
-type ListState =
-  | { status: 'loading' }
-  | { status: 'error'; error: unknown }
-  | { status: 'ready'; data: ManagedUserPage }
+export const USERS_KEY = ['users'] as const
 
+/** One page of the user list for the current search; the previous page stays shown while the next loads. */
 export function useUsers() {
   const actor = useCurrentUser()
   const { refreshUser } = useAuth()
-  const [query, setQuery] = useState({ page: 1, search: '', revision: 0 })
-  const [list, setList] = useState<ListState>({ status: 'loading' })
+  const queryClient = useQueryClient()
+  const [query, setQuery] = useState({ page: 1, search: '' })
 
-  useEffect(() => {
-    const controller = new AbortController()
-    let active = true
-    usersApi
-      .listUsers(query.page, query.search, controller.signal)
-      .then((data) => {
-        if (active) setList({ status: 'ready', data })
-      })
-      .catch((error: unknown) => {
-        if (!active) return
-        setList({ status: 'error', error })
-        if (error instanceof ApiError && error.errorCode === 'FORBIDDEN') void refreshUser()
-      })
-    return () => {
-      active = false
-      controller.abort()
-    }
-  }, [query, refreshUser])
+  const listQuery = useQuery({
+    queryKey: [...USERS_KEY, 'list', query],
+    queryFn: ({ signal }) => usersApi.listUsers(query.page, query.search, signal),
+    placeholderData: keepPreviousData,
+  })
 
-  const reload = useCallback(() => {
-    setList({ status: 'loading' })
-    setQuery((current) => ({ ...current, revision: current.revision + 1 }))
-  }, [])
+  const { refetch } = listQuery
+  const reload = useCallback(() => void refetch(), [refetch])
 
-  function search(value: string) {
-    setList({ status: 'loading' })
-    setQuery((current) => ({ page: 1, search: value.trim(), revision: current.revision + 1 }))
+  // After any change: refresh our own identity if we changed ourselves, then every user list.
+  const onSuccess = async (result: SavedUser) => {
+    if (result.user.id === actor.id) await refreshUser()
+    await queryClient.invalidateQueries({ queryKey: USERS_KEY })
   }
 
-  function goToPage(page: number) {
-    setList({ status: 'loading' })
-    setQuery((current) => ({ ...current, page, revision: current.revision + 1 }))
-  }
-
-  async function mutate(action: () => Promise<SavedUser>): Promise<SavedUser> {
-    try {
-      const result = await action()
-      if (result.user.id === actor.id) await refreshUser()
-      reload()
-      return result
-    } catch (error) {
-      if (error instanceof ApiError && error.errorCode === 'FORBIDDEN') await refreshUser()
-      throw error
-    }
-  }
+  const create = useMutation({ mutationFn: (body: CreateUserRequest) => usersApi.createUser(body), onSuccess })
+  const update = useMutation({
+    mutationFn: ({ userId, body }: { userId: number; body: UpdateUserRequest }) => usersApi.updateUser(userId, body),
+    onSuccess,
+  })
+  const unlock = useMutation({ mutationFn: (userId: number) => usersApi.unlockUser(userId), onSuccess })
+  const reset = useMutation({
+    mutationFn: ({ userId, body }: { userId: number; body: ResetPasswordRequest }) => usersApi.resetPassword(userId, body),
+    onSuccess,
+  })
 
   return {
-    list,
+    list: remoteState(listQuery),
+    /** True while another page or a refresh loads behind the rows already shown. */
+    updating: listQuery.isFetching && listQuery.data !== undefined,
     reload,
-    search,
-    goToPage,
-    create: (body: CreateUserRequest) => mutate(() => usersApi.createUser(body)),
-    update: (userId: number, body: UpdateUserRequest) => mutate(() => usersApi.updateUser(userId, body)),
-    unlock: (userId: number) => mutate(() => usersApi.unlockUser(userId)),
-    resetPassword: (userId: number, body: ResetPasswordRequest) => mutate(() => usersApi.resetPassword(userId, body)),
+    search: (value: string) => setQuery({ page: 1, search: value.trim() }),
+    goToPage: (page: number) => setQuery((current) => ({ ...current, page })),
+    create: create.mutateAsync,
+    update: (userId: number, body: UpdateUserRequest) => update.mutateAsync({ userId, body }),
+    unlock: unlock.mutateAsync,
+    resetPassword: (userId: number, body: ResetPasswordRequest) => reset.mutateAsync({ userId, body }),
   }
 }

@@ -84,6 +84,7 @@ const SURFACES = [
   '--app-hero-to',
   '--app-table-head',
   '--app-row-hover',
+  '--app-accent-quiet',
 ]
 
 /** Tint hues used by icon tiles, badges, stat cards and navigation accents. */

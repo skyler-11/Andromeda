@@ -5,7 +5,7 @@ import { Badge, Card, CopyButton, DataTable, EmptyState, type Column } from '@/p
 import { RemoteSection } from './RemoteSection.view'
 import { fetchSystemStatus, type RecentError, type RouteMetric } from './system.api'
 import { formatMs, SLOW_P95_MS } from './system.format'
-import { useRemote } from './system.hook'
+import { SYSTEM_STATUS_KEY, useRemote } from './system.hook'
 import { SYSTEM_TEXT } from './system.messages'
 
 const PERF = SYSTEM_TEXT.performance
@@ -63,7 +63,7 @@ const ROUTE_COLUMNS: Column<RouteMetric>[] = [
 ]
 
 export function PerformanceTab() {
-  const remote = useRemote(fetchSystemStatus)
+  const remote = useRemote(SYSTEM_STATUS_KEY, fetchSystemStatus)
   return (
     <RemoteSection remote={remote}>
       {(data) => (
@@ -111,7 +111,7 @@ const ERROR_COLUMNS: Column<RecentError>[] = [
 ]
 
 export function ErrorsTab() {
-  const remote = useRemote(fetchSystemStatus)
+  const remote = useRemote(SYSTEM_STATUS_KEY, fetchSystemStatus)
   return (
     <RemoteSection remote={remote}>
       {(data) =>

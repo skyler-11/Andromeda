@@ -1,28 +1,21 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useQuery, type QueryKey } from '@tanstack/react-query'
+import { useCallback } from 'react'
+
+import { remoteState, type RemoteState } from '@/platform/api/query'
 
 import type { SessionInfo } from './sessions.api'
 
-type ListState =
-  | { status: 'loading' }
-  | { status: 'error'; error: unknown }
-  | { status: 'ready'; sessions: SessionInfo[] }
+export const SESSIONS_KEY = ['sessions'] as const
 
-/** Loads a session list with `load` and reloads it on demand, e.g. after signing one out. */
-export function useSessionList(load: (signal: AbortSignal) => Promise<SessionInfo[]>) {
-  const [revision, setRevision] = useState(0)
-  const [state, setState] = useState<ListState>({ status: 'loading' })
+export type SessionListState = RemoteState<SessionInfo[]>
 
-  useEffect(() => {
-    const controller = new AbortController()
-    load(controller.signal)
-      .then((sessions) => setState({ status: 'ready', sessions }))
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setState({ status: 'error', error })
-      })
-    return () => controller.abort()
-  }, [load, revision])
-
-  // The list stays visible while it reloads, so rows do not jump after an action.
-  const reload = useCallback(() => setRevision((current) => current + 1), [])
-  return { state, reload }
+/**
+ * A session list under `key` (inside SESSIONS_KEY), reloaded on demand, e.g. after signing one
+ * out. The rows stay visible while it reloads, so they do not jump after an action.
+ */
+export function useSessionList(key: QueryKey, load: (signal: AbortSignal) => Promise<SessionInfo[]>) {
+  const query = useQuery({ queryKey: [...SESSIONS_KEY, ...key], queryFn: ({ signal }) => load(signal) })
+  const { refetch } = query
+  const reload = useCallback(() => void refetch(), [refetch])
+  return { state: remoteState(query), reload }
 }

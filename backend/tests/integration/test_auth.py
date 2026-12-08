@@ -45,6 +45,12 @@ def test_login_sets_hardened_cookies_and_returns_user(client: TestClient) -> Non
         "email": None,
         "role": "ADMIN",
         "mustChangePassword": False,
+        "preferences": {
+            "theme": "system",
+            "accent": None,
+            "customAccent": None,
+            "layout": "sidebar",
+        },
     }
     cookies = {header.split("=", 1)[0]: header for header in _set_cookie_headers(response)}
     for name in (ACCESS, REFRESH):

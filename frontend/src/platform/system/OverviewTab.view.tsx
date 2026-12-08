@@ -13,7 +13,7 @@ import { MaintenancePanel } from './MaintenancePanel.view'
 import { RemoteSection } from './RemoteSection.view'
 import { fetchSystemStatus, type JobInfo, type SystemStatus } from './system.api'
 import { formatBytes, formatDuration, jobStatus, type JobStatus } from './system.format'
-import { useRemote } from './system.hook'
+import { SYSTEM_STATUS_KEY, useRemote } from './system.hook'
 import { SYSTEM_TEXT as TEXT } from './system.messages'
 
 const STATUS_TINTS: Record<JobStatus, Tint> = { ok: 'success', failing: 'danger', running: 'info', notRun: 'neutral' }
@@ -124,6 +124,6 @@ function Overview({ data }: { data: SystemStatus }) {
 }
 
 export function OverviewTab() {
-  const remote = useRemote(fetchSystemStatus)
+  const remote = useRemote(SYSTEM_STATUS_KEY, fetchSystemStatus)
   return <RemoteSection remote={remote}>{(data) => <Overview data={data} />}</RemoteSection>
 }

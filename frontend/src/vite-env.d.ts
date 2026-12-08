@@ -5,6 +5,12 @@ interface ImportMetaEnv {
   readonly VITE_APP_SHORT_NAME?: string
 }
 
+/** The app's CHANGELOG.md text, from the app-changelog plugin in vite.config.ts. */
+declare module 'virtual:app-changelog' {
+  const changelog: string
+  export default changelog
+}
+
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }

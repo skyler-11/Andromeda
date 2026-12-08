@@ -28,6 +28,7 @@ function renderShell(role: Role = 'USER') {
     signOut: vi.fn(),
     changePassword: vi.fn(),
     refreshUser: vi.fn(),
+    replaceUser: vi.fn(),
   }
   const router = createMemoryRouter(
     [

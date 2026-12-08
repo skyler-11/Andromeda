@@ -1,5 +1,6 @@
 """Authentication endpoints under /auth."""
 
+from dataclasses import replace
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Request, Response
@@ -15,6 +16,7 @@ from app.platform.auth.dependencies import (
     public_route_available,
 )
 from app.platform.auth.password_links import PasswordLinks
+from app.platform.auth.preferences import UserPreferences, dump_preferences
 from app.platform.auth.rate_limits import client_ip, enforce, limit_by_client
 from app.platform.auth.schemas import (
     ChangePasswordRequest,
@@ -99,6 +101,17 @@ def logout(request: Request, response: Response, service: Service) -> SuccessEnv
 @router.get("/me", responses=_errors(401))
 def me(principal: SignedIn) -> SuccessEnvelope[CurrentUser]:
     return success(CurrentUser.of(principal), AuthMessages.CURRENT_USER)
+
+
+@router.put("/preferences", responses=_errors(401, 403))
+def save_preferences(
+    body: UserPreferences, principal: SignedIn, service: Service
+) -> SuccessEnvelope[CurrentUser]:
+    stored = dump_preferences(body)
+    service.repo.set_preferences(principal.user_id, stored)
+    service.repo.commit()
+    updated = replace(principal, preferences=stored)
+    return success(CurrentUser.of(updated), AuthMessages.PREFERENCES_SAVED)
 
 
 @router.post(

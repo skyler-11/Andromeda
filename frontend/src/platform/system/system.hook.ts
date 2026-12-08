@@ -1,36 +1,19 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useQuery, type QueryKey } from '@tanstack/react-query'
+import { useCallback } from 'react'
 
-type RemoteState<T> =
-  | { status: 'loading' }
-  | { status: 'error'; error: unknown }
-  | { status: 'ready'; data: T; updatedAt: Date }
+import { remoteState } from '@/platform/api/query'
+
+export const SYSTEM_KEY = ['system'] as const
+export const SYSTEM_STATUS_KEY = [...SYSTEM_KEY, 'status'] as const
+export const BACKUPS_KEY = [...SYSTEM_KEY, 'backups'] as const
 
 /**
- * Loads `load` when the component mounts (each tab mounts only when opened) and on `reload`.
- * The previous data stays visible while a reload runs; `refreshing` tells the toolbar.
+ * Loads `load` under `key` when the component mounts (each tab mounts only when opened) and on
+ * `reload`. Cached data shows at once while a fresh copy loads; `refreshing` tells the toolbar.
  */
-export function useRemote<T>(load: (signal: AbortSignal) => Promise<T>) {
-  const [revision, setRevision] = useState(0)
-  const [state, setState] = useState<RemoteState<T>>({ status: 'loading' })
-  const [refreshing, setRefreshing] = useState(false)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    load(controller.signal)
-      .then((data) => setState({ status: 'ready', data, updatedAt: new Date() }))
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setState({ status: 'error', error })
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setRefreshing(false)
-      })
-    return () => controller.abort()
-  }, [load, revision])
-
-  const reload = useCallback(() => {
-    setRefreshing(true)
-    setRevision((current) => current + 1)
-  }, [])
-
-  return { state, reload, refreshing }
+export function useRemote<T>(key: QueryKey, load: (signal: AbortSignal) => Promise<T>) {
+  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => load(signal) })
+  const { refetch } = query
+  const reload = useCallback(() => void refetch(), [refetch])
+  return { state: remoteState(query), reload, refreshing: query.isFetching && query.data !== undefined }
 }

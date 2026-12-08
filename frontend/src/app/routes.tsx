@@ -12,12 +12,12 @@ import { SignInPage } from '@/platform/auth/SignIn.view'
 import { NotFoundPage } from '@/platform/errors/ErrorPage.view'
 import { AppShell } from '@/platform/layout/AppShell.view'
 import { PLATFORM_NAV } from '@/platform/layout/nav'
+import { PersonalizeMenu } from '@/platform/preferences/Personalize.view'
 import type { AppMeta } from '@/platform/meta/meta.api'
 import { Loading } from '@/platform/pages/pages.view'
 import { selectEnabledModules, type FrontendModule } from '@/platform/registry/registry'
-import { UserManagementPage } from '@/platform/users/Users.view'
 
-import { DevicesRoute, SystemHealthRoute } from './lazyPages.view'
+import { DevicesRoute, HelpPagesRoute, SystemHealthRoute, UsersRoute, WhatsNewPageRoute } from './lazyPages.view'
 
 // Development-only component gallery. The condition is a build-time constant, so production
 // builds drop this block and the gallery chunk entirely.
@@ -47,18 +47,21 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): 
       path: '/',
       element: (
         <RequireAuth appName={meta.name}>
-          <AppShell appName={meta.name} version={meta.version} nav={nav} account={<AccountMenu />} />
+          <AppShell appName={meta.name} version={meta.version} nav={nav} account={<AccountMenu version={meta.version} />} personalize={<PersonalizeMenu />} />
         </RequireAuth>
       ),
       children: [
         { index: true, element: <DashboardPage appName={meta.name} modules={meta.modules} nav={nav} icons={icons} /> },
         { path: 'account/password', element: <ChangePasswordPage /> },
         { path: 'account/sessions', element: <DevicesRoute /> },
+        { path: 'help', element: <HelpPagesRoute modules={meta.modules} /> },
+        { path: 'help/:slug', element: <HelpPagesRoute modules={meta.modules} /> },
+        { path: 'whats-new', element: <WhatsNewPageRoute version={meta.version} /> },
         {
           path: 'admin/users',
           element: (
             <RequireRole minRole="ADMIN">
-              <UserManagementPage passwordLinks={meta.passwordLinks} />
+              <UsersRoute passwordLinks={meta.passwordLinks} />
             </RequireRole>
           ),
         },
