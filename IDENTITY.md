@@ -159,10 +159,13 @@ runnable skeleton exist: FastAPI platform (settings, response envelope, error ha
 security headers, health and metadata routes, explicit module registration) and a React +
 TypeScript shell that composes routes from enabled modules. Local authentication (cookie sessions
 with refresh rotation, CSRF, lockout, roles, forced password change), Alembic migrations with
-reviewable Oracle SQL, and a CLI for the first administrator are built and tested. Import
-boundaries, API-type drift, lint, types and tests are checked locally and by a GitHub Actions
-workflow (not yet run on GitHub). No user-management API, deployment kit or optional modules yet;
-Oracle is not yet validated against a real database.
+reviewable Oracle SQL, a CLI for the first administrator, and a user-management API with a basic
+administration screen (bounded pagination, role-scoped account management, lockout unlock and
+forced temporary-password reset) are built and tested. A Windows/IIS deploy kit exists
+(`deploy\build.bat`; on the server `setup.bat`/`run.bat` for a CMD window or `service.bat` for a
+WinSW service, with IIS proxying to the same folder). Blackbox mode behind IIS with HTTPS is
+verified on a Windows test server; service mode and the update procedure are not yet. Import boundaries, API-type drift, lint, types and tests are checked
+locally and by a GitHub Actions workflow (not yet run on GitHub). Optional modules are not yet
+built; Oracle is not yet validated against a real database.
 
-Next: user management (with the pagination envelope), then the deployment kit and Oracle
-validation.
+Next: verify the Windows/IIS kit on an authorized disposable host and validate Oracle separately.

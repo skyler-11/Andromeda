@@ -1,14 +1,14 @@
 import { vi } from 'vitest'
 
 type StubResponse = { status?: number; body: unknown }
-type StubRoute = StubResponse | ((request: Request) => StubResponse)
+type StubRoute = StubResponse | ((request: Request) => StubResponse | Promise<StubResponse>)
 
 /** Stub fetch so each path returns the given status and JSON body, or a per-request handler's. */
 export function stubApi(routes: Record<string, StubRoute>) {
   const fetchMock = vi.fn(async (request: Request) => {
     const route = routes[new URL(request.url).pathname]
     if (!route) return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } })
-    const { status = 200, body } = typeof route === 'function' ? route(request) : route
+    const { status = 200, body } = typeof route === 'function' ? await route(request) : route
     return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   })
   vi.stubGlobal('fetch', fetchMock)

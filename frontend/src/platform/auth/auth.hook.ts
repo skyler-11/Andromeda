@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ApiError, onSessionEnded } from '@/platform/api/client'
 
@@ -16,6 +16,7 @@ export type Auth = {
   signIn: (username: string, password: string) => Promise<void>
   signOut: () => Promise<void>
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>
+  refreshUser: () => Promise<void>
 }
 
 export const AuthContext = createContext<Auth | undefined>(undefined)
@@ -36,6 +37,11 @@ export function useCurrentUser(): CurrentUser {
 /** Session state backing AuthProvider: loads `/auth/me` once and follows server sign-outs. */
 export function useAuthSession(): Auth {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
+  const refreshController = useRef<AbortController | null>(null)
+  const cancelRefresh = useCallback(() => {
+    refreshController.current?.abort()
+    refreshController.current = null
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -47,31 +53,56 @@ export function useAuthSession(): Auth {
         if (error instanceof ApiError && error.status === 401) setState({ status: 'signedOut' })
         else setState({ status: 'error', error: error instanceof Error ? error : new Error(String(error)) })
       })
-    const unsubscribe = onSessionEnded(() => setState({ status: 'signedOut' }))
+    const unsubscribe = onSessionEnded(() => {
+      cancelRefresh()
+      setState({ status: 'signedOut' })
+    })
     return () => {
       active = false
       unsubscribe()
+      cancelRefresh()
     }
-  }, [])
+  }, [cancelRefresh])
 
   const signIn = useCallback(async (username: string, password: string) => {
-    setState({ status: 'signedIn', user: await authApi.signIn(username, password) })
-  }, [])
+    const user = await authApi.signIn(username, password)
+    cancelRefresh()
+    setState({ status: 'signedIn', user })
+  }, [cancelRefresh])
 
   const signOut = useCallback(async () => {
+    cancelRefresh()
     try {
       await authApi.signOut()
     } finally {
       setState({ status: 'signedOut' })
     }
-  }, [])
+  }, [cancelRefresh])
 
   const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
-    setState({ status: 'signedIn', user: await authApi.changePassword(currentPassword, newPassword) })
-  }, [])
+    const user = await authApi.changePassword(currentPassword, newPassword)
+    cancelRefresh()
+    setState({ status: 'signedIn', user })
+  }, [cancelRefresh])
+
+  const refreshUser = useCallback(async () => {
+    cancelRefresh()
+    const controller = new AbortController()
+    refreshController.current = controller
+    try {
+      const user = await authApi.fetchCurrentUser(controller.signal)
+      if (!controller.signal.aborted) setState({ status: 'signedIn', user })
+    } catch (error) {
+      if (controller.signal.aborted) return
+      if (error instanceof ApiError && error.status === 401) setState({ status: 'signedOut' })
+      else setState({ status: 'error', error: error instanceof Error ? error : new Error(String(error)) })
+    } finally {
+      if (refreshController.current === controller) refreshController.current = null
+    }
+  }, [cancelRefresh])
 
   return useMemo(
-    () => ({ state, signIn, signOut, changePassword }),
-    [state, signIn, signOut, changePassword],
+    () => ({ state, signIn, signOut, changePassword, refreshUser }),
+    [state, signIn, signOut, changePassword, refreshUser],
   )
 }

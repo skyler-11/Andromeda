@@ -3,7 +3,8 @@
 .env.*
 !.env.example
 secrets/
-certs/
+**/certs/*
+!deploy/server/certs/README.txt
 *.pem
 *.key
 *.pfx

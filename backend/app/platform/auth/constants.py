@@ -13,6 +13,11 @@ class AuthMessages:
     LOGGED_OUT: Final = "Signed out"
     CURRENT_USER: Final = "Current user"
     PASSWORD_CHANGED: Final = "Password changed"
+    USERS_LISTED: Final = "Users"
+    USER_CREATED: Final = "User created"
+    USER_UPDATED: Final = "User updated"
+    USER_UNLOCKED: Final = "User unlocked"
+    PASSWORD_RESET: Final = "Temporary password set; the user must change it at next sign-in"
 
 
 class AuthErrorMessages:
@@ -27,6 +32,9 @@ class AuthErrorMessages:
     WRONG_CURRENT_PASSWORD: Final = "The current password is incorrect"
     PASSWORD_TOO_SHORT: Final = "The new password must be at least {min_length} characters"
     PASSWORD_UNCHANGED: Final = "The new password must differ from the current one"
+    USER_NOT_FOUND: Final = "The user was not found"
+    USERNAME_EXISTS: Final = "That username is already in use"
+    LAST_SUPER_ADMIN: Final = "The last active SUPER_ADMIN cannot be deactivated or demoted"
 
 
 class AuthErrorCodes:
@@ -40,6 +48,9 @@ class AuthErrorCodes:
     PASSWORD_CHANGE_REQUIRED: Final = "PASSWORD_CHANGE_REQUIRED"
     WRONG_CURRENT_PASSWORD: Final = "WRONG_CURRENT_PASSWORD"
     PASSWORD_POLICY: Final = "PASSWORD_POLICY"
+    USER_NOT_FOUND: Final = "USER_NOT_FOUND"
+    USERNAME_EXISTS: Final = "USERNAME_EXISTS"
+    LAST_SUPER_ADMIN: Final = "LAST_SUPER_ADMIN"
 
 
 class AuthConfigErrors:
@@ -54,6 +65,7 @@ class CliMessages:
     INVALID_USERNAME: Final = "Username must be 1 to 150 characters\n"
     EXISTS: Final = "User '{username}' already exists\n"
     CREATED: Final = "Created SUPER_ADMIN '{username}'\n"
+    USERS_EXIST: Final = "Accounts already exist; no administrator was created\n"
 
 
 class AuthLogEvents:
@@ -64,3 +76,7 @@ class AuthLogEvents:
     REFRESH_REUSE_DETECTED: Final = "refresh_reuse_detected"
     LOGGED_OUT: Final = "logged_out"
     PASSWORD_CHANGED: Final = "password_changed"
+    USER_CREATED: Final = "user_created"
+    USER_UPDATED: Final = "user_updated"
+    USER_UNLOCKED: Final = "user_unlocked"
+    USER_PASSWORD_RESET: Final = "user_password_reset"

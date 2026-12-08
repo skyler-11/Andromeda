@@ -2,6 +2,7 @@
 
 uv run python -m app.manage create-superadmin --username admin
 echo $PASSWORD | uv run python -m app.manage create-superadmin --username admin --password-stdin
+uv run python -m app.manage create-superadmin --username admin --if-no-users
 """
 
 import argparse
@@ -9,6 +10,7 @@ import getpass
 import sys
 from collections.abc import Sequence
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.platform.auth.constants import CliMessages
@@ -51,6 +53,15 @@ def create_superadmin(
     return 0
 
 
+def has_users(settings: PlatformSettings) -> bool:
+    database = Database(settings.database_url)
+    try:
+        with database.session_factory() as session:
+            return session.scalar(select(User.id).limit(1)) is not None
+    finally:
+        database.dispose()
+
+
 def _read_password(from_stdin: bool) -> str | None:
     if from_stdin:
         return sys.stdin.readline().rstrip("\r\n")
@@ -68,12 +79,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     create.add_argument("--username", required=True)
     create.add_argument("--display-name", default="")
     create.add_argument("--password-stdin", action="store_true")
+    create.add_argument(
+        "--if-no-users",
+        action="store_true",
+        help="Do nothing, successfully, when any account already exists (for setup scripts)",
+    )
     args = parser.parse_args(argv)
 
+    settings = PlatformSettings()
+    if args.if_no_users and has_users(settings):
+        sys.stdout.write(CliMessages.USERS_EXIST)
+        return 0
     password = _read_password(args.password_stdin)
     if password is None:
         return 2
-    return create_superadmin(PlatformSettings(), args.username, args.display_name, password)
+    return create_superadmin(settings, args.username, args.display_name, password)
 
 
 if __name__ == "__main__":

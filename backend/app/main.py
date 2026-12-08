@@ -9,6 +9,7 @@ from app.features import register_features
 from app.modules import MODULE_CATALOG
 from app.platform import routes
 from app.platform.auth import routes as auth_routes
+from app.platform.auth import user_routes
 from app.platform.auth.service import AuthRuntime
 from app.platform.constants import LogEvents
 from app.platform.database import Database
@@ -17,6 +18,7 @@ from app.platform.logging import configure_logging, get_logger
 from app.platform.middleware import RequestContextMiddleware
 from app.platform.modules import ModuleSpec, Registrar, resolve_modules
 from app.platform.settings import PlatformSettings
+from app.platform.spa import mount_spa
 from app.version import APP_VERSION
 
 
@@ -61,10 +63,13 @@ def create_app(
     app.add_middleware(RequestContextMiddleware)
     app.include_router(routes.router, prefix=prefix)
     app.include_router(auth_routes.router, prefix=prefix)
+    app.include_router(user_routes.router, prefix=prefix)
 
     registrar = Registrar(app=app, api_prefix=prefix)
     for module in enabled:
         module.spec.register(registrar, module.settings)
         log.info(LogEvents.MODULE_ENABLED, module=module.spec.name)
     register_features(registrar)
+    if settings.static_dir is not None:
+        mount_spa(app, settings.static_dir, prefix)
     return app

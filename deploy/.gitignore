@@ -1,0 +1,14 @@
+# Release builds produced by build.bat; never committed.
+staging/
+# Obtained from the official WinSW release and verified by hash; never commit executables.
+*.exe
+# Server state that may appear while testing the kit in place; never commit secrets.
+server/.env
+server/secrets/
+server/certs/*
+!server/certs/README.txt
+server/.venv/
+server/data/
+server/logs/
+server/service/
+__pycache__/

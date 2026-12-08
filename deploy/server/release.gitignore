@@ -1,0 +1,14 @@
+# Shipped as .gitignore in every release, so an app folder placed under source control
+# never picks up server state or secrets.
+.env
+.env.*
+!.env.example
+secrets/
+certs/*
+!certs/README.txt
+.venv/
+data/
+logs/
+service/
+__pycache__/
+*.pyc

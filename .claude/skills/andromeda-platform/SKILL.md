@@ -109,7 +109,10 @@ made up. Copy from references by explicit file list, never whole folders; exclud
 
 ## Status
 
-Pre-alpha with a verified skeleton and local authentication: platform core routes, module
-registration, cookie sessions with CSRF and roles, Alembic migrations, frontend shell,
-architecture checks and CI workflow. Not yet built: user management, Oracle runtime validation,
-deployment kit and every optional module. See `IDENTITY.md` § Status.
+Pre-alpha with a verified skeleton, local authentication, basic user management and an initial
+Windows/IIS deployment kit: platform core routes, a role-scoped account API and screen, cookie
+sessions with CSRF, Alembic migrations, frontend shell, architecture checks and CI workflow. The
+deploy kit (`deploy/build.bat`; `setup.bat`/`run.bat` or `service.bat` on the server) is verified behind IIS
+in blackbox mode; service mode and updates are not yet verified on
+a Windows Server host. Not yet built: Oracle runtime validation and
+optional modules. See `IDENTITY.md` § Status.

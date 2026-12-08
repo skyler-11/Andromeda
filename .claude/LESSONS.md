@@ -46,6 +46,9 @@ Sources prefixed `DIANA:` are paths inside the read-only DIANA reference reposit
 - DO: Keep blocking database work off the async event loop; with a sync driver, use sync routes or
   a deliberate bridge with bounded worker capacity. — [VERIFIED] DIANA:
   `docs/history/DIANA v1.1.0 - Logs.md` (health check / thick mode)
+- DON'T: Reveal whether an out-of-scope account ID exists when the caller has no authority over it;
+  return the same not-found response as for an unknown account. — [VERIFIED] Andromeda:
+  `backend/tests/integration/test_user_management.py::test_missing_or_out_of_scope_user_is_not_exposed`
 - DON'T: Await slow external delivery (e.g. email) on a user-facing write path without measuring it
   and defining failure semantics. — [VERIFIED] DIANA: `docs/PERFORMANCE_AUDIT_2026-11-09.md` §1
 - DO: Use atomic database coordination for cross-process exclusion; an in-process cooldown is not a
@@ -61,6 +64,9 @@ Sources prefixed `DIANA:` are paths inside the read-only DIANA reference reposit
   portable predicates. — [VERIFIED] DIANA: `docs/history/ORACLE_DIALECT_NOTES.md` §1
 - DON'T: Assume SQLite tests validate Oracle locking, nulls, triggers or serialization. —
   [VERIFIED] DIANA: `docs/history/ORACLE_DIALECT_NOTES.md` (needs a writable Oracle instance)
+- DON'T: Rely on `SELECT FOR UPDATE` to serialize SQLite writes; acquire a write transaction before
+  reading the protected state. — [VERIFIED] Andromeda:
+  `backend/tests/integration/test_user_management.py::test_concurrent_super_admin_demotions_preserve_one_active_account`
 - DO: Check string byte limits, identifier case folding, dates and pagination on the target
   database. — [VERIFIED] DIANA: `docs/history/ORACLE_DIALECT_NOTES.md` §8
 - DON'T: Treat check-then-insert inside a transaction as race-safe without a lock or unique
@@ -73,6 +79,9 @@ Sources prefixed `DIANA:` are paths inside the read-only DIANA reference reposit
 - DO: Treat the backend contract as authoritative and verify routes and payload shapes against the
   implementation, not prose. Generated API types enforce this at build time. — [VERIFIED] DIANA:
   `docs/history/FRONTEND_HANDOFF.md` (Phase 5b)
+- DO: Refresh cached identity after a self-change or stale-role rejection, and cancel obsolete
+  refreshes when sessions change. — [VERIFIED] Andromeda: `frontend/src/app/Users.test.tsx`
+  (role-change, sign-out and late-refresh cases)
 - DON'T: Duplicate environment-variable fallbacks across components; centralize configuration. —
   [VERIFIED] DIANA: `docs/history/FRONTEND_HANDOFF.md` (M1)
 - DO: Run component tests both alone and in the full suite; record timing flakes separately from

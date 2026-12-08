@@ -122,6 +122,14 @@ read base settings
 Use one typed settings object for platform-wide values and one settings class per optional module.
 Keep environment names namespaced (for example `APP_`, `AUTH_`, `EMAIL_`, `WORKFLOW_`). Parse
 module settings only when that module is enabled. Commit safe examples, never actual secrets.
+Settings load from the environment, then `secrets/app.env`, then `.env`. Earlier sources win,
+so secrets kept in `secrets/app.env` override `.env`, which can then stay non-secret. Module
+settings classes should use `app.platform.settings.ENV_FILES` for the same behavior.
+
+Outbound TLS trust is a platform setting. `APP_CA_BUNDLE` names a PEM CA bundle, such as a
+corporate root in `certs/ca.cer`; when it is unset, the system trust store is used.
+`APP_TLS_VERIFY=false` is refused in production. Integrations obtain verification from
+`app.platform.tls` (`verify_option`, `ssl_context`) rather than configuring their own.
 
 Each generated app gets its own values for:
 
@@ -135,6 +143,18 @@ Each generated app gets its own values for:
 These are isolation aids, not authorization controls. Separate databases/schemas and OS/service
 permissions remain the stronger isolation boundary. Do not promise arbitrary SQL table-prefixing
 unless it is implemented and tested for every supported database.
+
+`APP_STATIC_DIR` is empty by default in platform settings. The Windows deploy kit sets it to
+`static` for new installations so one backend process serves the frontend and API; IIS terminates
+HTTPS and proxies both. The kit follows DIANA's one-folder layout:
+
+- `web.config` sits beside the scripts, and IIS points at the release folder;
+- the folder runs in a CMD window (`setup.bat`/`run.bat`) or as a WinSW service (`service.bat`);
+- IIS static-file serving is disabled, so the backend alone serves `static\`;
+- server state is kept out of every release: `.env` holds settings, `secrets\app.env` holds
+  generated or prompted secrets, and `certs\` holds the corporate CA.
+
+See `docs/windows-iis-deployment.md`.
 
 ## 6. Database and migrations
 

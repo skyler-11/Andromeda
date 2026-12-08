@@ -72,3 +72,16 @@ def test_duplicate_username_fails(
     assert _run(monkeypatch, PASSWORD, "--username", "root") == 1
     assert "root" in capsys.readouterr().err
     assert len(_users(database_url)) == 1
+
+
+def test_if_no_users_creates_first_admin_then_skips_without_prompting(
+    database_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert _run(monkeypatch, PASSWORD, "--username", "root", "--if-no-users") == 0
+
+    def fail_prompt(_prompt: str = "") -> str:
+        raise AssertionError("must not prompt once accounts exist")
+
+    monkeypatch.setattr("getpass.getpass", fail_prompt)
+    assert manage.main(["create-superadmin", "--username", "other", "--if-no-users"]) == 0
+    assert [user.username for user in _users(database_url)] == ["root"]

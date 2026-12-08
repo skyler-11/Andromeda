@@ -84,12 +84,17 @@ async function send(request: Request): Promise<Response> {
   const path = new URL(request.url).pathname
   const retry = request.clone()
   let response = await globalThis.fetch(withCsrf(request))
-  if (response.status !== 401 || path === REFRESH_PATH || path === LOGIN_PATH) return response
+  if (response.status !== 401 || path === REFRESH_PATH || path === LOGIN_PATH || request.signal.aborted) {
+    return response
+  }
 
-  if ((await errorCodeOf(response)) === 'ACCESS_TOKEN_EXPIRED' && (await refreshSession())) {
+  const errorCode = await errorCodeOf(response)
+  if (!request.signal.aborted && errorCode === 'ACCESS_TOKEN_EXPIRED' && (await refreshSession())) {
     response = await globalThis.fetch(withCsrf(retry))
   }
-  if (response.status === 401) sessionEndedListeners.forEach((listener) => listener())
+  if (response.status === 401 && !request.signal.aborted) {
+    sessionEndedListeners.forEach((listener) => listener())
+  }
   return response
 }
 

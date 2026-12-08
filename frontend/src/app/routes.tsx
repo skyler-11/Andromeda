@@ -9,6 +9,7 @@ import { AppShell } from '@/platform/layout/AppShell.view'
 import type { AppMeta } from '@/platform/meta/meta.api'
 import { Home, NotFound } from '@/platform/pages/pages.view'
 import { selectEnabledModules, type FrontendModule } from '@/platform/registry/registry'
+import { UserManagementPage } from '@/platform/users/Users.view'
 
 /** Compose platform, enabled-module and feature routes. Everything except /login needs sign-in. */
 export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): RouteObject[] {
@@ -26,6 +27,7 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): 
       children: [
         { index: true, element: <Home appName={meta.name} modules={meta.modules} /> },
         { path: 'account/password', element: <ChangePasswordPage /> },
+        { path: 'admin/users', element: <UserManagementPage /> },
         ...modules.flatMap((module) => module.routes),
         ...FEATURE_ROUTES,
         { path: '*', element: <NotFound /> },

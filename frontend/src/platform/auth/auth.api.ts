@@ -4,8 +4,8 @@ import type { components } from '@/platform/api/schema.gen'
 export type CurrentUser = components['schemas']['CurrentUser']
 export type Role = components['schemas']['Role']
 
-export function fetchCurrentUser(): Promise<CurrentUser> {
-  return unwrap(api.GET('/api/v1/auth/me'))
+export function fetchCurrentUser(signal?: AbortSignal): Promise<CurrentUser> {
+  return unwrap(api.GET('/api/v1/auth/me', { signal }))
 }
 
 export function signIn(username: string, password: string): Promise<CurrentUser> {

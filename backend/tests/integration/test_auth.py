@@ -309,7 +309,7 @@ def test_change_password_rejections(client: TestClient, current: str, new: str, 
 
 def test_change_password_clears_flag_and_revokes_other_sessions(client: TestClient) -> None:
     add_user(client, must_change_password=True)
-    other_device = https_client(client.app)  # type: ignore[arg-type]
+    other_device = https_client(client.app)
     login(other_device)
     login(client)
     assert client.get(ME).json()["data"]["mustChangePassword"] is True

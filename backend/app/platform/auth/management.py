@@ -1,0 +1,143 @@
+"""Administrative account management rules."""
+
+from math import ceil
+
+from sqlalchemy.exc import IntegrityError
+
+from app.platform.auth import passwords
+from app.platform.auth.constants import AuthErrorCodes, AuthErrorMessages, AuthLogEvents
+from app.platform.auth.models import Role, User
+from app.platform.auth.repository import AuthRepository
+from app.platform.auth.schemas import CreateUserRequest, UpdateManagedUserRequest
+from app.platform.auth.service import AuthRuntime, Principal
+from app.platform.errors import AppError
+from app.platform.logging import get_logger
+
+
+class UserManagementService:
+    def __init__(self, repository: AuthRepository, runtime: AuthRuntime) -> None:
+        self.repo = repository
+        self.runtime = runtime
+        self.log = get_logger()
+
+    def list_users(
+        self, actor: Principal, page: int, page_size: int, search: str | None
+    ) -> tuple[list[User], int, int]:
+        role = Role.USER.value if actor.role == Role.ADMIN else None
+        normalized_search = search.strip() if search and search.strip() else None
+        users, total = self.repo.users(
+            offset=(page - 1) * page_size,
+            limit=page_size,
+            search=normalized_search,
+            role=role,
+        )
+        return users, total, ceil(total / page_size)
+
+    def create_user(self, actor: Principal, request: CreateUserRequest) -> User:
+        self._require_role_scope(actor, request.role)
+        self._validate_temporary_password(request.temporary_password)
+        user = User(
+            username=request.username,
+            display_name=request.display_name,
+            email=request.email,
+            password_hash=passwords.hash_password(request.temporary_password),
+            role=request.role.value,
+            is_active=True,
+            must_change_password=True,
+        )
+        self.repo.add(user)
+        try:
+            self.repo.commit()
+        except IntegrityError:
+            self.repo.rollback()
+            raise AppError(
+                409, AuthErrorMessages.USERNAME_EXISTS, AuthErrorCodes.USERNAME_EXISTS
+            ) from None
+        self.log.info(
+            AuthLogEvents.USER_CREATED, actor_id=actor.user_id, user_id=user.id, role=user.role
+        )
+        return user
+
+    def update_user(
+        self, actor: Principal, user_id: int, request: UpdateManagedUserRequest
+    ) -> User:
+        self.repo.begin_management_write()
+        # Acquire superadmin locks before the target lock to keep a consistent lock order.
+        active_super_admins = (
+            self.repo.active_super_admins_for_update()
+            if actor.role == Role.SUPER_ADMIN
+            and (request.role is not None or request.is_active is not None)
+            else None
+        )
+        user = self._managed_user(actor, user_id)
+        next_role = request.role if request.role is not None else Role(user.role)
+        next_active = request.is_active if request.is_active is not None else user.is_active
+        if (
+            user.role == Role.SUPER_ADMIN.value
+            and user.is_active
+            and (next_role != Role.SUPER_ADMIN or not next_active)
+            and active_super_admins is not None
+            and active_super_admins <= 1
+        ):
+            raise AppError(409, AuthErrorMessages.LAST_SUPER_ADMIN, AuthErrorCodes.LAST_SUPER_ADMIN)
+
+        now = self.runtime.clock()
+        if "display_name" in request.model_fields_set and request.display_name is not None:
+            user.display_name = request.display_name
+        if "email" in request.model_fields_set:
+            user.email = request.email
+        if "role" in request.model_fields_set and request.role is not None:
+            self._require_role_scope(actor, request.role)
+            user.role = request.role.value
+        if "is_active" in request.model_fields_set and request.is_active is not None:
+            user.is_active = request.is_active
+            if not request.is_active:
+                self.repo.revoke_user_sessions(user.id, now)
+        self.repo.commit()
+        self.log.info(
+            AuthLogEvents.USER_UPDATED,
+            actor_id=actor.user_id,
+            user_id=user.id,
+            fields=sorted(request.model_fields_set),
+        )
+        return user
+
+    def unlock_user(self, actor: Principal, user_id: int) -> User:
+        self.repo.begin_management_write()
+        user = self._managed_user(actor, user_id)
+        self.repo.unlock_user(user.id)
+        self.repo.commit()
+        self.log.info(AuthLogEvents.USER_UNLOCKED, actor_id=actor.user_id, user_id=user.id)
+        return user
+
+    def reset_password(self, actor: Principal, user_id: int, temporary_password: str) -> User:
+        self.repo.begin_management_write()
+        user = self._managed_user(actor, user_id)
+        self._validate_temporary_password(temporary_password)
+        now = self.runtime.clock()
+        self.repo.reset_user_password(user.id, passwords.hash_password(temporary_password), now)
+        self.repo.commit()
+        self.log.info(AuthLogEvents.USER_PASSWORD_RESET, actor_id=actor.user_id, user_id=user.id)
+        return user
+
+    def _managed_user(self, actor: Principal, user_id: int) -> User:
+        user = self.repo.user_by_id_for_update(user_id)
+        if user is None:
+            raise AppError(404, AuthErrorMessages.USER_NOT_FOUND, AuthErrorCodes.USER_NOT_FOUND)
+        if actor.role == Role.ADMIN and user.role != Role.USER.value:
+            raise AppError(404, AuthErrorMessages.USER_NOT_FOUND, AuthErrorCodes.USER_NOT_FOUND)
+        return user
+
+    @staticmethod
+    def _require_role_scope(actor: Principal, role: Role) -> None:
+        if actor.role == Role.ADMIN and role != Role.USER:
+            raise AppError(403, AuthErrorMessages.FORBIDDEN, AuthErrorCodes.FORBIDDEN)
+
+    def _validate_temporary_password(self, password: str) -> None:
+        min_length = self.runtime.settings.password_min_length
+        if len(password) < min_length:
+            raise AppError(
+                400,
+                AuthErrorMessages.PASSWORD_TOO_SHORT.format(min_length=min_length),
+                AuthErrorCodes.PASSWORD_POLICY,
+            )

@@ -34,6 +34,22 @@ class ModuleErrors:
     INVALID_SETTINGS: Final = "Module '{name}' is enabled but its settings are invalid: {problems}"
 
 
+class SpaErrors:
+    MISSING_INDEX: Final = "APP_STATIC_DIR is set but {path} does not contain index.html"
+
+
+class TlsErrors:
+    VERIFY_OFF_IN_PRODUCTION: Final = (
+        "APP_TLS_VERIFY=false is not allowed in production; "
+        "put the corporate CA in certs\\ and set APP_CA_BUNDLE instead"
+    )
+    BUNDLE_MISSING: Final = "APP_CA_BUNDLE points to {path}, which does not exist"
+    BUNDLE_NOT_PEM: Final = (
+        "APP_CA_BUNDLE {path} is not a PEM certificate file; export it as "
+        "'Base-64 encoded X.509 (.CER)'"
+    )
+
+
 class LogEvents:
     STARTUP: Final = "app_startup"
     SHUTDOWN: Final = "app_shutdown"

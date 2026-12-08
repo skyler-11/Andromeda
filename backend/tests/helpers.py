@@ -4,9 +4,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
+from starlette.types import ASGIApp
 
 from app.platform.auth import passwords
 from app.platform.auth.constants import CSRF_HEADER
@@ -28,7 +28,7 @@ class FakeClock:
         self.now += timedelta(**delta)
 
 
-def https_client(app: FastAPI) -> TestClient:
+def https_client(app: ASGIApp) -> TestClient:
     # HTTPS so the client sends the Secure session cookies.
     return TestClient(app, base_url="https://testserver", raise_server_exceptions=False)
 

@@ -1,0 +1,26 @@
+<!--
+  WinSW v2 service template. service.bat fills in the {{...}} values from .env (APP_SHORT_NAME,
+  APP_NAME, APP_PORT) and writes the result to service\<APP_SHORT_NAME>.xml on install and on
+  every start. Edit this template, not the generated file.
+-->
+<service>
+  <id>{{SERVICE_ID}}</id>
+  <name>{{SERVICE_NAME}}</name>
+  <description>{{SERVICE_NAME}} web app: one loopback Uvicorn worker behind IIS.</description>
+  <executable>%BASE%\..\.venv\Scripts\python.exe</executable>
+  <arguments>-m uvicorn app.main:create_app --factory --host 127.0.0.1 --port {{PORT}} --workers 1 --timeout-graceful-shutdown 30</arguments>
+  <workingdirectory>%BASE%\..</workingdirectory>
+  <env name="PYTHONUNBUFFERED" value="1"/>
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="none"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>60 sec</stoptimeout>
+  <logpath>%BASE%\..\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+</service>

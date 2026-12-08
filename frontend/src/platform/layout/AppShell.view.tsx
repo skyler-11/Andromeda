@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
 
+import { useCurrentUser } from '@/platform/auth/auth.hook'
 import type { NavItem } from '@/platform/registry/registry'
+import { canManageUsers } from '@/platform/users/users.hook'
 
 type AppShellProps = {
   appName: string
@@ -15,6 +17,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
   }`
 
 export function AppShell({ appName, nav, account }: AppShellProps) {
+  const user = useCurrentUser()
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <a
@@ -24,12 +27,17 @@ export function AppShell({ appName, nav, account }: AppShellProps) {
         Skip to content
       </a>
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-6 px-4 py-3">
           <span className="text-lg font-semibold">{appName}</span>
-          <nav aria-label="Main" className="flex gap-1">
+          <nav aria-label="Main" className="flex flex-wrap gap-1">
             <NavLink to="/" end className={linkClass}>
               Home
             </NavLink>
+            {canManageUsers(user.role) && (
+              <NavLink to="/admin/users" className={linkClass}>
+                Users
+              </NavLink>
+            )}
             {nav.map((item) => (
               <NavLink key={item.path} to={item.path} className={linkClass}>
                 {item.label}

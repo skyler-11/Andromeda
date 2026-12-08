@@ -1,0 +1,103 @@
+"""Administrative user-management endpoints."""
+
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Path, Query, status
+
+from app.platform.auth.constants import AuthMessages
+from app.platform.auth.dependencies import get_auth_service, require_role
+from app.platform.auth.management import UserManagementService
+from app.platform.auth.models import Role
+from app.platform.auth.schemas import (
+    CreateUserRequest,
+    ManagedUser,
+    ManagedUserPage,
+    ResetPasswordRequest,
+    UpdateManagedUserRequest,
+)
+from app.platform.auth.service import AuthService, Principal
+from app.platform.responses import ErrorEnvelope, SuccessEnvelope, success
+
+router = APIRouter(prefix="/admin/users", tags=["user management"])
+
+Admin = Annotated[Principal, Depends(require_role(Role.ADMIN))]
+Auth = Annotated[AuthService, Depends(get_auth_service)]
+
+
+def _management_service(auth: Auth) -> UserManagementService:
+    return UserManagementService(auth.repo, auth.runtime)
+
+
+Management = Annotated[UserManagementService, Depends(_management_service)]
+
+
+def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:
+    return {code: {"model": ErrorEnvelope} for code in codes}
+
+
+@router.get("", responses=_errors(401, 403))
+def list_users(
+    actor: Admin,
+    service: Management,
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+    page_size: Annotated[int, Query(alias="pageSize", ge=1, le=100)] = 25,
+    search: Annotated[str | None, Query(max_length=100)] = None,
+) -> SuccessEnvelope[ManagedUserPage]:
+    users, total, total_pages = service.list_users(actor, page, page_size, search)
+    result = ManagedUserPage(
+        items=[ManagedUser.of(user) for user in users],
+        page=page,
+        page_size=page_size,
+        total=total,
+        total_pages=total_pages,
+    )
+    return success(result, AuthMessages.USERS_LISTED)
+
+
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    responses=_errors(400, 401, 403, 409),
+)
+def create_user(
+    body: CreateUserRequest,
+    actor: Admin,
+    service: Management,
+) -> SuccessEnvelope[ManagedUser]:
+    user = service.create_user(actor, body)
+    return success(ManagedUser.of(user), AuthMessages.USER_CREATED, code=201)
+
+
+@router.patch("/{user_id}", responses=_errors(401, 403, 404, 409))
+def update_user(
+    body: UpdateManagedUserRequest,
+    user_id: Annotated[int, Path(ge=1)],
+    actor: Admin,
+    service: Management,
+) -> SuccessEnvelope[ManagedUser]:
+    user = service.update_user(actor, user_id, body)
+    return success(ManagedUser.of(user), AuthMessages.USER_UPDATED)
+
+
+@router.post("/{user_id}/unlock", responses=_errors(401, 403, 404))
+def unlock_user(
+    user_id: Annotated[int, Path(ge=1)],
+    actor: Admin,
+    service: Management,
+) -> SuccessEnvelope[ManagedUser]:
+    user = service.unlock_user(actor, user_id)
+    return success(ManagedUser.of(user), AuthMessages.USER_UNLOCKED)
+
+
+@router.post(
+    "/{user_id}/reset-password",
+    responses=_errors(400, 401, 403, 404),
+)
+def reset_user_password(
+    body: ResetPasswordRequest,
+    user_id: Annotated[int, Path(ge=1)],
+    actor: Admin,
+    service: Management,
+) -> SuccessEnvelope[ManagedUser]:
+    user = service.reset_password(actor, user_id, body.temporary_password)
+    return success(ManagedUser.of(user), AuthMessages.PASSWORD_RESET)

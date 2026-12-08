@@ -3,10 +3,10 @@
 from datetime import datetime
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, Update, select, update
+from sqlalchemy import CursorResult, Update, func, or_, select, true, update
 from sqlalchemy.orm import Session
 
-from app.platform.auth.models import AuthSession, User
+from app.platform.auth.models import AuthSession, Role, User
 
 
 class AuthRepository:
@@ -16,11 +16,67 @@ class AuthRepository:
     def commit(self) -> None:
         self.session.commit()
 
+    def rollback(self) -> None:
+        self.session.rollback()
+
     def _execute(self, statement: Update) -> CursorResult[Any]:
         return cast(CursorResult[Any], self.session.execute(statement))
 
     def user_by_username(self, username: str) -> User | None:
         return self.session.scalar(select(User).where(User.username == username))
+
+    def begin_management_write(self) -> None:
+        if self.session.get_bind().dialect.name == "sqlite":
+            # SQLite ignores FOR UPDATE, so acquire its write lock before reading account state.
+            self.session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+
+    def user_by_id_for_update(self, user_id: int) -> User | None:
+        return self.session.scalar(
+            select(User)
+            .where(User.id == user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
+    def users(
+        self,
+        *,
+        offset: int,
+        limit: int,
+        search: str | None,
+        role: str | None,
+    ) -> tuple[list[User], int]:
+        filters = []
+        if role is not None:
+            filters.append(User.role == role)
+        if search:
+            term = search.lower()
+            filters.append(
+                or_(
+                    func.lower(User.username).contains(term, autoescape=True),
+                    func.lower(User.display_name).contains(term, autoescape=True),
+                    func.lower(User.email).contains(term, autoescape=True),
+                )
+            )
+        total = self.session.scalar(select(func.count(User.id)).where(*filters)) or 0
+        rows = self.session.scalars(
+            select(User)
+            .where(*filters)
+            .order_by(User.created_at.desc(), User.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(rows), total
+
+    def active_super_admins_for_update(self) -> int:
+        """Serialize concurrent attempts to remove the last active superadmin."""
+        ids = self.session.scalars(
+            select(User.id)
+            .where(User.role == Role.SUPER_ADMIN.value, User.is_active == true())
+            .order_by(User.id)
+            .with_for_update()
+        )
+        return len(list(ids))
 
     def session_with_user(self, session_id: str) -> tuple[AuthSession, User] | None:
         row = self.session.execute(
@@ -91,6 +147,32 @@ class AuthRepository:
             )
             .values(revoked_at=now)
         )
+
+    def revoke_user_sessions(self, user_id: int, now: datetime) -> None:
+        self.session.execute(
+            update(AuthSession)
+            .where(AuthSession.user_id == user_id, AuthSession.revoked_at.is_(None))
+            .values(revoked_at=now)
+        )
+
+    def unlock_user(self, user_id: int) -> None:
+        self.session.execute(
+            update(User).where(User.id == user_id).values(failed_login_count=0, locked_until=None)
+        )
+
+    def reset_user_password(self, user_id: int, password_hash: str, now: datetime) -> None:
+        self.session.execute(
+            update(User)
+            .where(User.id == user_id)
+            .values(
+                password_hash=password_hash,
+                must_change_password=True,
+                failed_login_count=0,
+                locked_until=None,
+                updated_at=now,
+            )
+        )
+        self.revoke_user_sessions(user_id, now)
 
     def set_password(self, user_id: int, password_hash: str, *, must_change: bool) -> None:
         self.session.execute(

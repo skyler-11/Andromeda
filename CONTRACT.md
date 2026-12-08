@@ -87,9 +87,36 @@ providers (Keycloak, LDAP) are planned as optional modules.
 | `POST /api/v1/auth/logout` | public, idempotent | Revokes the session (CSRF checked when a session exists) and clears cookies |
 | `GET /api/v1/auth/me` | signed in | Current user; allowed while a password change is pending |
 | `POST /api/v1/auth/password` | signed in + CSRF | `{currentPassword, newPassword}`; signs out the user's other sessions |
+| `GET /api/v1/admin/users` | `ADMIN` or `SUPER_ADMIN` | Paginated account list; optional `search` matches username, display name or email |
+| `POST /api/v1/admin/users` | `ADMIN` or `SUPER_ADMIN` + CSRF | Create an active account with a temporary password and forced change; returns 201 |
+| `PATCH /api/v1/admin/users/{user_id}` | `ADMIN` or `SUPER_ADMIN` + CSRF | Update display name, email, role and/or active state |
+| `POST /api/v1/admin/users/{user_id}/unlock` | `ADMIN` or `SUPER_ADMIN` + CSRF | Clear the login lock and failure count |
+| `POST /api/v1/admin/users/{user_id}/reset-password` | `ADMIN` or `SUPER_ADMIN` + CSRF | Set a temporary password, force a change and revoke all the user's sessions |
 
 Usernames are trimmed and case-insensitive. The current user is
 `{id, username, displayName, email, role, mustChangePassword}`.
+
+Administrators may manage `USER` accounts only; their list contains only those accounts. A request
+for an account outside that scope returns the same 404 as an unknown account. `SUPER_ADMIN` may
+manage every role and creates `USER` by default unless a role is specified. Only a
+`SUPER_ADMIN` can create or assign `ADMIN` and `SUPER_ADMIN`. Usernames cannot be changed through
+this API. There is no account-delete endpoint.
+
+The create and reset requests include `temporaryPassword`; it is never returned or logged. The
+password must satisfy `AUTH_PASSWORD_MIN_LENGTH`. A created or reset account must change it at its
+next sign-in. Reset also clears lockout state and revokes every existing session. Deactivation
+revokes every session; role changes are effective on the next authenticated request. Unlock is
+idempotent.
+
+The final active `SUPER_ADMIN` cannot be demoted or deactivated. Updates, unlocks and password resets
+use an immediate write transaction on SQLite. On databases with row locks, they lock the affected
+account and, before a `SUPER_ADMIN` changes a role or status, the active super-admin accounts.
+SQLite concurrency is tested; validate locking against Oracle before relying on it in production.
+
+Successful administrative changes emit structured application log events with actor and target
+IDs. This is not a durable audit-log facility; a platform audit module remains future work.
+The basic management screen is at `/admin/users`. Its role-aware navigation and controls are for
+convenience only; the API enforces the authorization rules above.
 
 ### Cookies
 
@@ -149,6 +176,9 @@ user-management API. Per-IP rate limiting is **not implemented**; put it in fron
 | 403 | `PASSWORD_CHANGE_REQUIRED` | Only `/auth/me`, `/auth/password` and `/auth/logout` are allowed |
 | 423 | `ACCOUNT_LOCKED` | Temporarily locked |
 | 400 | `WRONG_CURRENT_PASSWORD`, `PASSWORD_POLICY` | Password change rejected |
+| 404 | `USER_NOT_FOUND` | Unknown or out-of-scope account |
+| 409 | `USERNAME_EXISTS` | Username is already in use |
+| 409 | `LAST_SUPER_ADMIN` | Change would leave no active `SUPER_ADMIN` |
 
 ### Roles
 
@@ -156,9 +186,35 @@ user-management API. Per-IP rate limiting is **not implemented**; put it in fron
 other route uses `CurrentUser`. A test fails if an API route outside the documented public list
 does not depend on authentication.
 
-## 8. Pagination (*planned*)
+## 8. Pagination
 
-To be defined with the first list endpoint (user management).
+The user list uses page-number pagination:
+
+```text
+GET /api/v1/admin/users?page=1&pageSize=25&search=alice
+```
+
+`page` defaults to 1 and is bounded to 1–10,000. `pageSize` defaults to 25 and is bounded to
+1–100. `search` is optional and limited to 100 characters. Results have a stable ordering by
+`createdAt` descending and `id` descending. A page beyond the last page returns an empty `items`
+array with the requested `page` and the actual `total`/`totalPages`; an empty result has
+`totalPages: 0`.
+
+The standard success envelope's `data` contains:
+
+```json
+{
+  "items": [],
+  "page": 1,
+  "pageSize": 25,
+  "total": 0,
+  "totalPages": 0
+}
+```
+
+Each item exposes account identity, role, active and forced-password-change flags, lock expiry,
+last sign-in and creation time. Password hashes, refresh tokens and failed-login counters are never
+included.
 
 ## 9. Changing the contract
 
