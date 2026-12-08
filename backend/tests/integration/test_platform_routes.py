@@ -64,6 +64,7 @@ def test_meta_lists_no_modules_by_default(client: TestClient) -> None:
         "modules": [],
         "auth": {"csrfCookie": "andromeda_csrf", "csrfHeader": "X-CSRF-Token"},
         "passwordLinks": False,
+        "maintenance": {"enabled": False, "message": None, "since": None},
     }
 
 

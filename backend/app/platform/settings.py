@@ -71,9 +71,18 @@ class PlatformSettings(BaseSettings):
     rate_limit_per_minute: int = Field(default=300, ge=1)
     # Public address users open, e.g. https://myapp.example.com; needed for emailed links.
     public_url: str | None = None
+    # Requests slower than this are logged as warnings.
+    slow_request_ms: int = Field(default=1000, ge=1)
+    # Scheduled SQLite backups (ignored for other databases). The folder defaults to a
+    # `backups` folder next to the database file. `backup_keep` applies to scheduled and to
+    # on-request backups separately.
+    backup_enabled: bool = True
+    backup_dir: Path | None = None
+    backup_interval_hours: int = Field(default=24, ge=1)
+    backup_keep: int = Field(default=14, ge=1)
     auth: AuthSettings = Field(default_factory=AuthSettings)
 
-    @field_validator("static_dir", "ca_bundle", mode="before")
+    @field_validator("static_dir", "ca_bundle", "backup_dir", mode="before")
     @classmethod
     def _blank_path_is_unset(cls, value: object) -> object:
         # An empty value must not become Path("."), which would expose the working directory.

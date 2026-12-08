@@ -1,5 +1,6 @@
-import { ArrowRightStartOnRectangleIcon, KeyIcon } from '@heroicons/react/24/outline'
+import { ArrowRightStartOnRectangleIcon, ComputerDesktopIcon, KeyIcon } from '@heroicons/react/24/outline'
 
+import { SESSIONS_TEXT } from '@/platform/sessions/sessions.messages'
 import { Dropdown, initials } from '@/platform/ui'
 
 import { useAuth, useCurrentUser } from './auth.hook'
@@ -25,6 +26,7 @@ export function AccountMenu() {
       }
       items={[
         { label: 'Change password', to: '/account/password', icon: KeyIcon },
+        { label: SESSIONS_TEXT.menuItem, to: '/account/sessions', icon: ComputerDesktopIcon },
         { separator: true },
         { label: 'Sign out', onSelect: () => void signOut(), icon: ArrowRightStartOnRectangleIcon },
       ]}

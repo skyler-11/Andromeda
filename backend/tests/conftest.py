@@ -47,6 +47,8 @@ def make_settings(tmp_path: Path) -> SettingsFactory:
             "log_level": "WARNING",
             # Individual tests turn rate limiting on; most sign in many times in a row.
             "rate_limit_enabled": False,
+            # Backup tests turn this on; otherwise every app would back up its database at startup.
+            "backup_enabled": False,
             "auth": AuthSettings(_env_file=None, **{"secret_key": TEST_SECRET, **(auth or {})}),
         }
         values.update(overrides)

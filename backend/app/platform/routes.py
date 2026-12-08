@@ -9,6 +9,8 @@ from app.platform.auth.password_links import links_available
 from app.platform.constants import ErrorCodes, Messages
 from app.platform.database import Database, get_database
 from app.platform.errors import AppError
+from app.platform.ops.schemas import MaintenanceInfo
+from app.platform.ops.state import get_maintenance
 from app.platform.responses import ApiModel, ErrorEnvelope, SuccessEnvelope, success
 from app.platform.version import PLATFORM_VERSION
 
@@ -38,6 +40,8 @@ class AppMeta(ApiModel):
     auth: AuthMeta
     # True when administrators can email one-time set-password links.
     password_links: bool
+    # When enabled, only ADMIN and SUPER_ADMIN can use the app; others see `message`.
+    maintenance: MaintenanceInfo
 
 
 @router.get("/health/live", tags=["platform"])
@@ -58,7 +62,8 @@ def ready(database: Annotated[Database, Depends(get_database)]) -> SuccessEnvelo
 
 
 @router.get("/meta", tags=["platform"])
-async def meta(request: Request) -> SuccessEnvelope[AppMeta]:
+def meta(request: Request) -> SuccessEnvelope[AppMeta]:
+    # Sync: the first maintenance lookup reads the database.
     settings = request.app.state.settings
     return success(
         AppMeta(
@@ -69,6 +74,7 @@ async def meta(request: Request) -> SuccessEnvelope[AppMeta]:
             modules=list(request.app.state.enabled_modules),
             auth=AuthMeta(csrf_cookie=request.app.state.auth.cookies.csrf, csrf_header=CSRF_HEADER),
             password_links=links_available(request.app.state.email, settings.public_url),
+            maintenance=MaintenanceInfo.of(get_maintenance(request).status()),
         ),
         Messages.META,
     )

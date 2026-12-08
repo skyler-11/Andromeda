@@ -43,6 +43,13 @@ const NO_CSRF_PATHS = new Set(['/api/v1/auth/password-link/inspect', '/api/v1/au
 let csrf: CsrfConfig | undefined
 let refreshing: Promise<boolean> | undefined
 const sessionEndedListeners = new Set<() => void>()
+const maintenanceListeners = new Set<(message: string) => void>()
+const connectionListeners = new Set<() => void>()
+
+const MAINTENANCE_CODE = 'MAINTENANCE'
+// Gateway and availability failures: the server is restarting or unreachable (IIS answers 502).
+const UNAVAILABLE_STATUSES = new Set([502, 503, 504])
+const LIVE_PATH = '/api/v1/health/live'
 
 /** Use the CSRF cookie and header names the backend publishes in `/meta`. */
 export function configureCsrf(config: CsrfConfig | undefined): void {
@@ -53,6 +60,49 @@ export function configureCsrf(config: CsrfConfig | undefined): void {
 export function onSessionEnded(listener: () => void): () => void {
   sessionEndedListeners.add(listener)
   return () => sessionEndedListeners.delete(listener)
+}
+
+/** Called when the server answers 503 `MAINTENANCE`; the message is the administrator's text. */
+export function onMaintenance(listener: (message: string) => void): () => void {
+  maintenanceListeners.add(listener)
+  return () => maintenanceListeners.delete(listener)
+}
+
+/** Called on a network failure or a 502/503/504 that is not maintenance. Requests are not retried. */
+export function onConnectionProblem(listener: () => void): () => void {
+  connectionListeners.add(listener)
+  return () => connectionListeners.delete(listener)
+}
+
+/** Whether the server process answers again; used to end a "Reconnecting" state. Never throws. */
+export async function isServerLive(): Promise<boolean> {
+  try {
+    return (await globalThis.fetch(new Request(`${apiOrigin()}${LIVE_PATH}`, { cache: 'no-store' }))).ok
+  } catch {
+    return false
+  }
+}
+
+async function reportAvailability(response: Response): Promise<void> {
+  if (!UNAVAILABLE_STATUSES.has(response.status)) return
+  const body: unknown = await response.clone().json().catch(() => undefined)
+  if (isErrorEnvelope(body) && body.error.errorCode === MAINTENANCE_CODE) {
+    maintenanceListeners.forEach((listener) => listener(body.message))
+  } else {
+    connectionListeners.forEach((listener) => listener())
+  }
+}
+
+/** `fetch` that reports network failures (not cancellations) before passing them on. */
+async function fetchReporting(request: Request): Promise<Response> {
+  try {
+    const response = await globalThis.fetch(request)
+    await reportAvailability(response)
+    return response
+  } catch (error) {
+    if (!request.signal.aborted) connectionListeners.forEach((listener) => listener())
+    throw error
+  }
 }
 
 function readCookie(name: string): string | undefined {
@@ -88,14 +138,14 @@ function refreshSession(): Promise<boolean> {
 async function send(request: Request): Promise<Response> {
   const path = new URL(request.url).pathname
   const retry = request.clone()
-  let response = await globalThis.fetch(withCsrf(request))
+  let response = await fetchReporting(withCsrf(request))
   if (response.status !== 401 || path === REFRESH_PATH || path === LOGIN_PATH || request.signal.aborted) {
     return response
   }
 
   const errorCode = await errorCodeOf(response)
   if (!request.signal.aborted && errorCode === 'ACCESS_TOKEN_EXPIRED' && (await refreshSession())) {
-    response = await globalThis.fetch(withCsrf(retry))
+    response = await fetchReporting(withCsrf(retry))
   }
   if (response.status === 401 && !request.signal.aborted) {
     sessionEndedListeners.forEach((listener) => listener())

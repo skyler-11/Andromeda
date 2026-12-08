@@ -26,6 +26,7 @@ class Role(StrEnum):
 
 ROLE_RANK = {Role.USER: 1, Role.ADMIN: 2, Role.SUPER_ADMIN: 3}
 ADMIN_LOCK_NETWORK = "*"
+USER_AGENT_MAX = 300
 
 _ROLE_VALUES = ", ".join(f"'{role.value}'" for role in Role)
 
@@ -70,6 +71,10 @@ class AuthSession(Base):
     last_used_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
     revoked_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    # Shown to the user as "Edge on Windows, 10.1.2.3" so they recognise their devices.
+    # Personal data: deleted with the session soon after it ends (see ops/cleanup.py).
+    user_agent: Mapped[str | None] = mapped_column(String(USER_AGENT_MAX))
+    ip_address: Mapped[str | None] = mapped_column(String(45))
 
 
 class LoginThrottle(Base):

@@ -9,5 +9,7 @@ export const LAYOUT_TEXT = {
   home: 'Home',
   users: 'Users',
   usersDescription: 'Create accounts, reset passwords and manage roles.',
+  system: 'System health',
+  systemDescription: 'Server status, maintenance mode, timings, errors and backups.',
   version: (version: string) => `Version ${version}`,
 } as const

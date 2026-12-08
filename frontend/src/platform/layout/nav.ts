@@ -1,4 +1,4 @@
-import { HomeIcon, UsersIcon } from '@heroicons/react/24/outline'
+import { HomeIcon, ServerStackIcon, UsersIcon } from '@heroicons/react/24/outline'
 
 import type { Role } from '@/platform/auth/auth.api'
 import { hasRole } from '@/platform/auth/roles'
@@ -17,6 +17,14 @@ export const PLATFORM_NAV: NavItem[] = [
     section: 'admin',
     minRole: 'ADMIN',
     description: LAYOUT_TEXT.usersDescription,
+  },
+  {
+    label: LAYOUT_TEXT.system,
+    path: '/admin/system',
+    icon: ServerStackIcon,
+    section: 'admin',
+    minRole: 'SUPER_ADMIN',
+    description: LAYOUT_TEXT.systemDescription,
   },
 ]
 

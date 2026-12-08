@@ -6,8 +6,9 @@ from datetime import datetime
 from pydantic import Field, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
-from app.platform.auth.models import Role, User
+from app.platform.auth.models import AuthSession, Role, User
 from app.platform.auth.service import Principal
+from app.platform.auth.tokens import session_handle
 from app.platform.responses import ApiModel
 
 # Generous upper bounds stop oversized inputs from reaching the password hasher.
@@ -187,3 +188,32 @@ class CompletePasswordLinkRequest(ApiModel):
 class PasswordLinkInfo(ApiModel):
     username: str
     display_name: str
+
+
+class SessionInfo(ApiModel):
+    # A public handle, not the internal session ID.
+    id: str
+    created_at: datetime
+    last_used_at: datetime
+    expires_at: datetime
+    # The raw User-Agent header (up to 300 characters); the frontend turns it into a label.
+    user_agent: str | None
+    ip_address: str | None
+    # True for the session making this request.
+    current: bool
+
+    @classmethod
+    def of(cls, session: AuthSession, current_session_id: str | None) -> "SessionInfo":
+        return cls(
+            id=session_handle(session.id),
+            created_at=session.created_at,
+            last_used_at=session.last_used_at,
+            expires_at=session.expires_at,
+            user_agent=session.user_agent,
+            ip_address=session.ip_address,
+            current=session.id == current_session_id,
+        )
+
+
+class RevokedSessions(ApiModel):
+    count: int

@@ -34,6 +34,14 @@ def normalize_ip(raw: str | None) -> str:
         return value[:64]
 
 
+def ip_or_none(value: str) -> str | None:
+    """The address if `value` is a real IP address; proxies and test clients can send others."""
+    try:
+        return str(ipaddress.ip_address(value))
+    except ValueError:
+        return None
+
+
 def network_of(ip: str) -> str:
     """The client's network: /24 for IPv4 and /64 for IPv6, so one office counts as one place."""
     try:

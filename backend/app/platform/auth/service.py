@@ -21,12 +21,18 @@ from app.platform.auth.constants import (
     AuthLogEvents,
 )
 from app.platform.auth.lockout import lock_duration, requires_admin
-from app.platform.auth.models import ADMIN_LOCK_NETWORK, AuthSession, Role, User
+from app.platform.auth.models import (
+    ADMIN_LOCK_NETWORK,
+    USER_AGENT_MAX,
+    AuthSession,
+    Role,
+    User,
+)
 from app.platform.auth.repository import AuthRepository
 from app.platform.database import utcnow
 from app.platform.errors import AppError
 from app.platform.logging import get_logger
-from app.platform.rate_limit import network_of
+from app.platform.rate_limit import ip_or_none, network_of
 from app.platform.settings import AuthSettings, PlatformSettings
 
 # Throttle rows without a failure or lock for this long are deleted.
@@ -127,6 +133,18 @@ def normalize_username(username: str) -> str:
     return username.strip().lower()
 
 
+def _printable_prefix(value: str | None, limit: int) -> str | None:
+    """Browser text from a header, without control characters, for display only.
+
+    Cut to `limit` UTF-8 bytes, not characters, so it fits byte-sized columns (Oracle's default).
+    """
+    if not value:
+        return None
+    cleaned = "".join(ch for ch in value if ch.isprintable())
+    cut = cleaned.encode()[:limit].decode(errors="ignore").strip()
+    return cut or None
+
+
 class AuthService:
     def __init__(
         self,
@@ -156,8 +174,14 @@ class AuthService:
         self.audit.record(self.repo.session, event)
 
     def login(
-        self, username: str, password: str, client_ip: str = "unknown"
+        self,
+        username: str,
+        password: str,
+        client_ip: str = "unknown",
+        user_agent: str | None = None,
+        gate: Callable[[Role], None] | None = None,
     ) -> tuple[Principal, SessionTokens]:
+        """`gate` may refuse a correct sign-in by role (maintenance) before a session exists."""
         now = self.runtime.clock()
         normalized = normalize_username(username)[:150]
         network = network_of(client_ip)
@@ -204,6 +228,15 @@ class AuthService:
             raise AppError(
                 401, AuthErrorMessages.INVALID_CREDENTIALS, AuthErrorCodes.INVALID_CREDENTIALS
             )
+        if gate is not None:
+            try:
+                gate(Role(user.role))
+            except AppError:
+                # A correct password was given, so record it like any other sign-in attempt.
+                self._audit(AuthAuditActions.LOGIN, user, "failure", reason="maintenance")
+                self.repo.commit()
+                self.log.info(AuthLogEvents.LOGIN_FAILED, reason="maintenance", user_id=user.id)
+                raise
 
         if passwords.needs_rehash(user.password_hash):
             self.repo.set_password(
@@ -221,6 +254,8 @@ class AuthService:
                 created_at=now,
                 last_used_at=now,
                 expires_at=now + self.runtime.session_lifetime,
+                user_agent=_printable_prefix(user_agent, USER_AGENT_MAX),
+                ip_address=ip_or_none(client_ip),
             )
         )
         self._audit(AuthAuditActions.LOGIN, user)

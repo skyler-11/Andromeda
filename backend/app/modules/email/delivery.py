@@ -26,8 +26,10 @@ from app.modules.email.transport import Transport
 from app.platform.database import Database, utcnow
 from app.platform.logging import get_logger
 from app.platform.modules import LifespanFactory
+from app.platform.ops.jobs import JobMonitor
 
 Clock = Callable[[], datetime]
+JOB_NAME = "email_delivery"
 
 
 def retry_delay(attempts: int) -> timedelta:
@@ -91,6 +93,19 @@ def _deliver_one(
         return True
 
 
+def _tracked_batch(
+    jobs: JobMonitor,
+    database: Database,
+    transport: Transport,
+    max_attempts: int,
+    clock: Clock,
+    stop: threading.Event,
+) -> int:
+    # A failed message is retried later and is not a job failure; only an unexpected error is.
+    with jobs.run(JOB_NAME):
+        return deliver_due(database, transport, max_attempts, clock, stop)
+
+
 def delivery_lifespan(
     transport: Transport, max_attempts: int, poll_seconds: int, clock: Clock = utcnow
 ) -> LifespanFactory:
@@ -100,8 +115,12 @@ def delivery_lifespan(
         # between messages, and shutdown waits for the message in progress before the database
         # engine is disposed.
         stop = threading.Event()
+        jobs: JobMonitor = app.state.ops.jobs
+        jobs.register(JOB_NAME, poll_seconds)
         task = asyncio.create_task(
-            _deliver_forever(app.state.database, transport, max_attempts, poll_seconds, clock, stop)
+            _deliver_forever(
+                app.state.database, transport, max_attempts, poll_seconds, clock, stop, jobs
+            )
         )
         try:
             yield
@@ -121,12 +140,13 @@ async def _deliver_forever(
     poll_seconds: int,
     clock: Clock,
     stop: threading.Event,
+    jobs: JobMonitor,
 ) -> None:
     log = get_logger()
     while not stop.is_set():
         # SMTP and database work block, so they run off the event loop.
         batch = asyncio.ensure_future(
-            asyncio.to_thread(deliver_due, database, transport, max_attempts, clock, stop)
+            asyncio.to_thread(_tracked_batch, jobs, database, transport, max_attempts, clock, stop)
         )
         try:
             await asyncio.shield(batch)

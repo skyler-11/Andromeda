@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { Link, Outlet, useLocation } from 'react-router'
 
 import { useCurrentUser } from '@/platform/auth/auth.hook'
+import { hasRole } from '@/platform/auth/roles'
 import { PageErrorBoundary } from '@/platform/errors/PageErrorBoundary.view'
+import { MaintenanceBanner } from '@/platform/maintenance/Maintenance.view'
 import type { NavItem } from '@/platform/registry/registry'
 import { BrandMark, cn, IconButton, ThemeToggle } from '@/platform/ui'
 
@@ -127,6 +129,7 @@ export function AppShell({ appName, nav, account, version }: AppShellProps) {
       </aside>
       <MobileDrawer appName={appName} version={version} groups={groups} open={drawerOpen} onClose={closeDrawer} />
       <div className={cn('transition-[padding] duration-200', collapsed ? 'lg:pl-18' : 'lg:pl-64')}>
+        <MaintenanceBanner linkToSystem={hasRole(user.role, 'SUPER_ADMIN')} />
         <main id="main" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-8 focus-visible:outline-none sm:px-6 lg:px-10">
           {/* Keyed by path so each page fades and slides in when the route changes. */}
           <div key={location.pathname} className="animate-page-in">

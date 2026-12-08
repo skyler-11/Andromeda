@@ -193,6 +193,10 @@ Core (`ui/core`)
 - `Spinner`, `Skeleton` - loading indicators announced as a status.
 - `EmptyState` - `<EmptyState icon={InboxIcon} title="No records" action={…} />`.
 - `PageHeader` - the page's single `<h1>` with `description`, `actions` and an optional `icon` tile.
+- `CopyButton` - `<CopyButton value={requestId} label="Copy request ID" />`; icon button that copies to the clipboard and toasts "Copied" (or the failure).
+
+Formatting (`ui/format.ts`): `relativeTime(iso)` ("3 minutes ago", via `Intl.RelativeTimeFormat`) and
+`formatDateTime(iso)` in the user's locale. Use them instead of ad-hoc date code.
 
 Forms (`ui/forms`)
 - `Field` - `<Field label="Email" hint="…" error={error} required><Input /></Field>`; wires `for`, `aria-describedby` and `aria-invalid`.
@@ -225,6 +229,36 @@ Charts (`ui/charts`)
 
 Error pages (`platform/errors`)
 - `ErrorPage` layout (large gradient status numeral with a soft glow and a tinted icon tile) plus `NotFoundPage` (catch-all route, inside the shell), `ForbiddenPage` (`RequireRole`), `ServerErrorPage` (page crashes), `ServiceUnavailablePage` and `SessionExpiredPage` (available; not routed yet).
+
+## Operations pages and banners
+
+- **System health** (`/admin/system`, `platform/system`, SUPER_ADMIN only; nav item in
+  Administration with `minRole: 'SUPER_ADMIN'`, route behind `RequireRole`). Four tabs; Headless UI
+  unmounts hidden panels, so each tab fetches only when it is opened and has its own Refresh button
+  and "Updated hh:mm:ss". Overview: version, uptime, environment, database, the maintenance switch
+  (confirmation before turning on; message up to 500 characters), jobs (OK / Failing / Running / Not
+  run yet) and the latest backup. Performance: per-route timings, busiest first, p95 ≥ 1 s flagged
+  "slow"; numbers reset when the server restarts. Errors: recent server errors with a copyable request
+  ID to search the server log. Backups: list, "Back up now" (the server's message, including
+  `BACKUP_BUSY` and 429, is toasted and the button stays usable), and the restore steps with a copy
+  button and the warning that everyone must sign in again. Lazy-loaded (`app/lazyPages.view.tsx`).
+- **Signed-in devices** (`/account/sessions`, `platform/sessions`, every user, from the account
+  menu). `describeUserAgent()` turns the User-Agent into "Edge on Windows" style labels ("Unknown
+  browser" as fallback). `SessionList`/`SessionRow` are shared with the Users screen's **Sessions**
+  dialog (administrator signs a user out everywhere). `CURRENT_SESSION` / `SESSION_NOT_FOUND` answers
+  mean the list was stale: an info toast, then the list reloads.
+- **Maintenance** (`platform/maintenance`). State starts from `/meta`, switches on when any call
+  answers 503 `MAINTENANCE`, and re-reads `/meta` every 30 s while on. Signed-in USERs get the
+  full-page `MaintenancePage` (AuthLayout, message, since, Check again, Sign out) and return by
+  themselves; ADMIN/SUPER_ADMIN keep working under a `MaintenanceBanner` (links to System health for
+  SUPER_ADMIN). The sign-in page shows `MaintenanceSignInNotice`; a refused sign-in shows the
+  server's message once. `/set-password` shows the server's message (links are closed to everyone
+  during maintenance).
+- **Reconnecting banner** (`platform/connection`). A network failure or 502/503/504 that is not
+  `MAINTENANCE` shows a non-blocking "Reconnecting…" notice (always-present `role="status"`);
+  `/api/v1/health/live` is polled every 5 s and the notice goes when it answers. Failed requests are
+  not retried: users repeat their action. The API client exposes this through `onConnectionProblem()`
+  and `onMaintenance()`; features do not need to do anything.
 
 ## Gallery
 

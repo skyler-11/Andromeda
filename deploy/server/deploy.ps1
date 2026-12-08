@@ -530,7 +530,8 @@ function Start-Foreground {
     Write-Host "For IIS, point the site's physical path to $Root."
     Push-Location -LiteralPath $Root
     try {
-        & $VenvPython -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port $settings.Port --workers 1
+        # Same drain as the service: on Ctrl+C, requests in progress get up to 30 s to finish.
+        & $VenvPython -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port $settings.Port --workers 1 --timeout-graceful-shutdown 30
     } finally {
         Pop-Location
     }

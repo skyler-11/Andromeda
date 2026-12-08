@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router'
 
+import { MAINTENANCE_CODE } from '@/platform/maintenance/maintenance.messages'
+import { MaintenanceSignInNotice } from '@/platform/maintenance/Maintenance.view'
 import { Loading } from '@/platform/pages/pages.view'
 import { Button, Field, Input } from '@/platform/ui'
 
 import { useAuth } from './auth.hook'
 import { AuthLayout } from './AuthLayout.view'
-import { errorMessage } from './form'
+import { errorCode, errorMessage } from './form'
 import { FormError } from './form.view'
 
 function redirectTarget(state: unknown): string {
@@ -18,6 +20,8 @@ export function SignInPage({ appName }: { appName: string }) {
   const { state, signIn } = useAuth()
   const location = useLocation()
   const [error, setError] = useState<string>()
+  // The server's maintenance message is shown once, as the error, rather than also in the notice.
+  const [refusedForMaintenance, setRefusedForMaintenance] = useState(false)
   const [pending, setPending] = useState(false)
 
   if (state.status === 'loading') return <Loading />
@@ -32,6 +36,7 @@ export function SignInPage({ appName }: { appName: string }) {
       await signIn(String(form.get('username')), String(form.get('password')))
     } catch (caught) {
       setError(errorMessage(caught))
+      setRefusedForMaintenance(errorCode(caught) === MAINTENANCE_CODE)
       setPending(false)
     }
   }
@@ -43,6 +48,7 @@ export function SignInPage({ appName }: { appName: string }) {
           <h1 className="text-2xl font-bold tracking-tight">Sign in to {appName}</h1>
           <p className="text-sm text-fg-muted">Use the account your administrator gave you.</p>
         </div>
+        <MaintenanceSignInNotice showMessage={!refusedForMaintenance} />
         <FormError message={error} />
         <Field label="Username" id="username">
           <Input name="username" autoComplete="username" required />

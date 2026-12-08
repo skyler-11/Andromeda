@@ -1,4 +1,4 @@
-import { KeyIcon, LockOpenIcon, PencilSquareIcon, PlusIcon } from '@heroicons/react/20/solid'
+import { ComputerDesktopIcon, KeyIcon, LockOpenIcon, PencilSquareIcon, PlusIcon } from '@heroicons/react/20/solid'
 import { UsersIcon } from '@heroicons/react/24/outline'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
@@ -6,6 +6,7 @@ import type { CurrentUser, Role } from '@/platform/auth/auth.api'
 import { useCurrentUser } from '@/platform/auth/auth.hook'
 import { errorMessage } from '@/platform/auth/form'
 import { FormError } from '@/platform/auth/form.view'
+import { SESSIONS_TEXT } from '@/platform/sessions/sessions.messages'
 import { Alert, Badge, Button, Card, DataTable, Field, IconButton, Input, PageHeader, Pagination, type Column, type Tint } from '@/platform/ui'
 
 import { ResetPassword } from './ResetPassword.view'
@@ -13,6 +14,7 @@ import { UserForm } from './UserForm.view'
 import type { ManagedUser } from './users.api'
 import { useUsers } from './users.hook'
 import { USERS_TEXT } from './users.messages'
+import { UserSessionsDialog } from './UserSessionsDialog.view'
 
 type Panel =
   | { kind: 'create' }
@@ -86,6 +88,7 @@ function UsersScreen({ actor, passwordLinks }: { actor: CurrentUser; passwordLin
   const [notice, setNotice] = useState<string>()
   const [actionError, setActionError] = useState<string>()
   const [unlocking, setUnlocking] = useState<number | null>(null)
+  const [sessionsFor, setSessionsFor] = useState<ManagedUser | null>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const restoreFocus = useRef(false)
@@ -167,6 +170,13 @@ function UsersScreen({ actor, passwordLinks }: { actor: CurrentUser; passwordLin
           aria-disabled="true"
         />
       )}
+      <IconButton
+        icon={ComputerDesktopIcon}
+        size="sm"
+        label={SESSIONS_TEXT.userAction(user.username)}
+        disabled={busy}
+        onClick={() => setSessionsFor(user)}
+      />
       <IconButton
         icon={KeyIcon}
         size="sm"
@@ -280,6 +290,7 @@ function UsersScreen({ actor, passwordLinks }: { actor: CurrentUser; passwordLin
           )}
         </>
       )}
+      <UserSessionsDialog user={sessionsFor} onClose={() => setSessionsFor(null)} />
     </div>
   )
 }

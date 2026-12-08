@@ -70,6 +70,8 @@ authentication codes in §7. Modules and features define their own codes in thei
   Frontend code must not need inline `<script>`/`<style>` elements, `style` attributes in HTML, or
   external hosts. The development-only API docs page is exempt.
 - Production adds `Strict-Transport-Security: max-age=31536000`.
+- Every response carries `X-Response-Time` (for example `12.3ms`, time until the response
+  headers). Requests slower than `APP_SLOW_REQUEST_MS` (1000) are logged as `slow_request`.
 
 ## 6. Platform endpoints
 
@@ -77,8 +79,12 @@ authentication codes in §7. Modules and features define their own codes in thei
 | --- | --- | --- |
 | `GET /api/v1/health/live` | public | Process is running |
 | `GET /api/v1/health/ready` | public | Dependencies (database) reachable; 503 `NOT_READY` otherwise |
-| `GET /api/v1/meta` | public | App name, short name, app `version`, template `platformVersion`, enabled module names, the CSRF cookie and header names (`auth`), and `passwordLinks` (emailed set-password links available) |
+| `GET /api/v1/meta` | public | App name, short name, app `version`, template `platformVersion`, enabled module names, the CSRF cookie and header names (`auth`), `passwordLinks` (emailed set-password links available) and `maintenance` (`{enabled, message, since}`) |
 | `GET /api/v1/dashboard` | signed in (password changed) | Home page stat cards for this user: `data.cards` |
+| `GET /api/v1/admin/system` | `SUPER_ADMIN` | System Health: app, database, modules, maintenance, background jobs, route timings, recent errors, latest backup (§6.1) |
+| `PUT /api/v1/admin/maintenance` | `SUPER_ADMIN` + CSRF | `{enabled, message?}`; switches maintenance mode (§6.2) |
+| `GET /api/v1/admin/backups` | `SUPER_ADMIN` | `{available, intervalHours, keep, items}`; backups newest first (§6.3) |
+| `POST /api/v1/admin/backups` | `SUPER_ADMIN` + CSRF | Back up the SQLite database now; 201 with the backup, 409 `BACKUP_UNAVAILABLE` otherwise |
 
 The frontend composes navigation and routes from `meta.modules`. Hiding UI is convenience only:
 a disabled module registers no backend routes.
@@ -93,6 +99,69 @@ Each dashboard card has `key` (stable; the frontend may pick an icon by it), `la
   `email_failed` (email).
 - **Other users:** a `USER` currently gets an empty list.
 - **Extending:** app features add cards with `Registrar.add_dashboard_cards`.
+
+### 6.1 System Health
+
+`GET /admin/system` returns:
+- `app`: `name`, `version`, `platformVersion`, `environment`, `pythonVersion`, `startedAt`,
+  `uptimeSeconds`.
+- `database`: `dialect`, `up`, `latencyMs` (one `SELECT 1`; null when down).
+- `modules` and `maintenance` (as in `/meta`, plus `changedBy`).
+- `jobs`: one entry per background job (`cleanup`, `database_backup` when backups are available,
+  and module jobs such as `audit_retention` and `email_delivery`) with `intervalSeconds`,
+  `running`, `runs`, `failures`, `lastStartedAt`, `lastSuccessAt`, `lastFailureAt` and
+  `lastError` (the exception type only).
+- `routes`: API timings since the last restart, busiest first: `method`, `route` (the template,
+  never raw IDs), `count`, `serverErrors`, `p50Ms`, `p95Ms`, `p99Ms`, `maxMs`. Percentiles cover
+  each route's latest 1,000 requests.
+- `recentErrors`: up to 50 unhandled errors since the restart, newest first: `at`, `requestId`
+  (search the server log for it), `method`, `route`, `error` (the exception type only).
+- `backupsAvailable` and `latestBackup`.
+
+Timings, errors and job status are kept in memory per process and reset on restart.
+
+### 6.2 Maintenance mode
+
+While `maintenance.enabled` is true:
+- `ADMIN` and `SUPER_ADMIN` use the app normally.
+- Everyone else gets 503 `MAINTENANCE` (the message is the administrator's text, or a default)
+  from every route that needs a signed-in user, from sign-in after a correct password (no
+  session is created) and from the password-link endpoints.
+- `/meta`, `/health/*`, `/auth/me`, `/auth/refresh`, `/auth/logout` and `/auth/password` still
+  work, so the frontend can show who is waiting and a maintenance page.
+- Set-password links are closed to everyone, administrators included, because the link does not
+  say who will use it. Finish new administrator accounts after maintenance.
+- A correct sign-in refused this way is audited as a failed `auth.login` with reason
+  `maintenance`.
+
+The setting is stored in the database (`app_state`) and survives restarts. The message is at most
+500 characters; line breaks are allowed, other control characters are not.
+
+### 6.3 Backups
+
+Only for a SQLite database file, and only when `APP_BACKUP_ENABLED` is true (the default).
+- **Schedule:** a backup is taken when the newest automatic one is older than
+  `APP_BACKUP_INTERVAL_HOURS` (24), checked hourly and at startup.
+- **Retention:** the newest `APP_BACKUP_KEEP` (14) automatic and, separately, on-request backups
+  are kept.
+- **Folder:** `APP_BACKUP_DIR`, or a `backups` folder next to the database.
+- **Kinds:** `auto`, `manual`, `pre-restore` (taken before a restore) and `deploy` (copies made by
+  the deploy scripts before migrations, never deleted by the app).
+- **Items:** `name`, `kind`, `createdAt`, `sizeBytes`.
+- **Restore:** command line only, with the app stopped:
+  `python -m app.manage restore --name <file name>`. The restored database has every session
+  revoked and unused set-password links deleted, because the backup may predate a revocation;
+  everyone signs in again, and changes made after the backup (including password changes) are
+  lost.
+- **Shared folders:** only files named after this database (`<db>-auto-…`, `<db>-manual-…`,
+  `<db>-pre-restore-…`, `<db>-<stamp>.db`) are listed, pruned or restored.
+- **One at a time:** `POST /admin/backups` returns 409 `BACKUP_BUSY` while another backup runs, and
+  is rate limited like other sensitive endpoints.
+- **Personal data in backups:** backups contain session browser and address data until they are
+  pruned (about `APP_BACKUP_KEEP` days for automatic ones). Pre-restore, deploy and on-request
+  copies stay until an operator deletes them.
+
+Other databases are backed up with their own procedure.
 
 ## 7. Authentication and CSRF
 
@@ -116,6 +185,11 @@ providers (Keycloak, LDAP) are planned as optional modules.
 | `PATCH /api/v1/admin/users/{user_id}` | `ADMIN` or `SUPER_ADMIN` + CSRF | Update display name, email, role and/or active state |
 | `POST /api/v1/admin/users/{user_id}/unlock` | `ADMIN` or `SUPER_ADMIN` + CSRF | Clear every lock on the account, including one that needs an administrator |
 | `POST /api/v1/admin/users/{user_id}/reset-password` | `ADMIN` or `SUPER_ADMIN` + CSRF | Set a temporary password (forces a change, revokes sessions) or email a reset link |
+| `GET /api/v1/auth/sessions` | signed in (password changed) | The caller's active sessions (see Sessions and refresh) |
+| `DELETE /api/v1/auth/sessions/{id}` | signed in + CSRF | Sign out one of the caller's other sessions; 400 `CURRENT_SESSION` for the session in use, 404 `SESSION_NOT_FOUND` otherwise |
+| `POST /api/v1/auth/sessions/revoke-others` | signed in + CSRF | Sign out every other session of the caller; returns `{count}` |
+| `GET /api/v1/admin/users/{user_id}/sessions` | `ADMIN` or `SUPER_ADMIN` | That user's active sessions |
+| `POST /api/v1/admin/users/{user_id}/sessions/revoke` | `ADMIN` or `SUPER_ADMIN` + CSRF | Sign that user out everywhere; returns `{count}` |
 
 Usernames are trimmed and case-insensitive. The current user is
 `{id, username, displayName, email, role, mustChangePassword}`.
@@ -195,6 +269,15 @@ change user state. Login relies on the JSON body plus `SameSite=Strict`.
   `AUTH_REFRESH_GRACE_SECONDS` (30) returns 200 with message *Session was already refreshed* and no
   cookies, because the browser already holds the new ones. Reuse after the grace period is treated
   as theft: the whole session is revoked.
+- **Session lists** contain sessions that are not revoked, expired or idle, most recently used
+  first. Each item is `{id, createdAt, lastUsedAt, expiresAt, userAgent, ipAddress, current}`:
+  - `id` is a 20-character public handle, not the internal session ID;
+  - `userAgent` is the raw header (up to 300 characters, control characters removed) for the
+    frontend to turn into a label such as "Edge on Windows";
+  - `ipAddress` is null when the address is not a valid IP;
+  - `lastUsedAt` changes on sign-in and refresh, about every `AUTH_ACCESS_TOKEN_MINUTES`.
+- **Retention:** the browser and address are personal data. A cleanup job deletes sessions a day
+  after they end, with their details, and deletes set-password links 7 days after use or expiry.
 
 ### Lockout (progressive, per username and network)
 
@@ -249,6 +332,11 @@ Limits are kept in memory per process, which matches the single worker.
 | 400 | `WRONG_CURRENT_PASSWORD`, `PASSWORD_POLICY` | Password change rejected |
 | 400 | `PASSWORD_LINK_INVALID`, `PASSWORD_LINK_UNAVAILABLE`, `USER_EMAIL_REQUIRED` | Set-password link problems |
 | 404 | `USER_NOT_FOUND` | Unknown or out-of-scope account |
+| 400 | `CURRENT_SESSION` | Use sign-out to end the session in use |
+| 404 | `SESSION_NOT_FOUND` | Unknown, ended or another user's session |
+| 503 | `MAINTENANCE` | Maintenance mode; `message` is for the user |
+| 409 | `BACKUP_UNAVAILABLE` | Backups need a SQLite database file |
+| 409 | `BACKUP_BUSY` | Another backup is running |
 | 409 | `USERNAME_EXISTS` | Username is already in use |
 | 409 | `LAST_SUPER_ADMIN` | Change would leave no active `SUPER_ADMIN` |
 

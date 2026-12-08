@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.platform.constants import ErrorCodes, ErrorMessages, LogEvents
 from app.platform.logging import get_logger
 from app.platform.middleware import add_response_headers
+from app.platform.ops.metrics import route_of
 from app.platform.responses import ErrorDetail, error_payload
 
 
@@ -94,6 +95,14 @@ async def _handle_validation_error(request: Request, exc: RequestValidationError
 
 async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
     get_logger().exception(LogEvents.UNHANDLED_ERROR, path=request.url.path)
+    ops = getattr(request.app.state, "ops", None)
+    if ops is not None:
+        ops.metrics.record_error(
+            getattr(request.state, "request_id", None),
+            request.method,
+            route_of(request.scope),
+            type(exc).__name__,
+        )
     return _respond(request, 500, ErrorMessages.INTERNAL, "InternalError", ErrorCodes.INTERNAL)
 
 

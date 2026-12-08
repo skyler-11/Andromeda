@@ -33,3 +33,29 @@ export async function signOut(page: Page, displayName = ADMIN.username) {
 export function uniqueName(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}`
 }
+
+/**
+ * Create a USER through the API with the signed-in administrator's session in `page`, so a spec
+ * that is not about the Users screen does not depend on it.
+ */
+export async function createUserViaApi(page: Page, username: string, displayName: string, temporaryPassword: string) {
+  const meta = (await (await page.request.get('/api/v1/meta')).json()).data
+  const cookies = await page.context().cookies()
+  const csrf = cookies.find((cookie) => cookie.name === meta.auth.csrfCookie)?.value ?? ''
+  const response = await page.request.post('/api/v1/admin/users', {
+    headers: { [meta.auth.csrfHeader]: csrf },
+    data: { username, displayName, temporaryPassword, role: 'USER' },
+  })
+  expect(response.status(), await response.text()).toBe(201)
+}
+
+/** First sign-in of a user created with a temporary password: replace it and reach the app. */
+export async function signInFirstTime(page: Page, username: string, displayName: string, temporary: string, chosen: string) {
+  await signIn(page, username, temporary)
+  await expect(page.getByRole('heading', { name: 'Change password' })).toBeVisible()
+  await page.getByLabel('Current password').fill(temporary)
+  await page.getByLabel('New password', { exact: true }).fill(chosen)
+  await page.getByLabel('Repeat new password').fill(chosen)
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await expect(page.getByRole('button', { name: displayName, exact: true })).toBeVisible()
+}

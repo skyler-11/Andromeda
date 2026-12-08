@@ -4,6 +4,8 @@ uv run python -m app.manage create-superadmin --username admin
 echo $PASSWORD | uv run python -m app.manage create-superadmin --username admin --password-stdin
 uv run python -m app.manage create-superadmin --username admin --if-no-users
 uv run python -m app.manage unlock --username admin
+uv run python -m app.manage backup
+uv run python -m app.manage restore --name app-auto-20260101-020000.db   (app stopped)
 """
 
 import argparse
@@ -20,6 +22,8 @@ from app.platform.auth.passwords import hash_password
 from app.platform.auth.repository import AuthRepository
 from app.platform.auth.service import normalize_username
 from app.platform.database import Database
+from app.platform.ops.backup import BackupService, BackupUnavailableError, InvalidBackupError
+from app.platform.ops.constants import BackupCli
 from app.platform.settings import PlatformSettings
 
 
@@ -93,6 +97,42 @@ def unlock(settings: PlatformSettings, username: str) -> int:
     return 0
 
 
+def backup(settings: PlatformSettings) -> int:
+    service = BackupService.from_settings(settings)
+    try:
+        info = service.create("manual")
+    except BackupUnavailableError:
+        sys.stderr.write(BackupCli.UNAVAILABLE)
+        return 2
+    sys.stdout.write(BackupCli.CREATED.format(path=service.find(info.name)))
+    return 0
+
+
+def restore(settings: PlatformSettings, name: str, confirmed: bool) -> int:
+    """Replace the SQLite database with a backup. The app must be stopped first."""
+    service = BackupService.from_settings(settings)
+    if not service.available:
+        sys.stderr.write(BackupCli.UNAVAILABLE)
+        return 2
+    try:
+        path = service.find(name)
+    except FileNotFoundError:
+        sys.stderr.write(BackupCli.NOT_FOUND.format(name=name, directory=service.directory))
+        return 2
+    if not confirmed:
+        answer = input(BackupCli.CONFIRM.format(name=name))
+        if answer.strip() != "RESTORE":
+            sys.stdout.write(BackupCli.CANCELLED)
+            return 1
+    try:
+        safety = service.restore(path)
+    except InvalidBackupError:
+        sys.stderr.write(BackupCli.NOT_A_BACKUP.format(path=path))
+        return 2
+    sys.stdout.write(BackupCli.RESTORED.format(name=name, safety=safety.name))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.manage")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -109,11 +149,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         "unlock", help="Clear every sign-in lock on a username (emergency recovery)"
     )
     unlock_parser.add_argument("--username", required=True)
+    commands.add_parser("backup", help="Back up the SQLite database now")
+    restore_parser = commands.add_parser(
+        "restore", help="Replace the SQLite database with a backup (stop the app first)"
+    )
+    restore_parser.add_argument("--name", required=True, help="A file name from the backups folder")
+    restore_parser.add_argument("--yes", action="store_true", help="Do not ask for confirmation")
     args = parser.parse_args(argv)
 
     settings = PlatformSettings()
     if args.command == "unlock":
         return unlock(settings, args.username)
+    if args.command == "backup":
+        return backup(settings)
+    if args.command == "restore":
+        return restore(settings, args.name, args.yes)
     if args.if_no_users and has_users(settings):
         sys.stdout.write(CliMessages.USERS_EXIST)
         return 0

@@ -17,6 +17,8 @@ import { Loading } from '@/platform/pages/pages.view'
 import { selectEnabledModules, type FrontendModule } from '@/platform/registry/registry'
 import { UserManagementPage } from '@/platform/users/Users.view'
 
+import { DevicesRoute, SystemHealthRoute } from './lazyPages.view'
+
 // Development-only component gallery. The condition is a build-time constant, so production
 // builds drop this block and the gallery chunk entirely.
 const DEV_ROUTES: RouteObject[] = []
@@ -51,11 +53,20 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): 
       children: [
         { index: true, element: <DashboardPage appName={meta.name} modules={meta.modules} nav={nav} icons={icons} /> },
         { path: 'account/password', element: <ChangePasswordPage /> },
+        { path: 'account/sessions', element: <DevicesRoute /> },
         {
           path: 'admin/users',
           element: (
             <RequireRole minRole="ADMIN">
               <UserManagementPage passwordLinks={meta.passwordLinks} />
+            </RequireRole>
+          ),
+        },
+        {
+          path: 'admin/system',
+          element: (
+            <RequireRole minRole="SUPER_ADMIN">
+              <SystemHealthRoute />
             </RequireRole>
           ),
         },

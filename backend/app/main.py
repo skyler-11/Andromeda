@@ -20,6 +20,19 @@ from app.platform.errors import register_error_handlers
 from app.platform.logging import configure_logging, get_logger
 from app.platform.middleware import RequestContextMiddleware
 from app.platform.modules import ModuleSpec, Registrar, resolve_modules
+from app.platform.ops import routes as ops_routes
+from app.platform.ops.backup import BackupService
+from app.platform.ops.cleanup import clean_up
+from app.platform.ops.constants import (
+    BACKUP_CHECK_SECONDS,
+    CLEANUP_INTERVAL_SECONDS,
+    JOB_BACKUP,
+    JOB_CLEANUP,
+    OpsLogEvents,
+)
+from app.platform.ops.metrics import MetricsMiddleware
+from app.platform.ops.periodic import periodic_lifespan
+from app.platform.ops.state import Operations
 from app.platform.protection import RateLimitMiddleware, RequestLimitsMiddleware
 from app.platform.rate_limit import SlidingWindowLimiter
 from app.platform.settings import PlatformSettings
@@ -39,13 +52,32 @@ def create_app(
     enabled = resolve_modules(settings.modules, module_catalog)
     auth_runtime = AuthRuntime.from_settings(settings)
     database = Database(settings.database_url)
+    ops = Operations.create(database, BackupService.from_settings(settings))
     prefix = settings.api_prefix
+    platform_jobs = [
+        periodic_lifespan(
+            JOB_CLEANUP,
+            CLEANUP_INTERVAL_SECONDS,
+            # The clock is read at run time so tests can replace it.
+            lambda _: clean_up(database, settings.auth.session_idle_minutes, auth_runtime.clock),
+            OpsLogEvents.CLEANUP_FAILED,
+        )
+    ]
+    if ops.backups.available:
+        platform_jobs.append(
+            periodic_lifespan(
+                JOB_BACKUP,
+                BACKUP_CHECK_SECONDS,
+                lambda _: ops.backups.backup_if_due(),
+                OpsLogEvents.BACKUP_FAILED,
+            )
+        )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         async with AsyncExitStack() as stack:
             stack.callback(database.dispose)
-            for factory in registrar.lifespans:
+            for factory in [*platform_jobs, *registrar.lifespans]:
                 await stack.enter_async_context(factory(app))
             log.info(LogEvents.STARTUP, modules=[m.spec.name for m in enabled])
             yield
@@ -66,9 +98,12 @@ def create_app(
     app.state.auth = auth_runtime
     app.state.enabled_modules = tuple(m.spec.name for m in enabled)
     app.state.auth_limits = AuthRateLimits.from_settings(settings)
+    app.state.ops = ops
+    # Fixed prefixes routers are included under; metrics use them to name routes.
+    app.state.route_prefixes = [prefix]
 
     register_error_handlers(app)
-    # Added innermost first: request context, then rate limit, then size limits run per request.
+    # Added innermost first: request context, metrics, rate limit, then size limits per request.
     app.add_middleware(
         RequestLimitsMiddleware,
         max_body_bytes=settings.max_body_bytes,
@@ -81,6 +116,12 @@ def create_app(
             api_prefix=prefix,
         )
     app.add_middleware(
+        MetricsMiddleware,
+        metrics=ops.metrics,
+        api_prefix=prefix,
+        slow_request_ms=settings.slow_request_ms,
+    )
+    app.add_middleware(
         RequestContextMiddleware,
         hsts=is_production,
         csp_exempt_paths=() if is_production else (f"{prefix}/docs",),
@@ -89,6 +130,7 @@ def create_app(
     app.include_router(auth_routes.router, prefix=prefix)
     app.include_router(user_routes.router, prefix=prefix)
     app.include_router(dashboard_routes.router, prefix=prefix)
+    app.include_router(ops_routes.router, prefix=prefix)
 
     registrar = Registrar(app=app, api_prefix=prefix)
     for module in enabled:

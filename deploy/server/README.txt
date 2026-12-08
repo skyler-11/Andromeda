@@ -108,6 +108,23 @@ UPDATE TO A NEW RELEASE
 Roll back: stop, copy the previous release back, restore the data\backups copy if a migration ran.
 
 
+BACKUPS AND RESTORE (SQLite)
+----------------------------
+The app backs up a SQLite database to data\backups\ every 24 hours and keeps the newest 14
+(APP_BACKUP_* in .env). System Health (SUPER_ADMIN) lists them and can back up on request; the
+same from this folder:  .venv\Scripts\python -m app.manage backup
+Copy data\backups\ to another server or share regularly: a backup on the same disk does not
+survive a disk failure. Oracle databases are backed up with the DBA procedure instead.
+To restore:
+1. Stop the app: close the CMD window, or  service.bat stop.
+2. In this folder:  .venv\Scripts\python -m app.manage restore --name <file name from data\backups>
+   It checks the file, saves the current database as a pre-restore backup, then replaces it.
+   Everyone must sign in again, and changes made after the backup are lost.
+3. Start again: run.bat or service.bat start.
+Stopping: the app lets requests in progress finish for up to 30 seconds. While it is stopped,
+IIS answers 502 and open browsers show "Reconnecting..." until it is back.
+
+
 Troubleshooting
 ---------------
 - Each setup/service command writes logs\deploy-<action>-<time>.log; service output is in logs\.

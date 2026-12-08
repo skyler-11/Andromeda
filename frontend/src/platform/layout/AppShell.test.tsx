@@ -61,7 +61,7 @@ describe('sidebar', () => {
   it.each<[Role, string[]]>([
     ['USER', ['Home', 'Reports']],
     ['ADMIN', ['Home', 'Reports', 'Users', 'Audit log']],
-    ['SUPER_ADMIN', ['Home', 'Reports', 'Users', 'Audit log', 'System settings']],
+    ['SUPER_ADMIN', ['Home', 'Reports', 'Users', 'System health', 'Audit log', 'System settings']],
   ])('shows %s only the entries their role allows, grouped by section', (role, expected) => {
     renderShell(role)
     expectSidebarLinks(expected)

@@ -1,0 +1,32 @@
+export const SESSIONS_TEXT = {
+  title: 'Signed-in devices',
+  description: 'Where your account is signed in. Sign out anything you do not recognise.',
+  menuItem: 'Signed-in devices',
+  caption: 'Active sessions',
+  loading: 'Loading sessions…',
+  empty: 'No active sessions.',
+  thisDevice: 'This device',
+  device: 'Device',
+  address: 'Address',
+  lastActive: 'Last active',
+  signedIn: 'Signed in',
+  unknownAddress: 'Unknown address',
+  signOut: 'Sign out',
+  signOutLabel: (device: string, time: string) => `Sign out ${device}, last active ${time}`,
+  signOutOthers: 'Sign out everywhere else',
+  confirmOthersTitle: 'Sign out everywhere else?',
+  confirmOthersMessage: 'Every other browser and device signed in to your account is signed out. This one stays signed in.',
+  signedOutOne: 'Signed out that session.',
+  listChanged: 'That session had already ended or is the one you are using; the list has been refreshed.',
+  retry: 'Try again',
+  // Administrator's view of another user's sessions.
+  userTitle: (username: string) => `Sessions for ${username}`,
+  userAction: (username: string) => `Sessions for ${username}`,
+  userEmpty: (username: string) => `${username} is not signed in anywhere.`,
+  signOutEverywhere: 'Sign out everywhere',
+  confirmUserTitle: (username: string) => `Sign ${username} out everywhere?`,
+  confirmUserMessage: 'Every session of this account ends now. The user can sign in again.',
+  close: 'Close',
+} as const
+
+export const SESSION_ERROR_CODES = { current: 'CURRENT_SESSION', notFound: 'SESSION_NOT_FOUND' } as const

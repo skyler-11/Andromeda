@@ -4,7 +4,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Query, status
 
-from app.platform.auth.constants import AuthMessages
+from app.platform.auth.constants import AuthMessages, sessions_word
 from app.platform.auth.dependencies import get_auth_service, get_password_links, require_role
 from app.platform.auth.management import UserManagementService
 from app.platform.auth.models import Role
@@ -14,6 +14,8 @@ from app.platform.auth.schemas import (
     ManagedUser,
     ManagedUserPage,
     ResetPasswordRequest,
+    RevokedSessions,
+    SessionInfo,
     UpdateManagedUserRequest,
 )
 from app.platform.auth.service import AuthService, Principal
@@ -107,3 +109,24 @@ def reset_user_password(
     user = service.reset_password(actor, user_id, body.temporary_password)
     message = AuthMessages.LINK_SENT if body.send_link else AuthMessages.PASSWORD_RESET
     return success(ManagedUser.of(user), message)
+
+
+@router.get("/{user_id}/sessions", responses=_errors(401, 403, 404))
+def list_user_sessions(
+    user_id: Annotated[int, Path(ge=1)],
+    actor: Admin,
+    service: Management,
+) -> SuccessEnvelope[list[SessionInfo]]:
+    items = [SessionInfo.of(s, actor.session_id) for s in service.list_sessions(actor, user_id)]
+    return success(items, AuthMessages.SESSIONS)
+
+
+@router.post("/{user_id}/sessions/revoke", responses=_errors(401, 403, 404))
+def revoke_user_sessions(
+    user_id: Annotated[int, Path(ge=1)],
+    actor: Admin,
+    service: Management,
+) -> SuccessEnvelope[RevokedSessions]:
+    count = service.revoke_sessions(actor, user_id)
+    message = AuthMessages.USER_SESSIONS_REVOKED.format(count=count, sessions=sessions_word(count))
+    return success(RevokedSessions(count=count), message)

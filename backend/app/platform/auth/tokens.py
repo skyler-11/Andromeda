@@ -89,3 +89,8 @@ def tokens_match(expected_hash: str | None, token: str) -> bool:
 def csrf_token(secret: str, session_id: str) -> str:
     """Derived from the session, so an attacker cannot plant a working CSRF cookie."""
     return hmac.new(secret.encode(), f"csrf:{session_id}".encode(), hashlib.sha256).hexdigest()
+
+
+def session_handle(session_id: str) -> str:
+    """The public name of a session in session lists; the internal ID never leaves the server."""
+    return hashlib.sha256(f"session:{session_id}".encode()).hexdigest()[:20]

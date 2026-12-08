@@ -32,7 +32,15 @@ export function errorResponse(status: number, errorCode: string, message = error
   }
 }
 
-export function metaEnvelope(modules: string[] = [], { passwordLinks = false }: { passwordLinks?: boolean } = {}) {
+type MetaOptions = {
+  passwordLinks?: boolean
+  maintenance?: { enabled: boolean; message: string | null; since: string | null }
+}
+
+export function metaEnvelope(
+  modules: string[] = [],
+  { passwordLinks = false, maintenance = { enabled: false, message: null, since: null } }: MetaOptions = {},
+) {
   return {
     status: 'success',
     code: 200,
@@ -44,6 +52,7 @@ export function metaEnvelope(modules: string[] = [], { passwordLinks = false }: 
       platformVersion: '0.0.0',
       modules,
       passwordLinks,
+      maintenance,
       auth: { csrfCookie: 'test_csrf', csrfHeader: 'X-CSRF-Token' },
     },
   }

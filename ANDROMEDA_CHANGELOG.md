@@ -80,6 +80,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - the email outbox and retry.
 
   They run in CI after the backend and frontend jobs.
+- Operations (platform, `app/platform/ops/`):
+  - **Request metrics:** every response carries `X-Response-Time`; requests over
+    `APP_SLOW_REQUEST_MS` are logged as `slow_request`; API timings per route template
+    (p50/p95/p99, never raw IDs) and the latest unhandled errors are kept in memory.
+  - **System Health** (`GET /admin/system`, SUPER_ADMIN): version, uptime, database latency,
+    modules, maintenance, background jobs (with status from a new job monitor that the audit
+    and email modules also report to), route timings and recent errors.
+  - **Maintenance mode** (`PUT /admin/maintenance`, SUPER_ADMIN): stored in the new `app_state`
+    table. Administrators keep working; everyone else gets 503 `MAINTENANCE` with the
+    administrator's message. `/meta` exposes it to the frontend.
+  - **SQLite backups:** daily online backups into a `backups` folder next to the database, keeping
+    the newest 14 (`APP_BACKUP_*`). The API lists them and backs up on request, and
+    `manage backup` / `manage restore --name` work from the command line. A restore checks the
+    file, saves the current database first, then signs everyone out and cancels unused
+    set-password links. The deploy scripts' pre-migration copies are listed but never deleted,
+    and files of other databases in a shared folder are ignored.
+  - **Session management:** sessions record the browser and IP address. Users list their
+    sessions and sign out others (`/auth/sessions`); administrators list and end a user's
+    sessions (`/admin/users/{id}/sessions`). Lists show a public handle, never the internal
+    session ID.
+  - **Cleanup job:** deletes sessions a day after they end (with their browser and address),
+    set-password links 7 days after use or expiry, and stale sign-in throttles.
+  - **Blackbox mode** now drains requests for up to 30 seconds on Ctrl+C, like the service.
 
 ### Security
 
@@ -111,6 +134,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
     - New endpoints `/auth/password-link/inspect` and `/complete`, and a `/set-password` page.
   - **Tests:** a dedicated test file for the request-level hardening, plus lockout and
     password-link tests.
+
+### Changed (operations)
+
+- Migration `ddae3a802dd4` adds the `app_state` table and the `user_agent` and `ip_address`
+  columns on `auth_sessions`. Sessions opened before the upgrade show no browser or address.
+- `current_user`, and so every route that requires a signed-in user (including module and
+  feature routes), now refuses non-administrators with 503 `MAINTENANCE` while maintenance mode
+  is on.
+- Background jobs report to `app.state.ops.jobs`. Use `app.platform.ops.periodic.periodic_lifespan`
+  for new periodic jobs; the audit retention job now does.
+- The test settings turn backups off by default (`backup_enabled=False`).
 
 ### Changed (security hardening)
 

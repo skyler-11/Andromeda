@@ -16,6 +16,7 @@ export { buttonClasses, type ButtonSize, type ButtonVariant } from './core/butto
 export { BrandMark } from './core/BrandMark.view'
 export { initials } from './core/initials'
 export { Card, CardBody, CardFooter, CardHeader } from './core/Card.view'
+export { CopyButton } from './core/CopyButton.view'
 export { cardClasses } from './core/card.styles'
 export { Dropdown, type DropdownItem } from './core/Dropdown.view'
 export { EmptyState } from './core/EmptyState.view'

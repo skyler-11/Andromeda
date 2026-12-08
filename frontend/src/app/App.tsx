@@ -3,6 +3,8 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 
 import { MODULE_CATALOG } from '@/modules'
 import { AuthProvider } from '@/platform/auth/AuthProvider.view'
+import { ReconnectingBanner } from '@/platform/connection/ReconnectingBanner.view'
+import { MaintenanceProvider } from '@/platform/maintenance/MaintenanceProvider.view'
 import type { AppMeta } from '@/platform/meta/meta.api'
 import { useAppMeta } from '@/platform/meta/meta.hook'
 import { Loading, StartupError } from '@/platform/pages/pages.view'
@@ -17,9 +19,12 @@ function ReadyApp({ meta, catalog }: { meta: AppMeta; catalog: readonly Frontend
     document.title = meta.name
   }, [meta.name])
   return (
-    <AuthProvider>
-      <RouterProvider router={router} />
-    </AuthProvider>
+    <MaintenanceProvider initial={meta.maintenance}>
+      <AuthProvider>
+        <ReconnectingBanner />
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </MaintenanceProvider>
   )
 }
 

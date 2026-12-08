@@ -210,8 +210,57 @@ class AuthRepository:
             .values(revoked_at=now)
         )
 
-    def revoke_other_sessions(self, user_id: int, keep_session_id: str, now: datetime) -> None:
-        self.session.execute(
+    def active_sessions(
+        self, user_id: int, now: datetime, idle_since: datetime
+    ) -> list[AuthSession]:
+        """Sessions that can still be used, most recently used first."""
+        rows = self.session.scalars(
+            select(AuthSession)
+            .where(
+                AuthSession.user_id == user_id,
+                AuthSession.revoked_at.is_(None),
+                AuthSession.expires_at > now,
+                AuthSession.last_used_at >= idle_since,
+            )
+            .order_by(AuthSession.last_used_at.desc(), AuthSession.id)
+        )
+        return list(rows)
+
+    def revoke_own_session(self, user_id: int, session_id: str, now: datetime) -> bool:
+        result = self._execute(
+            update(AuthSession)
+            .where(
+                AuthSession.id == session_id,
+                AuthSession.user_id == user_id,
+                AuthSession.revoked_at.is_(None),
+            )
+            .values(revoked_at=now)
+        )
+        return result.rowcount == 1
+
+    def purge_finished_sessions(self, before: datetime, idle_before: datetime) -> int:
+        """Delete sessions that ended before `before`, with the browser and address they kept."""
+        result = self.session.execute(
+            delete(AuthSession).where(
+                or_(
+                    AuthSession.expires_at < before,
+                    AuthSession.revoked_at < before,
+                    AuthSession.last_used_at < idle_before,
+                )
+            )
+        )
+        return int(cast(CursorResult[Any], result).rowcount)
+
+    def purge_old_links(self, before: datetime) -> int:
+        result = self.session.execute(
+            delete(PasswordLink).where(
+                or_(PasswordLink.used_at < before, PasswordLink.expires_at < before)
+            )
+        )
+        return int(cast(CursorResult[Any], result).rowcount)
+
+    def revoke_other_sessions(self, user_id: int, keep_session_id: str, now: datetime) -> int:
+        result = self._execute(
             update(AuthSession)
             .where(
                 AuthSession.user_id == user_id,
@@ -220,13 +269,15 @@ class AuthRepository:
             )
             .values(revoked_at=now)
         )
+        return int(result.rowcount)
 
-    def revoke_user_sessions(self, user_id: int, now: datetime) -> None:
-        self.session.execute(
+    def revoke_user_sessions(self, user_id: int, now: datetime) -> int:
+        result = self._execute(
             update(AuthSession)
             .where(AuthSession.user_id == user_id, AuthSession.revoked_at.is_(None))
             .values(revoked_at=now)
         )
+        return int(result.rowcount)
 
     def unlock_user(self, user_id: int, username: str) -> None:
         self.session.execute(

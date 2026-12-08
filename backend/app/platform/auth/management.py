@@ -1,6 +1,7 @@
 """Administrative account management rules."""
 
 import secrets
+from datetime import timedelta
 from math import ceil
 
 from sqlalchemy.exc import IntegrityError
@@ -14,7 +15,7 @@ from app.platform.auth.constants import (
     AuthErrorMessages,
     AuthLogEvents,
 )
-from app.platform.auth.models import Role, User
+from app.platform.auth.models import AuthSession, Role, User
 from app.platform.auth.password_links import PasswordLinks
 from app.platform.auth.repository import AuthRepository
 from app.platform.auth.schemas import CreateUserRequest, UpdateManagedUserRequest
@@ -185,6 +186,24 @@ class UserManagementService:
         self.log.info(AuthLogEvents.USER_PASSWORD_RESET, actor_id=actor.user_id, user_id=user.id)
         return user
 
+    def list_sessions(self, actor: Principal, user_id: int) -> list[AuthSession]:
+        user = self._visible_user(actor, user_id)
+        now = self.runtime.clock()
+        idle = timedelta(minutes=self.runtime.settings.session_idle_minutes)
+        return self.repo.active_sessions(user.id, now, now - idle)
+
+    def revoke_sessions(self, actor: Principal, user_id: int) -> int:
+        """Sign the user out everywhere; their next request asks them to sign in again."""
+        self.repo.begin_management_write()
+        user = self._managed_user(actor, user_id)
+        count = self.repo.revoke_user_sessions(user.id, self.runtime.clock())
+        self._audit(AuthAuditActions.USER_SESSIONS_REVOKED, actor, user, count=count)
+        self.repo.commit()
+        self.log.info(
+            AuthLogEvents.SESSIONS_REVOKED, actor_id=actor.user_id, user_id=user.id, count=count
+        )
+        return count
+
     def _links(self) -> PasswordLinks:
         if self.links is None:
             raise AppError(
@@ -194,6 +213,13 @@ class UserManagementService:
 
     def _managed_user(self, actor: Principal, user_id: int) -> User:
         user = self.repo.user_by_id_for_update(user_id)
+        return self._in_scope(actor, user)
+
+    def _visible_user(self, actor: Principal, user_id: int) -> User:
+        return self._in_scope(actor, self.repo.session.get(User, user_id))
+
+    @staticmethod
+    def _in_scope(actor: Principal, user: User | None) -> User:
         if user is None:
             raise AppError(404, AuthErrorMessages.USER_NOT_FOUND, AuthErrorCodes.USER_NOT_FOUND)
         if actor.role == Role.ADMIN and user.role != Role.USER.value:

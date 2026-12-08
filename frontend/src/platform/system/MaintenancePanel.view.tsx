@@ -1,0 +1,70 @@
+import { useState } from 'react'
+
+import { errorMessage } from '@/platform/auth/form'
+import { useMaintenance } from '@/platform/maintenance/maintenance.hook'
+import { Button, Card, CardBody, CardHeader, Field, Switch, Textarea, useConfirm, useToast } from '@/platform/ui'
+
+import { setMaintenance, type MaintenanceAdminInfo } from './system.api'
+import { SYSTEM_TEXT } from './system.messages'
+
+const TEXT = SYSTEM_TEXT.maintenance
+const MAX_MESSAGE = 500
+
+/** Switch plus user-facing message; turning it on asks first because it locks users out. */
+export function MaintenancePanel({ initial }: { initial: MaintenanceAdminInfo }) {
+  const maintenance = useMaintenance()
+  const toast = useToast()
+  const confirm = useConfirm()
+  const [state, setState] = useState(initial)
+  const [message, setMessage] = useState(initial.message ?? '')
+  const [pending, setPending] = useState(false)
+
+  async function save(enabled: boolean) {
+    if (enabled && !state.enabled) {
+      const confirmed = await confirm({ title: TEXT.confirmTitle, message: TEXT.confirmMessage, confirmLabel: TEXT.confirmLabel, tone: 'danger' })
+      if (!confirmed) return
+    }
+    setPending(true)
+    try {
+      const result = await setMaintenance(enabled, message.trim() || null)
+      setState(result.data)
+      // The shell banner and anything else reading maintenance state update at once.
+      maintenance.set({ enabled: result.data.enabled, message: result.data.message, since: result.data.since })
+      toast.success(result.message)
+    } catch (caught) {
+      toast.error(errorMessage(caught))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const since = state.since ? new Date(state.since).toLocaleString() : null
+  return (
+    <Card>
+      <CardHeader title={TEXT.title} description={TEXT.description} />
+      <CardBody className="space-y-4">
+        <Switch
+          checked={state.enabled}
+          onChange={(enabled) => void save(enabled)}
+          disabled={pending}
+          label={TEXT.switchLabel}
+          description={TEXT.changed(state.changedBy, since)}
+        />
+        <Field label={TEXT.messageLabel} hint={TEXT.messageHint}>
+          <Textarea
+            rows={3}
+            maxLength={MAX_MESSAGE}
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            disabled={pending}
+          />
+        </Field>
+        {state.enabled && (
+          <Button variant="outline" size="sm" loading={pending} onClick={() => void save(true)}>
+            {TEXT.saveMessage}
+          </Button>
+        )}
+      </CardBody>
+    </Card>
+  )
+}

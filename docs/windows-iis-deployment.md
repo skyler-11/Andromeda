@@ -281,6 +281,36 @@ Limits:
   `data\backups` copy, or the database backup, if a migration ran. Old code may not run on a
   migrated schema.
 
+## 6. Backups, restore and restarts
+
+- **Automatic backups (SQLite):** the app copies the database into `data\backups\` with SQLite's
+  online backup API every `APP_BACKUP_INTERVAL_HOURS` (24). It keeps the newest `APP_BACKUP_KEEP`
+  (14) automatic and on-request backups and never deletes the deploy scripts' pre-migration
+  copies. **System Health** (SUPER_ADMIN) lists them and backs up on request;
+  `.venv\Scripts\python -m app.manage backup` does the same from the release folder.
+- **Off-server copies:** copy `data\backups\` to another server or share on a schedule (for
+  example a Task Scheduler `robocopy`). A copy on the same disk does not survive a disk failure.
+- **Oracle:** back up with the DBA procedure; the app does not attempt it.
+- **Restore:**
+  1. Stop the app.
+  2. In the release folder, run
+     `.venv\Scripts\python -m app.manage restore --name <file name from data\backups>`. It checks
+     that the file is a database of this app, saves the current one as a `pre-restore` backup,
+     then replaces it. Every session is signed out and unused set-password links are cancelled,
+     because the backup may predate a revocation.
+  3. Start the app again.
+
+  A backup from an older release is migrated forward the next time `setup.bat` or
+  `service.bat start` runs.
+- **Stopping and restarting:**
+  - Both modes stop accepting connections and give requests in progress up to 30 seconds
+    (`--timeout-graceful-shutdown 30`); WinSW waits up to 60 seconds.
+  - Background jobs finish the item they are working on.
+  - While the app is down, IIS answers 502 and open browsers show "Reconnecting…" until it is back.
+- **Maintenance mode:** for planned work, a SUPER_ADMIN switches it on in System Health. Only
+  administrators can then use the app; others see the maintenance message. The setting survives
+  restarts.
+
 ## Logs
 
 - Every setup or service command writes `logs\deploy-<action>-<time>.log`.

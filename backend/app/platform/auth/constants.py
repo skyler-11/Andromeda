@@ -22,6 +22,14 @@ class AuthMessages:
     USER_CREATED_LINK_SENT: Final = "User created; a set-password link was emailed to them"
     PASSWORD_LINK_VALID: Final = "The link is valid"
     PASSWORD_SET: Final = "Password set. You can now sign in"
+    SESSIONS: Final = "Sessions"
+    SESSION_REVOKED: Final = "That session was signed out"
+    OTHER_SESSIONS_REVOKED: Final = "Signed out of {count} other {sessions}"
+    USER_SESSIONS_REVOKED: Final = "Signed the user out of {count} {sessions}"
+
+
+def sessions_word(count: int) -> str:
+    return "session" if count == 1 else "sessions"
 
 
 class PasswordLinkCopy:
@@ -74,6 +82,8 @@ class AuthErrorMessages:
     USER_NOT_FOUND: Final = "The user was not found"
     USERNAME_EXISTS: Final = "That username is already in use"
     LAST_SUPER_ADMIN: Final = "The last active SUPER_ADMIN cannot be deactivated or demoted"
+    CURRENT_SESSION: Final = "This is the session you are using; use Sign out to end it"
+    SESSION_NOT_FOUND: Final = "The session was not found or has already ended"
 
 
 class AuthErrorCodes:
@@ -93,6 +103,8 @@ class AuthErrorCodes:
     LINK_UNAVAILABLE: Final = "PASSWORD_LINK_UNAVAILABLE"
     EMAIL_REQUIRED: Final = "USER_EMAIL_REQUIRED"
     LINK_INVALID: Final = "PASSWORD_LINK_INVALID"
+    CURRENT_SESSION: Final = "CURRENT_SESSION"
+    SESSION_NOT_FOUND: Final = "SESSION_NOT_FOUND"
 
 
 class AuthConfigErrors:
@@ -125,6 +137,9 @@ class AuthAuditActions:
     USER_UPDATED: Final = "users.update"
     USER_UNLOCKED: Final = "users.unlock"
     USER_PASSWORD_RESET: Final = "users.password_reset"
+    SESSION_REVOKED: Final = "auth.session_revoked"
+    OTHER_SESSIONS_REVOKED: Final = "auth.other_sessions_revoked"
+    USER_SESSIONS_REVOKED: Final = "users.sessions_revoked"
 
 
 AUDIT_TARGET_USER: Final = "user"
@@ -142,3 +157,4 @@ class AuthLogEvents:
     USER_UPDATED: Final = "user_updated"
     USER_UNLOCKED: Final = "user_unlocked"
     USER_PASSWORD_RESET: Final = "user_password_reset"
+    SESSIONS_REVOKED: Final = "sessions_revoked"

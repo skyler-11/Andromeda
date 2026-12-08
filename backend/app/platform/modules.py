@@ -37,7 +37,13 @@ class Registrar:
     dashboard_providers: list[CardProvider] = field(default_factory=list)
 
     def include_router(self, router: APIRouter, prefix: str = "") -> None:
-        self.app.include_router(router, prefix=f"{self.api_prefix}{prefix}")
+        full_prefix = f"{self.api_prefix}{prefix}"
+        self.app.include_router(router, prefix=full_prefix)
+        # Lets metrics name routes by their full template (see ops.metrics.route_of).
+        prefixes: list[str] = getattr(self.app.state, "route_prefixes", [])
+        if full_prefix not in prefixes:
+            prefixes.append(full_prefix)
+            self.app.state.route_prefixes = prefixes
 
     def add_lifespan(self, factory: LifespanFactory) -> None:
         """Register startup/shutdown resources; shutdown runs in reverse order."""

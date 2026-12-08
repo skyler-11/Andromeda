@@ -20,6 +20,7 @@ from app.platform.auth.service import AuthRuntime, AuthService, Principal
 from app.platform.database import get_session
 from app.platform.email import EmailSender, get_email_sender
 from app.platform.errors import AppError
+from app.platform.ops.state import get_maintenance
 
 
 def get_auth_runtime(request: Request) -> AuthRuntime:
@@ -57,11 +58,19 @@ def authenticated_principal(
 
 
 def current_user(
+    request: Request,
     principal: Annotated[Principal, Depends(authenticated_principal)],
 ) -> Principal:
     if principal.must_change_password:
         raise AppError(403, Msg.PASSWORD_CHANGE_REQUIRED, AuthErrorCodes.PASSWORD_CHANGE_REQUIRED)
+    # Every app route depends on this, so maintenance mode applies to modules and features too.
+    get_maintenance(request).require_available(principal.role)
     return principal
+
+
+def public_route_available(request: Request) -> None:
+    """For public routes that change data: closed to everyone during maintenance."""
+    get_maintenance(request).require_available(None)
 
 
 def require_role(minimum: Role) -> Callable[[Principal], Principal]:
