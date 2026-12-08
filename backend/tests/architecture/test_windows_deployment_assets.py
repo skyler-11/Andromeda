@@ -256,6 +256,39 @@ def test_engine_reads_database_status_and_pipes_passwords_intact(tmp_path: Path)
 
 
 @windows_only
+def test_secret_values_survive_env_file_quoting(tmp_path: Path) -> None:
+    from dotenv import dotenv_values
+
+    values = [
+        "plain",
+        "p@ss w#rd $x {y}",
+        "it's",
+        'mix\'d "q" \\ $x',
+        "ünï cødé",
+        "ends-with\\",
+        "double\\\\slash",
+    ]
+    (tmp_path / "values.txt").write_text("\n".join(values), encoding="utf-8")
+    target = tmp_path / "app.env"
+    body = (
+        "$i = 0\n"
+        f"foreach ($v in Get-Content -LiteralPath {ps_quote(tmp_path / 'values.txt')} "
+        "-Encoding UTF8) {\n"
+        f'  Set-EnvValue {ps_quote(target)} "K$i" (Format-EnvValue $v); $i++\n'
+        "}"
+    )
+    result = run_engine(tmp_path, body)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    parsed = dotenv_values(target, encoding="utf-8")
+    assert [parsed[f"K{i}"] for i in range(len(values))] == values
+
+    # python-dotenv expands ${...} even inside quotes, so such values must be refused.
+    refused = run_engine(tmp_path, "Format-EnvValue 'pa`${HOME}ss'")
+    assert refused.returncode != 0
+
+
+@windows_only
 def test_blackbox_scripts_refuse_a_folder_installed_as_a_service(tmp_path: Path) -> None:
     check = f"Assert-BlackboxFolder {ps_quote(tmp_path)}"
     result = run_engine(tmp_path, check)

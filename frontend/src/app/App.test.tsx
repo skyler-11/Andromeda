@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import type { FrontendModule } from '@/platform/registry/registry'
+import { signOutFromAccountMenu } from '@/test/account'
 import { envelope, errorResponse, metaEnvelope, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
@@ -74,7 +75,7 @@ describe('Authentication', () => {
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/demo')
-    expect(screen.getByRole('link', { name: 'Alice Doe' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Alice Doe' })).toBeInTheDocument()
   })
 
   it('shows the server message when sign-in fails', async () => {
@@ -129,7 +130,7 @@ describe('Authentication', () => {
     stubApi({ ...signedIn(), '/api/v1/auth/logout': envelope(null) })
 
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    await signOutFromAccountMenu()
 
     expect(await screen.findByRole('heading', { name: 'Sign in to Test App' })).toBeInTheDocument()
   })

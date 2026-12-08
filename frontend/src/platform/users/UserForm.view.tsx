@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import type { CurrentUser, Role } from '@/platform/auth/auth.api'
-import { errorMessage, inputClass, labelClass } from '@/platform/auth/form'
+import { errorMessage } from '@/platform/auth/form'
 import { FormError } from '@/platform/auth/form.view'
+import { Button, Card, CardBody, Checkbox, Field, Input, Select } from '@/platform/ui'
 
 import type { CreateUserRequest, ManagedUser, UpdateUserRequest } from './users.api'
 
@@ -62,104 +63,84 @@ export function UserForm({ actor, user, create, update, onCancel, onSaved }: Pro
   }
 
   return (
-    <section aria-labelledby="user-form-heading" className="rounded-md border border-slate-200 bg-white p-5">
-      <h2 id="user-form-heading" ref={titleRef} tabIndex={-1} className="text-lg font-semibold">
-        {user ? `Edit ${user.username}` : 'Add user'}
-      </h2>
-      <form onSubmit={submit} className="mt-4 max-w-md space-y-4">
-        <FormError message={error} />
-        <fieldset disabled={pending} className="space-y-4">
-          {!user && (
-            <div className="space-y-1">
-              <label htmlFor="user-username" className={labelClass}>Username</label>
-              <input
-                id="user-username"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                maxLength={150}
-                required
-                className={inputClass}
+    <Card aria-labelledby="user-form-heading">
+      <CardBody>
+        <h2 id="user-form-heading" ref={titleRef} tabIndex={-1} className="text-lg font-semibold">
+          {user ? `Edit ${user.username}` : 'Add user'}
+        </h2>
+        <form onSubmit={submit} className="mt-4 max-w-md space-y-4">
+          <FormError message={error} />
+          <fieldset disabled={pending} className="space-y-4">
+            {!user && (
+              <Field label="Username" id="user-username">
+                <Input value={username} onChange={(event) => setUsername(event.target.value)} maxLength={150} required />
+              </Field>
+            )}
+            <Field label="Display name" id="user-display-name">
+              <Input value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={200} required />
+            </Field>
+            <Field label="Email (optional)" id="user-email">
+              <Input
+                type="text"
+                inputMode="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                maxLength={320}
               />
-            </div>
-          )}
-          <div className="space-y-1">
-            <label htmlFor="user-display-name" className={labelClass}>Display name</label>
-            <input
-              id="user-display-name"
-              value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
-              maxLength={200}
-              required
-              className={inputClass}
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="user-email" className={labelClass}>Email (optional)</label>
-            <input
-              id="user-email"
-              type="text"
-              inputMode="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              maxLength={320}
-              className={inputClass}
-            />
-          </div>
-          {actor.role === 'SUPER_ADMIN' && (
-            <div className="space-y-1">
-              <label htmlFor="user-role" className={labelClass}>Role</label>
-              <select
-                id="user-role"
-                value={role}
-                onChange={(event) => {
-                  const selected = allowedRoles.find((candidate) => candidate === event.target.value)
-                  if (selected) setRole(selected)
-                  else setError('Select a valid role.')
-                }}
-                className={inputClass}
-              >
-                {allowedRoles.map((option) => <option key={option} value={option}>{option}</option>)}
-              </select>
-            </div>
-          )}
-          {user ? (
-            <div className="space-y-1">
-              <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-                <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
-                Account active
-              </label>
-              <p className="text-sm text-slate-600">Deactivating an account signs out all of its sessions.</p>
-              {user.id === actor.id && (
-                <p className="text-sm text-slate-600">Changes to your role or status take effect immediately.</p>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-1">
-              <label htmlFor="user-temporary-password" className={labelClass}>Temporary password</label>
-              <input
+            </Field>
+            {actor.role === 'SUPER_ADMIN' && (
+              <Field label="Role" id="user-role">
+                <Select
+                  value={role}
+                  options={allowedRoles.map((option) => ({ value: option, label: option }))}
+                  onChange={(event) => {
+                    const selected = allowedRoles.find((candidate) => candidate === event.target.value)
+                    if (selected) setRole(selected)
+                    else setError('Select a valid role.')
+                  }}
+                />
+              </Field>
+            )}
+            {user ? (
+              <div className="space-y-1">
+                <Checkbox
+                  label="Account active"
+                  description="Deactivating an account signs out all of its sessions."
+                  checked={isActive}
+                  onChange={(event) => setIsActive(event.target.checked)}
+                />
+                {user.id === actor.id && (
+                  <p className="text-sm text-fg-muted">Changes to your role or status take effect immediately.</p>
+                )}
+              </div>
+            ) : (
+              <Field
+                label="Temporary password"
                 id="user-temporary-password"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                maxLength={1024}
-                required
-                className={inputClass}
-              />
-              <p className="text-sm text-slate-600">The user must change this password at their next sign-in.</p>
+                hint="The user must change this password at their next sign-in."
+              >
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  maxLength={1024}
+                  required
+                />
+              </Field>
+            )}
+            <div className="flex flex-wrap gap-3">
+              <Button type="submit" loading={pending}>
+                {pending ? 'Saving…' : user ? 'Save changes' : 'Create user'}
+              </Button>
+              <Button variant="outline" onClick={onCancel}>
+                Cancel
+              </Button>
             </div>
-          )}
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-60">
-              {pending ? 'Saving…' : user ? 'Save changes' : 'Create user'}
-            </button>
-            <button type="button" onClick={onCancel} className="rounded-md border border-slate-300 px-4 py-2 text-sm disabled:opacity-60">
-              Cancel
-            </button>
-          </div>
-        </fieldset>
-      </form>
-    </section>
+          </fieldset>
+        </form>
+      </CardBody>
+    </Card>
   )
 }

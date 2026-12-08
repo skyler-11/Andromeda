@@ -32,6 +32,7 @@ class ModuleErrors:
     DUPLICATE: Final = "Module '{name}' is listed more than once in APP_MODULES"
     MISSING_PREREQUISITE: Final = "Module '{name}' requires module(s) {missing} to be enabled"
     INVALID_SETTINGS: Final = "Module '{name}' is enabled but its settings are invalid: {problems}"
+    DUPLICATE_PROVIDER: Final = "More than one enabled module provides the {provider} provider"
 
 
 class SpaErrors:
@@ -50,9 +51,17 @@ class TlsErrors:
     )
 
 
+class EmailErrors:
+    RECIPIENT_COUNT: Final = "An email needs 1 to {limit} recipients"
+    INVALID_ADDRESS: Final = "An email address is not valid"
+    SUBJECT_LINE_BREAK: Final = "An email subject cannot contain line breaks"
+    SUBJECT_LENGTH: Final = "An email subject must be 1 to {limit} characters"
+
+
 class LogEvents:
     STARTUP: Final = "app_startup"
     SHUTDOWN: Final = "app_shutdown"
     MODULE_ENABLED: Final = "module_enabled"
     UNHANDLED_ERROR: Final = "unhandled_error"
     READINESS_FAILED: Final = "readiness_failed"
+    EMAIL_DISCARDED: Final = "email_discarded"

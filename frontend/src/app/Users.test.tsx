@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import type { Role } from '@/platform/auth/auth.api'
 import type { ManagedUser } from '@/platform/users/users.api'
+import { signOutFromAccountMenu } from '@/test/account'
 import { envelope, errorResponse, metaEnvelope, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
@@ -170,9 +171,9 @@ describe('User management list', () => {
       '/api/v1/auth/logout': envelope(null),
     })
 
-    await screen.findByRole('button', { name: 'Sign out' })
+    await screen.findByRole('button', { name: 'Alice Doe' })
     await waitFor(() => expect(meRequests).toBe(2))
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    await signOutFromAccountMenu()
     expect(await screen.findByRole('heading', { name: 'Sign in to Test App' })).toBeInTheDocument()
 
     await act(async () => {
@@ -198,9 +199,9 @@ describe('User management list', () => {
       '/api/v1/auth/login': envelope(testUser({ username: 'bea', role: 'USER' })),
     })
 
-    await screen.findByRole('button', { name: 'Sign out' })
+    await screen.findByRole('button', { name: 'Alice Doe' })
     await waitFor(() => expect(meRequests).toBe(2))
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    await signOutFromAccountMenu()
     await userEvent.type(await screen.findByLabelText('Username'), 'bea')
     await userEvent.type(screen.getByLabelText('Password'), 'password')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
@@ -211,7 +212,7 @@ describe('User management list', () => {
       await pending
     })
     expect(screen.getByRole('heading', { name: 'Access denied' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Alice Doe' })).toBeInTheDocument()
   })
 })
 

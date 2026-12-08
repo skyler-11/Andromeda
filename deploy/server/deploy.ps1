@@ -221,6 +221,33 @@ function Get-SecretsFile {
     return (Join-Path $folder 'app.env')
 }
 
+# Quotes a value for an env file so python-dotenv (as used by the app) reads it back unchanged.
+# python-dotenv expands ${...} even inside quotes, so values containing it are refused.
+function Format-EnvValue {
+    param([string]$Value)
+    if ($Value.Contains('${')) {
+        throw 'This value contains "${", which .env files cannot store safely. Use a different password, or ask an administrator to set it as an environment variable.'
+    }
+    # Double quotes with escaped \ and ": python-dotenv also unescapes \ inside single quotes.
+    return '"' + $Value.Replace('\', '\\').Replace('"', '\"') + '"'
+}
+
+# DIANA-style: the SMTP password is asked for once and kept in secrets\app.env.
+function Request-SmtpPassword {
+    param([string]$Root)
+    Write-Host 'The email module logs in to the SMTP relay. The password is stored in secrets\app.env, not .env.'
+    $secure = Read-Host 'SMTP password' -AsSecureString
+    $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+    try {
+        $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
+        if (-not $plain) { throw 'No SMTP password was entered; nothing was changed.' }
+        Set-EnvValue (Get-SecretsFile $Root) 'EMAIL_SMTP_PASSWORD' (Format-EnvValue $plain)
+    } finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
+    }
+    Write-Host 'Stored EMAIL_SMTP_PASSWORD in secrets\app.env.'
+}
+
 function Initialize-Config {
     param([string]$Root)
     $envPath = Join-Path $Root '.env'
@@ -237,6 +264,11 @@ function Initialize-Config {
     } else {
         Set-EnvValue (Get-SecretsFile $Root) 'AUTH_SECRET_KEY' (New-Secret)
         Write-Host 'Generated AUTH_SECRET_KEY in secrets\app.env. Never share the secrets folder.'
+    }
+    $config = Read-AppConfig $Root
+    $modules = @("$($config['APP_MODULES'])".Split(',') | ForEach-Object { $_.Trim() })
+    if ($modules -contains 'email' -and $config['EMAIL_SMTP_USERNAME'] -and -not $config['EMAIL_SMTP_PASSWORD']) {
+        Request-SmtpPassword $Root
     }
 }
 

@@ -4,8 +4,15 @@ from math import ceil
 
 from sqlalchemy.exc import IntegrityError
 
+from app.platform.audit import AuditEvent, AuditRecorder, AuditValue, NullAuditRecorder
 from app.platform.auth import passwords
-from app.platform.auth.constants import AuthErrorCodes, AuthErrorMessages, AuthLogEvents
+from app.platform.auth.constants import (
+    AUDIT_TARGET_USER,
+    AuthAuditActions,
+    AuthErrorCodes,
+    AuthErrorMessages,
+    AuthLogEvents,
+)
 from app.platform.auth.models import Role, User
 from app.platform.auth.repository import AuthRepository
 from app.platform.auth.schemas import CreateUserRequest, UpdateManagedUserRequest
@@ -15,10 +22,27 @@ from app.platform.logging import get_logger
 
 
 class UserManagementService:
-    def __init__(self, repository: AuthRepository, runtime: AuthRuntime) -> None:
+    def __init__(
+        self,
+        repository: AuthRepository,
+        runtime: AuthRuntime,
+        audit: AuditRecorder | None = None,
+    ) -> None:
         self.repo = repository
         self.runtime = runtime
+        self.audit = audit or NullAuditRecorder()
         self.log = get_logger()
+
+    def _audit(self, action: str, actor: Principal, user: User, **details: AuditValue) -> None:
+        event = AuditEvent(
+            action=action,
+            actor_id=actor.user_id,
+            actor_username=actor.username,
+            target_type=AUDIT_TARGET_USER,
+            target_id=str(user.id),
+            details={"username": user.username, **details},
+        )
+        self.audit.record(self.repo.session, event)
 
     def list_users(
         self, actor: Principal, page: int, page_size: int, search: str | None
@@ -47,12 +71,14 @@ class UserManagementService:
         )
         self.repo.add(user)
         try:
-            self.repo.commit()
+            self.repo.flush()
         except IntegrityError:
             self.repo.rollback()
             raise AppError(
                 409, AuthErrorMessages.USERNAME_EXISTS, AuthErrorCodes.USERNAME_EXISTS
             ) from None
+        self._audit(AuthAuditActions.USER_CREATED, actor, user, role=user.role)
+        self.repo.commit()
         self.log.info(
             AuthLogEvents.USER_CREATED, actor_id=actor.user_id, user_id=user.id, role=user.role
         )
@@ -93,12 +119,21 @@ class UserManagementService:
             user.is_active = request.is_active
             if not request.is_active:
                 self.repo.revoke_user_sessions(user.id, now)
+        changed = sorted(request.model_fields_set)
+        self._audit(
+            AuthAuditActions.USER_UPDATED,
+            actor,
+            user,
+            fields=",".join(changed),
+            role=user.role,
+            is_active=user.is_active,
+        )
         self.repo.commit()
         self.log.info(
             AuthLogEvents.USER_UPDATED,
             actor_id=actor.user_id,
             user_id=user.id,
-            fields=sorted(request.model_fields_set),
+            fields=changed,
         )
         return user
 
@@ -106,6 +141,7 @@ class UserManagementService:
         self.repo.begin_management_write()
         user = self._managed_user(actor, user_id)
         self.repo.unlock_user(user.id)
+        self._audit(AuthAuditActions.USER_UNLOCKED, actor, user)
         self.repo.commit()
         self.log.info(AuthLogEvents.USER_UNLOCKED, actor_id=actor.user_id, user_id=user.id)
         return user
@@ -116,6 +152,7 @@ class UserManagementService:
         self._validate_temporary_password(temporary_password)
         now = self.runtime.clock()
         self.repo.reset_user_password(user.id, passwords.hash_password(temporary_password), now)
+        self._audit(AuthAuditActions.USER_PASSWORD_RESET, actor, user)
         self.repo.commit()
         self.log.info(AuthLogEvents.USER_PASSWORD_RESET, actor_id=actor.user_id, user_id=user.id)
         return user

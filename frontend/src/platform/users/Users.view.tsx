@@ -1,32 +1,46 @@
+import { PlusIcon } from '@heroicons/react/20/solid'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import type { CurrentUser } from '@/platform/auth/auth.api'
 import { useCurrentUser } from '@/platform/auth/auth.hook'
-import { errorMessage, inputClass, labelClass } from '@/platform/auth/form'
+import { errorMessage } from '@/platform/auth/form'
 import { FormError } from '@/platform/auth/form.view'
+import { Alert, Badge, Button, DataTable, Field, Input, PageHeader, Pagination, type Column } from '@/platform/ui'
 
 import { ResetPassword } from './ResetPassword.view'
 import { UserForm } from './UserForm.view'
 import type { ManagedUser } from './users.api'
-import { canManageUsers, useUsers } from './users.hook'
+import { useUsers } from './users.hook'
 
 type Panel =
   | { kind: 'create' }
   | { kind: 'edit'; user: ManagedUser }
   | { kind: 'reset'; user: ManagedUser }
 
-const actionClass = 'text-sm font-medium text-slate-700 underline hover:text-slate-900 disabled:opacity-50'
+// The API rejects pages beyond this; refining the search is the way to reach further results.
+const MAX_PAGE = 10000
 
+const COLUMNS: Column<ManagedUser>[] = [
+  { key: 'name', header: 'Name', rowHeader: true, cell: (user) => user.displayName },
+  { key: 'username', header: 'Username', cell: (user) => user.username },
+  { key: 'email', header: 'Email', cell: (user) => user.email ?? '-' },
+  { key: 'role', header: 'Role', cell: (user) => user.role },
+  {
+    key: 'status',
+    header: 'Status',
+    cell: (user) => (
+      <div className="flex flex-col items-start gap-1">
+        <Badge tone={user.isActive ? 'success' : 'neutral'}>{user.isActive ? 'Active' : 'Inactive'}</Badge>
+        {user.mustChangePassword && <span>Password change required</span>}
+        {user.lockedUntil && <span>Lock until {new Date(user.lockedUntil).toLocaleString()}</span>}
+      </div>
+    ),
+  },
+]
+
+/** Rendered behind `RequireRole minRole="ADMIN"`, which shows the 403 page to other users. */
 export function UserManagementPage() {
   const actor = useCurrentUser()
-  if (!canManageUsers(actor.role)) {
-    return (
-      <section className="space-y-2">
-        <h1 className="text-2xl font-semibold">Access denied</h1>
-        <p>You do not have permission to manage users.</p>
-      </section>
-    )
-  }
   return <UsersScreen actor={actor} />
 }
 
@@ -89,33 +103,51 @@ function UsersScreen({ actor }: { actor: CurrentUser }) {
     }
   }
 
+  const rowActions = (user: ManagedUser) => (
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-label={`Edit ${user.username}`}
+        disabled={busy}
+        onClick={(event) => openPanel({ kind: 'edit', user }, event.currentTarget)}
+      >
+        Edit
+      </Button>
+      <Button variant="ghost" size="sm" aria-label={`Unlock ${user.username}`} disabled={busy} onClick={() => void unlock(user)}>
+        {unlocking === user.id ? 'Unlocking…' : 'Unlock'}
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-label={`Reset password for ${user.username}`}
+        disabled={busy}
+        onClick={(event) => openPanel({ kind: 'reset', user }, event.currentTarget)}
+      >
+        Reset password
+      </Button>
+    </>
+  )
+
   return (
-    <section className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 ref={titleRef} tabIndex={-1} className="text-2xl font-semibold">User management</h1>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={(event) => openPanel({ kind: 'create' }, event.currentTarget)}
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-60"
-        >
-          Add user
-        </button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="User management"
+        titleRef={titleRef}
+        actions={
+          <Button icon={PlusIcon} disabled={busy} onClick={(event) => openPanel({ kind: 'create' }, event.currentTarget)}>
+            Add user
+          </Button>
+        }
+      />
       {notice && (
-        <p role="status" className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+        <Alert tone="success" role="status">
           {notice}
-        </p>
+        </Alert>
       )}
       <FormError message={actionError} />
       {panel?.kind === 'create' && (
-        <UserForm
-          actor={actor}
-          create={users.create}
-          update={users.update}
-          onCancel={closePanel}
-          onSaved={saved}
-        />
+        <UserForm actor={actor} create={users.create} update={users.update} onCancel={closePanel} onSaved={saved} />
       )}
       {panel?.kind === 'edit' && (
         <UserForm
@@ -138,122 +170,54 @@ function UsersScreen({ actor }: { actor: CurrentUser }) {
         />
       )}
       <form onSubmit={search} className="flex max-w-lg flex-wrap items-end gap-3">
-        <div className="min-w-48 flex-1 space-y-1">
-          <label htmlFor="user-search" className={labelClass}>Search users</label>
-          <input
-            id="user-search"
+        <Field label="Search users" id="user-search" className="min-w-48 flex-1">
+          <Input
             type="search"
             maxLength={100}
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
             disabled={busy}
-            className={inputClass}
           />
-        </div>
-        <button type="submit" disabled={busy} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium disabled:opacity-60">
+        </Field>
+        <Button type="submit" variant="outline" disabled={busy}>
           Search
-        </button>
+        </Button>
       </form>
-      {users.list.status === 'loading' && <p role="status">Loading users…</p>}
-      {users.list.status === 'error' && (
+      {users.list.status === 'error' ? (
         <div className="space-y-2">
           <FormError message={errorMessage(users.list.error)} />
-          <button type="button" onClick={users.reload} disabled={busy} className={actionClass}>Retry</button>
+          <Button variant="outline" onClick={users.reload} disabled={busy}>
+            Retry
+          </Button>
         </div>
+      ) : (
+        <DataTable
+          caption="Users"
+          columns={COLUMNS}
+          rows={page?.items ?? []}
+          rowKey={(user) => user.id}
+          loading={users.list.status === 'loading'}
+          loadingLabel="Loading users…"
+          empty="No users found."
+          actions={rowActions}
+        />
       )}
       {page && (
         <>
-          {page.items.length === 0 ? (
-            <p>No users found.</p>
-          ) : (
-            <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
-              <table className="min-w-full text-left text-sm">
-                <thead className="bg-slate-50 text-slate-700">
-                  <tr>
-                    <th scope="col" className="px-4 py-3">Name</th>
-                    <th scope="col" className="px-4 py-3">Username</th>
-                    <th scope="col" className="px-4 py-3">Email</th>
-                    <th scope="col" className="px-4 py-3">Role</th>
-                    <th scope="col" className="px-4 py-3">Status</th>
-                    <th scope="col" className="px-4 py-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {page.items.map((user) => (
-                    <tr key={user.id} className="border-t border-slate-200">
-                      <th scope="row" className="px-4 py-3 font-medium">{user.displayName}</th>
-                      <td className="px-4 py-3">{user.username}</td>
-                      <td className="px-4 py-3">{user.email ?? '-'}</td>
-                      <td className="px-4 py-3">{user.role}</td>
-                      <td className="px-4 py-3">
-                        <div>{user.isActive ? 'Active' : 'Inactive'}</div>
-                        {user.mustChangePassword && <div>Password change required</div>}
-                        {user.lockedUntil && <div>Lock until {new Date(user.lockedUntil).toLocaleString()}</div>}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-3">
-                          <button
-                            type="button"
-                            aria-label={`Edit ${user.username}`}
-                            disabled={busy}
-                            onClick={(event) => openPanel({ kind: 'edit', user }, event.currentTarget)}
-                            className={actionClass}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`Unlock ${user.username}`}
-                            disabled={busy}
-                            onClick={() => void unlock(user)}
-                            className={actionClass}
-                          >
-                            {unlocking === user.id ? 'Unlocking…' : 'Unlock'}
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`Reset password for ${user.username}`}
-                            disabled={busy}
-                            onClick={(event) => openPanel({ kind: 'reset', user }, event.currentTarget)}
-                            className={actionClass}
-                          >
-                            Reset password
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span>
-              Page {page.page}{page.totalPages > 0 && ` of ${page.totalPages}`} - {page.total}{' '}
-              {page.total === 1 ? 'user' : 'users'}
-            </span>
-            <button
-              type="button"
-              disabled={busy || page.page <= 1}
-              onClick={() => users.goToPage(page.page - 1)}
-              className={actionClass}
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={busy || page.page >= page.totalPages || page.page >= 10000}
-              onClick={() => users.goToPage(page.page + 1)}
-              className={actionClass}
-            >
-              Next
-            </button>
-          </div>
-          {page.totalPages > 10000 && (
-            <p className="text-sm text-slate-600">Refine your search to see results beyond 10,000 pages.</p>
+          <Pagination
+            page={page.page}
+            totalPages={page.totalPages}
+            total={page.total}
+            itemLabel={{ one: 'user', other: 'users' }}
+            maxPage={MAX_PAGE}
+            disabled={busy}
+            onPageChange={users.goToPage}
+          />
+          {page.totalPages > MAX_PAGE && (
+            <p className="text-sm text-fg-muted">Refine your search to see results beyond 10,000 pages.</p>
           )}
         </>
       )}
-    </section>
+    </div>
   )
 }

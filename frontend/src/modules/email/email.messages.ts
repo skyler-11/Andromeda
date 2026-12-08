@@ -1,0 +1,47 @@
+export const EMAIL_TEXT = {
+  nav: 'Email',
+  title: 'Email',
+  description: 'Messages queued for delivery through the SMTP relay. Newest first.',
+  caption: 'Email outbox',
+  loading: 'Loading outbox…',
+  empty: 'No emails match this filter.',
+  retryList: 'Retry',
+  statusFilter: 'Status',
+  allStatuses: 'All statuses',
+  statuses: { pending: 'Pending', sent: 'Sent', failed: 'Failed' },
+  columns: {
+    created: 'Created',
+    recipients: 'Recipients',
+    subject: 'Subject',
+    status: 'Status',
+    attempts: 'Attempts',
+    schedule: 'Next attempt / sent',
+    lastError: 'Last error',
+  },
+  sentAt: (time: string) => `Sent ${time}`,
+  nextAttempt: (time: string) => `Next ${time}`,
+  none: '-',
+  itemLabel: { one: 'email', other: 'emails' },
+  retry: {
+    button: 'Retry',
+    label: (subject: string) => `Retry "${subject}"`,
+    title: 'Retry this email?',
+    message: (subject: string, recipients: string) =>
+      `"${subject}" to ${recipients} is queued again with its attempts reset.`,
+    confirm: 'Retry',
+    queued: 'Email queued for another attempt.',
+  },
+  test: {
+    button: 'Send test email',
+    title: 'Send test email',
+    description: 'Queues a short message to check that the relay delivers mail. Watch its status in the outbox.',
+    address: 'Recipient address',
+    send: 'Send',
+    sending: 'Sending…',
+    cancel: 'Cancel',
+    invalidAddress: 'Enter a valid email address.',
+    queued: (to: string) => `Test email queued for ${to}.`,
+  },
+} as const
+
+export const EMAIL_ERROR_CODES = { invalidMessage: 'EMAIL_INVALID_MESSAGE', validation: 'VALIDATION_FAILED' } as const

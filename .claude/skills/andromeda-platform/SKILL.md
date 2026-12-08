@@ -114,5 +114,6 @@ Windows/IIS deployment kit: platform core routes, a role-scoped account API and 
 sessions with CSRF, Alembic migrations, frontend shell, architecture checks and CI workflow. The
 deploy kit (`deploy/build.bat`; `setup.bat`/`run.bat` or `service.bat` on the server) is verified behind IIS
 in blackbox mode; service mode and updates are not yet verified on
-a Windows Server host. Not yet built: Oracle runtime validation and
-optional modules. See `IDENTITY.md` § Status.
+a Windows Server host. Built optional modules: `audit` and `email`, plus a frontend design system
+and Playwright end-to-end tests. Not yet done: Oracle runtime validation and a real SMTP relay
+test. See `IDENTITY.md` § Status.

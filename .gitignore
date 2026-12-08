@@ -25,14 +25,18 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+playwright-report/
+test-results/
 
-# Data and logs
+# Data and logs (runtime folders only; source folders with these names must stay tracked)
 *.db
 *.sqlite
 *.sqlite3
-logs/
 *.log
-data/
+/data/
+/logs/
+backend/data/
+backend/logs/
 
 # Editors and OS
 .vscode/*

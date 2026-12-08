@@ -2,14 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { ApiError } from '@/platform/api/client'
 import { useAuth, useCurrentUser } from '@/platform/auth/auth.hook'
-import type { Role } from '@/platform/auth/auth.api'
 
 import * as usersApi from './users.api'
 import type { CreateUserRequest, ManagedUser, ManagedUserPage, UpdateUserRequest } from './users.api'
-
-export function canManageUsers(role: Role): boolean {
-  return role === 'ADMIN' || role === 'SUPER_ADMIN'
-}
 
 type ListState =
   | { status: 'loading' }

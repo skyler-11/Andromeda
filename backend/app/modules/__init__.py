@@ -4,6 +4,8 @@ Each module package exposes a `ModuleSpec`; add it here once it exists. Listing 
 not enable it: modules are enabled per deployment through `APP_MODULES`.
 """
 
+from app.modules.audit import AUDIT
+from app.modules.email import EMAIL
 from app.platform.modules import ModuleSpec
 
-MODULE_CATALOG: tuple[ModuleSpec, ...] = ()
+MODULE_CATALOG: tuple[ModuleSpec, ...] = (AUDIT, EMAIL)

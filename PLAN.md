@@ -108,7 +108,8 @@ do not authorize deployment to a real server or establish SQLite as a production
    verified.
 2. Record any IIS machine-wide ARR configuration changes and reverse them only with
    authorization.
-3. Expand automated testing and build the first optional module to prove the module design end
-   to end.
+3. Done: frontend design system, the `audit` and `email` modules (backend + admin screens) and
+   Playwright end-to-end tests. Next: try email against the real SMTP relay, share the repeated
+   "load, filter and page a list" frontend hook, and consider the next module.
 4. Validate Oracle separately on a disposable test instance after the supported server and driver
    modes are chosen. Docker/Linux remains a later target.

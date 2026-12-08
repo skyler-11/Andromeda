@@ -216,7 +216,48 @@ Each item exposes account identity, role, active and forced-password-change flag
 last sign-in and creation time. Password hashes, refresh tokens and failed-login counters are never
 included.
 
-## 9. Changing the contract
+## 9. Optional module endpoints
+
+Module routes exist only when the module is enabled through `APP_MODULES`; otherwise they return
+404. `openapi.json` is exported with **every catalog module enabled**, so generated frontend types
+cover all module APIs; the frontend shows a module only when `/api/v1/meta` lists it.
+
+### Audit log (`audit`)
+
+| Endpoint | Access | Purpose |
+| --- | --- | --- |
+| `GET /api/v1/audit/events` | `ADMIN` or `SUPER_ADMIN` | Paginated trail, newest first (`occurredAt`, then `id`, descending) |
+| `GET /api/v1/audit/actions` | `ADMIN` or `SUPER_ADMIN` | Distinct recorded action names, for filters |
+
+`/audit/events` uses the pagination shape of section 8 with optional filters: `action` (exact),
+`outcome` (`success` or `failure`), `actor` (case-insensitive part of the username), `targetType`,
+`targetId` (exact), `since` (inclusive) and `until` (exclusive) as ISO-8601 date-times. `since` not
+earlier than `until` returns 400 `AUDIT_INVALID_RANGE`. Each item has `id`, `occurredAt`, `action`,
+`outcome`, `actorId`, `actorUsername`, `targetType`, `targetId`, `requestId`, `clientIp` and
+`details` (an object of string, number, boolean or null values, or `{"raw": ...}` if clipped).
+There is no write endpoint: events are recorded by the server in the same transaction as the
+change they describe.
+
+Platform action names are stable: `auth.login` (success or failure, with `reason`),
+`auth.logout`, `auth.account_locked`, `auth.refresh_reuse`, `auth.password_changed`,
+`users.create`, `users.update` (details `fields`, `role`, `is_active`; detail keys are not
+camel-cased), `users.unlock` and `users.password_reset`; user events also carry the target's
+`username`. Failed sign-ins for unknown accounts store the attempted username in `details`.
+
+### Email (`email`)
+
+| Endpoint | Access | Purpose |
+| --- | --- | --- |
+| `POST /api/v1/email/test` | `ADMIN` or `SUPER_ADMIN` + CSRF | Queue a test email to `{"to": "address"}`; returns 202 with `data: null` |
+| `GET /api/v1/email/outbox` | `ADMIN` or `SUPER_ADMIN` | Paginated outbox (section 8 shape), newest first; optional `status` (`pending`, `sent`, `failed`) |
+| `POST /api/v1/email/outbox/{email_id}/retry` | `ADMIN` or `SUPER_ADMIN` + CSRF | Requeue a `failed` message (attempts reset); 409 `EMAIL_NOT_FAILED` otherwise, 404 `EMAIL_NOT_FOUND` if missing |
+
+Outbox items have `id`, `createdAt`, `recipients` (array), `subject`, `status`, `attempts`,
+`nextAttemptAt`, `sentAt` and `lastError`. Message bodies are not returned. An invalid `to`
+address is a 422 validation error; a message the server's own checks reject is 400
+`EMAIL_INVALID_MESSAGE`. Audit actions: `email.test` and `email.retry`.
+
+## 10. Changing the contract
 
 1. Change backend schemas/routes and tests.
 2. `backend`: `uv run python -m app.openapi_export`.

@@ -1,3 +1,7 @@
+import { PuzzlePieceIcon } from '@heroicons/react/24/outline'
+
+import { Alert, Card, CardBody, EmptyState, PageHeader, Spinner } from '@/platform/ui'
+
 type HomeProps = {
   appName: string
   modules: string[]
@@ -5,27 +9,25 @@ type HomeProps = {
 
 export function Home({ appName, modules }: HomeProps) {
   return (
-    <section className="space-y-2">
-      <h1 className="text-2xl font-semibold">{appName}</h1>
-      <p className="text-slate-600">
-        {modules.length > 0 ? `Enabled modules: ${modules.join(', ')}` : 'No optional modules are enabled.'}
-      </p>
-    </section>
-  )
-}
-
-export function NotFound() {
-  return (
-    <section className="space-y-2">
-      <h1 className="text-2xl font-semibold">Page not found</h1>
-      <p className="text-slate-600">The page you requested does not exist.</p>
-    </section>
+    <div className="space-y-6">
+      <PageHeader title={appName} />
+      <Card>
+        {modules.length > 0 ? (
+          <CardBody>
+            <p className="text-fg-muted">{`Enabled modules: ${modules.join(', ')}`}</p>
+          </CardBody>
+        ) : (
+          <EmptyState icon={PuzzlePieceIcon} title="No optional modules are enabled." />
+        )}
+      </Card>
+    </div>
   )
 }
 
 export function Loading() {
   return (
-    <p role="status" className="p-8 text-slate-600">
+    <p role="status" className="flex items-center gap-3 p-8 text-fg-muted">
+      <Spinner label={null} />
       Loading…
     </p>
   )
@@ -33,9 +35,10 @@ export function Loading() {
 
 export function StartupError({ message }: { message: string }) {
   return (
-    <div role="alert" className="m-8 rounded-md border border-red-200 bg-red-50 p-4 text-red-800">
-      <p className="font-semibold">The application could not start.</p>
-      <p className="text-sm">{message}</p>
+    <div className="p-8">
+      <Alert tone="danger" role="alert" title="The application could not start.">
+        {message}
+      </Alert>
     </div>
   )
 }

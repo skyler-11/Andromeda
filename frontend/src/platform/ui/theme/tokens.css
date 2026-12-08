@@ -1,0 +1,220 @@
+/*
+ * Andromeda design tokens. Apps re-brand in src/app/brand.css, which is imported after this file.
+ * Components use the semantic colours (canvas, surface, fg, action ...) so that both themes and
+ * re-branding work without touching component code. The contrast test reads this file: keep it to
+ * flat blocks of custom properties.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme static {
+  /* Only the palette below exists, so screens cannot drift to ad-hoc colours. */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-primary-50: #f0f8ff;
+  --color-primary-100: #dcefff;
+  --color-primary-200: #bfe2ff;
+  --color-primary-300: #9cd1ff;
+  --color-primary-400: #75c0ff;
+  --color-primary-500: #4ea5ee;
+  --color-primary-600: #2f87d3;
+  --color-primary-700: #226bad;
+  --color-primary-800: #1e578b;
+  --color-primary-900: #1c4870;
+  --color-primary-950: #132e4a;
+
+  --color-secondary-50: #eff0fa;
+  --color-secondary-100: #e1e3f6;
+  --color-secondary-200: #c6c9ee;
+  --color-secondary-300: #a2a6e2;
+  --color-secondary-400: #7b7fd2;
+  --color-secondary-500: #5c60bf;
+  --color-secondary-600: #4547a5;
+  --color-secondary-700: #2b2d80;
+  --color-secondary-800: #252769;
+  --color-secondary-900: #1e1f52;
+  --color-secondary-950: #131435;
+
+  --color-neutral-50: #f8fafc;
+  --color-neutral-100: #f1f5f9;
+  --color-neutral-200: #e2e8f0;
+  --color-neutral-300: #cbd5e1;
+  --color-neutral-400: #94a3b8;
+  --color-neutral-500: #64748b;
+  --color-neutral-600: #475569;
+  --color-neutral-700: #334155;
+  --color-neutral-800: #1e293b;
+  --color-neutral-900: #0f172a;
+  --color-neutral-950: #020617;
+
+  --color-danger-50: #fef2f2;
+  --color-danger-100: #fee2e2;
+  --color-danger-200: #fecaca;
+  --color-danger-300: #fca5a5;
+  --color-danger-400: #f87171;
+  --color-danger-500: #ef4444;
+  --color-danger-600: #dc2626;
+  --color-danger-700: #b91c1c;
+  --color-danger-800: #991b1b;
+  --color-danger-900: #7f1d1d;
+  --color-danger-950: #450a0a;
+
+  --color-warning-50: #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-200: #fde68a;
+  --color-warning-300: #fcd34d;
+  --color-warning-400: #fbbf24;
+  --color-warning-500: #f59e0b;
+  --color-warning-600: #d97706;
+  --color-warning-700: #b45309;
+  --color-warning-800: #92400e;
+  --color-warning-900: #78350f;
+  --color-warning-950: #451a03;
+
+  --color-success-50: #f0fdf4;
+  --color-success-100: #dcfce7;
+  --color-success-200: #bbf7d0;
+  --color-success-300: #86efac;
+  --color-success-400: #4ade80;
+  --color-success-500: #22c55e;
+  --color-success-600: #16a34a;
+  --color-success-700: #15803d;
+  --color-success-800: #166534;
+  --color-success-900: #14532d;
+  --color-success-950: #052e16;
+
+  --color-info-50: #f0f9ff;
+  --color-info-100: #e0f2fe;
+  --color-info-200: #bae6fd;
+  --color-info-300: #7dd3fc;
+  --color-info-400: #38bdf8;
+  --color-info-500: #0ea5e9;
+  --color-info-600: #0284c7;
+  --color-info-700: #0369a1;
+  --color-info-800: #075985;
+  --color-info-900: #0c4a6e;
+  --color-info-950: #082f49;
+}
+
+:root,
+.light {
+  --app-canvas: var(--color-neutral-50);
+  --app-surface: var(--color-white);
+  --app-surface-muted: var(--color-neutral-100);
+  --app-fg: var(--color-neutral-900);
+  --app-fg-muted: var(--color-neutral-600);
+  --app-border: var(--color-neutral-200);
+  --app-border-strong: var(--color-neutral-500);
+  --app-ring: var(--color-primary-600);
+  --app-accent: var(--color-primary-700);
+  --app-selected: var(--color-primary-100);
+  --app-on-selected: var(--color-secondary-700);
+  --app-action: var(--color-primary-400);
+  --app-action-hover: var(--color-primary-300);
+  --app-action-edge: var(--color-primary-600);
+  --app-on-action: var(--color-secondary-700);
+  --app-action-alt: var(--color-secondary-700);
+  --app-action-alt-hover: var(--color-secondary-800);
+  --app-on-action-alt: var(--color-white);
+  --app-danger-solid: var(--color-danger-700);
+  --app-danger-solid-hover: var(--color-danger-800);
+  --app-on-danger-solid: var(--color-white);
+  --app-info-soft: var(--color-info-50);
+  --app-info-soft-fg: var(--color-info-800);
+  --app-info-soft-border: var(--color-info-200);
+  --app-success-soft: var(--color-success-50);
+  --app-success-soft-fg: var(--color-success-800);
+  --app-success-soft-border: var(--color-success-200);
+  --app-warning-soft: var(--color-warning-50);
+  --app-warning-soft-fg: var(--color-warning-800);
+  --app-warning-soft-border: var(--color-warning-200);
+  --app-danger-soft: var(--color-danger-50);
+  --app-danger-soft-fg: var(--color-danger-800);
+  --app-danger-soft-border: var(--color-danger-200);
+  --app-chart-1: var(--color-primary-600);
+  --app-chart-2: var(--color-secondary-700);
+  --app-chart-3: var(--color-success-600);
+  --app-chart-4: var(--color-warning-600);
+  --app-chart-5: var(--color-danger-600);
+  --app-chart-6: var(--color-info-700);
+}
+
+.dark {
+  --app-canvas: var(--color-neutral-950);
+  --app-surface: var(--color-neutral-900);
+  --app-surface-muted: var(--color-neutral-800);
+  --app-fg: var(--color-neutral-50);
+  --app-fg-muted: var(--color-neutral-300);
+  --app-border: var(--color-neutral-700);
+  --app-border-strong: var(--color-neutral-400);
+  --app-ring: var(--color-primary-400);
+  --app-accent: var(--color-primary-300);
+  --app-selected: var(--color-secondary-800);
+  --app-on-selected: var(--color-primary-200);
+  --app-action: var(--color-primary-400);
+  --app-action-hover: var(--color-primary-300);
+  --app-action-edge: var(--color-primary-400);
+  --app-on-action: var(--color-secondary-700);
+  --app-action-alt: var(--color-secondary-300);
+  --app-action-alt-hover: var(--color-secondary-200);
+  --app-on-action-alt: var(--color-secondary-950);
+  --app-danger-solid: var(--color-danger-600);
+  --app-danger-solid-hover: var(--color-danger-700);
+  --app-on-danger-solid: var(--color-white);
+  --app-info-soft: var(--color-info-950);
+  --app-info-soft-fg: var(--color-info-200);
+  --app-info-soft-border: var(--color-info-800);
+  --app-success-soft: var(--color-success-950);
+  --app-success-soft-fg: var(--color-success-200);
+  --app-success-soft-border: var(--color-success-800);
+  --app-warning-soft: var(--color-warning-950);
+  --app-warning-soft-fg: var(--color-warning-200);
+  --app-warning-soft-border: var(--color-warning-800);
+  --app-danger-soft: var(--color-danger-950);
+  --app-danger-soft-fg: var(--color-danger-200);
+  --app-danger-soft-border: var(--color-danger-800);
+  --app-chart-1: var(--color-primary-400);
+  --app-chart-2: var(--color-secondary-300);
+  --app-chart-3: var(--color-success-400);
+  --app-chart-4: var(--color-warning-400);
+  --app-chart-5: var(--color-danger-400);
+  --app-chart-6: var(--color-info-300);
+}
+
+@theme inline {
+  --color-canvas: var(--app-canvas);
+  --color-surface: var(--app-surface);
+  --color-surface-muted: var(--app-surface-muted);
+  --color-fg: var(--app-fg);
+  --color-fg-muted: var(--app-fg-muted);
+  --color-border: var(--app-border);
+  --color-border-strong: var(--app-border-strong);
+  --color-ring: var(--app-ring);
+  --color-accent: var(--app-accent);
+  --color-selected: var(--app-selected);
+  --color-on-selected: var(--app-on-selected);
+  --color-action: var(--app-action);
+  --color-action-hover: var(--app-action-hover);
+  --color-action-edge: var(--app-action-edge);
+  --color-on-action: var(--app-on-action);
+  --color-action-alt: var(--app-action-alt);
+  --color-action-alt-hover: var(--app-action-alt-hover);
+  --color-on-action-alt: var(--app-on-action-alt);
+  --color-danger-solid: var(--app-danger-solid);
+  --color-danger-solid-hover: var(--app-danger-solid-hover);
+  --color-on-danger-solid: var(--app-on-danger-solid);
+  --color-info-soft: var(--app-info-soft);
+  --color-info-soft-fg: var(--app-info-soft-fg);
+  --color-info-soft-border: var(--app-info-soft-border);
+  --color-success-soft: var(--app-success-soft);
+  --color-success-soft-fg: var(--app-success-soft-fg);
+  --color-success-soft-border: var(--app-success-soft-border);
+  --color-warning-soft: var(--app-warning-soft);
+  --color-warning-soft-fg: var(--app-warning-soft-fg);
+  --color-warning-soft-border: var(--app-warning-soft-border);
+  --color-danger-soft: var(--app-danger-soft);
+  --color-danger-soft-fg: var(--app-danger-soft-fg);
+  --color-danger-soft-border: var(--app-danger-soft-border);
+}

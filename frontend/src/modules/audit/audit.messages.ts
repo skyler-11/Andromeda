@@ -1,0 +1,38 @@
+export const AUDIT_TEXT = {
+  nav: 'Audit log',
+  title: 'Audit log',
+  description: 'Who did what, and when. Newest first.',
+  caption: 'Audit events',
+  loading: 'Loading audit events…',
+  empty: 'No events match these filters.',
+  filters: {
+    action: 'Action',
+    allActions: 'All actions',
+    outcome: 'Outcome',
+    allOutcomes: 'All outcomes',
+    actor: 'Actor',
+    actorPlaceholder: 'Username',
+    from: 'From',
+    to: 'To',
+    clear: 'Clear filters',
+  },
+  outcomes: { success: 'Success', failure: 'Failure' },
+  columns: { time: 'Time', action: 'Action', outcome: 'Outcome', actor: 'Actor', target: 'Target', clientIp: 'Client IP' },
+  invalidRange: 'The start date must be on or before the end date.',
+  retry: 'Retry',
+  none: '-',
+  itemLabel: { one: 'event', other: 'events' },
+  details: {
+    open: (id: number) => `Details for event ${id}`,
+    button: 'Details',
+    title: (id: number) => `Event ${id}`,
+    requestId: 'Request ID',
+    copy: 'Copy request ID',
+    copied: 'Request ID copied.',
+    copyFailed: 'The request ID could not be copied. Select it and copy it manually.',
+    empty: 'No further details were recorded.',
+    close: 'Close',
+  },
+} as const
+
+export const AUDIT_ERROR_CODES = { invalidRange: 'AUDIT_INVALID_RANGE' } as const

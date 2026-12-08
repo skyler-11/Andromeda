@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 
+import { ForbiddenPage } from '@/platform/errors/ErrorPage.view'
 import { Loading, StartupError } from '@/platform/pages/pages.view'
 
-import { AuthContext, useAuth, useAuthSession } from './auth.hook'
+import type { Role } from './auth.api'
+import { AuthContext, useAuth, useAuthSession, useCurrentUser } from './auth.hook'
 import { ChangePasswordPage } from './ChangePassword.view'
+import { hasRole } from './roles'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const auth = useAuthSession()
@@ -22,4 +25,13 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }
   if (state.user.mustChangePassword) return <ChangePasswordPage forced />
   return children
+}
+
+/**
+ * Shows the 403 page to signed-in users below `minRole`. Navigation only: the server enforces
+ * permissions, and a role change mid-session re-renders this guard with the refreshed user.
+ */
+export function RequireRole({ minRole, children }: { minRole: Role; children: ReactNode }) {
+  const user = useCurrentUser()
+  return hasRole(user.role, minRole) ? children : <ForbiddenPage />
 }

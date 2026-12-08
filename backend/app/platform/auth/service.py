@@ -5,8 +5,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from app.platform.audit import (
+    AuditEvent,
+    AuditOutcome,
+    AuditRecorder,
+    AuditValue,
+    NullAuditRecorder,
+)
 from app.platform.auth import passwords, tokens
 from app.platform.auth.constants import (
+    AuthAuditActions,
     AuthConfigErrors,
     AuthErrorCodes,
     AuthErrorMessages,
@@ -105,24 +113,58 @@ def normalize_username(username: str) -> str:
 
 
 class AuthService:
-    def __init__(self, repository: AuthRepository, runtime: AuthRuntime) -> None:
+    def __init__(
+        self,
+        repository: AuthRepository,
+        runtime: AuthRuntime,
+        audit: AuditRecorder | None = None,
+    ) -> None:
         self.repo = repository
         self.runtime = runtime
+        self.audit = audit or NullAuditRecorder()
         self.log = get_logger()
+
+    def _audit(
+        self,
+        action: str,
+        user: User | None,
+        outcome: AuditOutcome = "success",
+        **details: AuditValue,
+    ) -> None:
+        event = AuditEvent(
+            action=action,
+            actor_id=user.id if user is not None else None,
+            actor_username=user.username if user is not None else None,
+            outcome=outcome,
+            details=details,
+        )
+        self.audit.record(self.repo.session, event)
 
     def login(self, username: str, password: str) -> tuple[Principal, SessionTokens]:
         now = self.runtime.clock()
-        user = self.repo.user_by_username(normalize_username(username))
+        normalized = normalize_username(username)
+        user = self.repo.user_by_username(normalized)
         if user is None or not user.is_active:
             passwords.burn_verification(password)
             self.log.info(AuthLogEvents.LOGIN_FAILED, reason="unknown_or_inactive")
+            # The attempted name is kept for investigating guessing; the account may not exist.
+            self._audit(
+                AuthAuditActions.LOGIN,
+                None,
+                "failure",
+                reason="unknown_or_inactive",
+                username=normalized[:150],
+            )
+            self.repo.commit()
             raise AppError(
                 401, AuthErrorMessages.INVALID_CREDENTIALS, AuthErrorCodes.INVALID_CREDENTIALS
             )
         if user.locked_until is not None and user.locked_until > now:
+            self._audit(AuthAuditActions.LOGIN, user, "failure", reason="locked")
+            self.repo.commit()
             raise AppError(423, AuthErrorMessages.ACCOUNT_LOCKED, AuthErrorCodes.ACCOUNT_LOCKED)
         if not passwords.verify_password(user.password_hash, password):
-            self._record_failure(user.id, now)
+            self._record_failure(user, now)
             raise AppError(
                 401, AuthErrorMessages.INVALID_CREDENTIALS, AuthErrorCodes.INVALID_CREDENTIALS
             )
@@ -144,18 +186,22 @@ class AuthService:
                 expires_at=now + self.runtime.session_lifetime,
             )
         )
+        self._audit(AuthAuditActions.LOGIN, user)
         self.repo.commit()
         self.log.info(AuthLogEvents.LOGIN_SUCCEEDED, user_id=user.id)
         return _principal(user, session_id), self._tokens(user.id, session_id, refresh, now)
 
-    def _record_failure(self, user_id: int, now: datetime) -> None:
+    def _record_failure(self, user: User, now: datetime) -> None:
         settings = self.runtime.settings
         lock_until = now + timedelta(minutes=settings.lockout_minutes)
-        locked = self.repo.record_failed_login(user_id, settings.lockout_threshold, lock_until)
-        self.repo.commit()
-        self.log.info(AuthLogEvents.LOGIN_FAILED, reason="wrong_password", user_id=user_id)
+        locked = self.repo.record_failed_login(user.id, settings.lockout_threshold, lock_until)
+        self._audit(AuthAuditActions.LOGIN, user, "failure", reason="wrong_password")
         if locked:
-            self.log.warning(AuthLogEvents.ACCOUNT_LOCKED, user_id=user_id)
+            self._audit(AuthAuditActions.ACCOUNT_LOCKED, user, "failure")
+        self.repo.commit()
+        self.log.info(AuthLogEvents.LOGIN_FAILED, reason="wrong_password", user_id=user.id)
+        if locked:
+            self.log.warning(AuthLogEvents.ACCOUNT_LOCKED, user_id=user.id)
 
     def refresh(
         self, refresh_token: str | None, csrf_header: str | None
@@ -191,6 +237,7 @@ class AuthService:
             if auth_session.rotated_at is not None and now - auth_session.rotated_at <= grace:
                 return _principal(user, auth_session.id), None
             # An old token reappeared after the grace window: assume it was stolen.
+            self._audit(AuthAuditActions.REFRESH_REUSE, user, "failure")
             self._revoke(auth_session.id, now)
             self.log.warning(AuthLogEvents.REFRESH_REUSE_DETECTED, user_id=user.id)
         raise _unauthenticated()
@@ -217,6 +264,7 @@ class AuthService:
         if found is None or not tokens.tokens_match(found[0].refresh_hash, refresh_token or ""):
             return
         self.verify_csrf(found[0].id, csrf_header)
+        self._audit(AuthAuditActions.LOGOUT, found[1])
         self._revoke(found[0].id, self.runtime.clock())
         self.log.info(AuthLogEvents.LOGGED_OUT, user_id=found[1].id)
 
@@ -271,6 +319,7 @@ class AuthService:
         self.repo.set_password(user.id, passwords.hash_password(new), must_change=False)
         # Other devices may hold a session opened with the old password.
         self.repo.revoke_other_sessions(user.id, principal.session_id, now)
+        self._audit(AuthAuditActions.PASSWORD_CHANGED, user)
         self.repo.commit()
         self.log.info(AuthLogEvents.PASSWORD_CHANGED, user_id=user.id)
         # The bulk update above also synchronized this loaded user object.

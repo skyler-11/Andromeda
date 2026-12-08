@@ -116,6 +116,13 @@ read base settings
   is only UX; backend authorization remains authoritative.
 - Default module list is empty. The sample workflow is an explicit example feature/module, not
   secretly enabled platform behavior.
+- Providers: the platform defines an interface and a do-nothing default, and an enabled module
+  may supply the implementation through the registrar. The first provider is the audit trail:
+  platform code records `AuditEvent`s through `AuditRecorder` in the caller's transaction, and the
+  `audit` module registers a database-backed recorder (`Registrar.set_audit_recorder`). Two
+  modules providing the same provider is a startup error.
+- `openapi.json` is exported with every catalog module enabled, so the frontend has types for
+  all module APIs and shows only the modules `/api/v1/meta` reports as enabled.
 
 ## 5. Settings and deployment identity
 

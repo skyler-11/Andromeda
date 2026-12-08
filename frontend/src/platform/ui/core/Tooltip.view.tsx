@@ -1,0 +1,57 @@
+import { cloneElement, useEffect, useId, useState, type ReactElement, type ReactNode } from 'react'
+
+import { cn } from '@/platform/ui/cn'
+
+type TooltipTarget = ReactElement<{ 'aria-describedby'?: string }>
+
+type TooltipProps = {
+  content: ReactNode
+  /** One focusable element; it gets `aria-describedby` pointing at the tooltip. */
+  children: TooltipTarget
+  placement?: 'top' | 'bottom'
+  className?: string
+}
+
+const placements = { top: 'bottom-full mb-2', bottom: 'top-full mt-2' }
+
+/** Supplementary text on hover and keyboard focus; Escape hides it. Never put essential text here. */
+export function Tooltip({ content, children, placement = 'top', className }: TooltipProps) {
+  const id = useId()
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
+
+  const describedBy = [children.props['aria-describedby'], open ? id : undefined].filter(Boolean).join(' ')
+  return (
+    <span
+      className="relative inline-flex"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+    >
+      {cloneElement(children, { 'aria-describedby': describedBy || undefined })}
+      {open && (
+        <span
+          id={id}
+          role="tooltip"
+          className={cn(
+            'pointer-events-none absolute left-1/2 z-50 w-max max-w-64 -translate-x-1/2 rounded-md',
+            'bg-fg px-2 py-1 text-xs text-surface shadow-lg',
+            placements[placement],
+            className,
+          )}
+        >
+          {content}
+        </span>
+      )}
+    </span>
+  )
+}

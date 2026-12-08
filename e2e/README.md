@@ -1,0 +1,31 @@
+# End-to-end tests
+
+Playwright drives Chromium against the **built frontend served by the real backend**, which is
+the same one-process setup as the Windows deployment, on a fresh SQLite database with the `audit`
+and `email` modules enabled.
+
+```bash
+cd e2e
+npm ci
+npm run install-browsers   # once per machine
+npm test                   # builds the frontend, starts the backend on port 8765, runs the tests
+npm run typecheck
+```
+
+Requirements: `uv` and the backend dependencies (`cd backend && uv sync`), plus the frontend
+dependencies (`cd frontend && npm ci`).
+
+- `scripts/start-server.mjs` builds the frontend, creates a temporary database, applies the
+  migrations, creates the administrator from `settings.json` and starts Uvicorn. Each run removes
+  earlier runs' databases.
+- The test server uses plain HTTP with `AUTH_COOKIE_SECURE=false`. Its email settings point at a
+  closed local port with one attempt, so the retry path can be tested within seconds; no email is
+  ever sent.
+- Tests run one at a time against one shared server. Each test signs in itself and uses unique
+  names, so it does not depend on earlier tests.
+- Find elements by role and accessible name, as users and screen readers do. A test that cannot
+  find an element by name usually points to an accessibility gap.
+- On failure, traces and screenshots are kept in `test-results/` (CI uploads the HTML report).
+  Open a trace with `npx playwright show-trace <path>/trace.zip`.
+
+All credentials and addresses here are synthetic.

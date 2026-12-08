@@ -10,6 +10,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
+from app.platform.audit import AuditRecorder, get_audit_recorder
 from app.platform.auth.constants import CSRF_HEADER, UNSAFE_METHODS, AuthErrorCodes
 from app.platform.auth.constants import AuthErrorMessages as Msg
 from app.platform.auth.models import ROLE_RANK, Role
@@ -27,8 +28,9 @@ def get_auth_runtime(request: Request) -> AuthRuntime:
 def get_auth_service(
     session: Annotated[Session, Depends(get_session)],
     runtime: Annotated[AuthRuntime, Depends(get_auth_runtime)],
+    audit: Annotated[AuditRecorder, Depends(get_audit_recorder)],
 ) -> AuthService:
-    return AuthService(AuthRepository(session), runtime)
+    return AuthService(AuthRepository(session), runtime, audit)
 
 
 def authenticated_principal(

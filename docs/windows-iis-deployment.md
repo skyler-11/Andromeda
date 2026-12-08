@@ -85,7 +85,7 @@ Like DIANA, the server keeps settings and secrets apart:
 | Path | Holds | Created by |
 | --- | --- | --- |
 | `.env` | Settings only: production values from `env.server.example`, SQLite in `data\` | First run copies `.env.example`; never overwritten |
-| `secrets\app.env` | Passwords and keys. Overrides `.env` (the app loads `.env`, then this file) | First run generates `AUTH_SECRET_KEY`; the database password prompt adds `APP_DATABASE_URL` |
+| `secrets\app.env` | Passwords and keys. Overrides `.env` (the app loads `.env`, then this file) | First run generates `AUTH_SECRET_KEY`; one-time prompts add `APP_DATABASE_URL` (database password) and `EMAIL_SMTP_PASSWORD` (email module with an SMTP login) |
 | `certs\` | Corporate CA in PEM form, e.g. `certs\ca.cer` | The operator; see below |
 
 `.env` and `secrets\` are restricted to SYSTEM, Administrators and the installing user, plus read

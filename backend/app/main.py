@@ -8,11 +8,13 @@ from fastapi import FastAPI
 from app.features import register_features
 from app.modules import MODULE_CATALOG
 from app.platform import routes
+from app.platform.audit import NullAuditRecorder
 from app.platform.auth import routes as auth_routes
 from app.platform.auth import user_routes
 from app.platform.auth.service import AuthRuntime
 from app.platform.constants import LogEvents
 from app.platform.database import Database
+from app.platform.email import NullEmailSender
 from app.platform.errors import register_error_handlers
 from app.platform.logging import configure_logging, get_logger
 from app.platform.middleware import RequestContextMiddleware
@@ -70,6 +72,8 @@ def create_app(
         module.spec.register(registrar, module.settings)
         log.info(LogEvents.MODULE_ENABLED, module=module.spec.name)
     register_features(registrar)
+    app.state.audit = registrar.audit_recorder or NullAuditRecorder()
+    app.state.email = registrar.email_sender or NullEmailSender()
     if settings.static_dir is not None:
         mount_spa(app, settings.static_dir, prefix)
     return app

@@ -1,0 +1,81 @@
+// Starts the backend serving a fresh frontend build on a new SQLite database, for Playwright.
+// Synthetic credentials only.
+import { spawn, spawnSync } from 'node:child_process'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import settings from '../settings.json' with { type: 'json' }
+
+const PORT = String(settings.port)
+
+const root = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..')
+const backend = join(root, 'backend')
+const frontend = join(root, 'frontend')
+const dist = join(frontend, 'dist')
+
+function run(command, args, options) {
+  const result = spawnSync(command, args, { stdio: 'inherit', ...options })
+  if (result.status !== 0) {
+    throw new Error(`${command} ${args.join(' ')} failed with exit code ${result.status}`)
+  }
+}
+
+// npm is a .cmd script on Windows, so it needs a shell; a fixed string avoids passing arguments.
+const build = spawnSync('npm run build', { cwd: frontend, stdio: 'inherit', shell: true })
+if (build.status !== 0) throw new Error(`Frontend build failed with exit code ${build.status}`)
+
+// Playwright stops this script abruptly, so earlier runs' databases are removed here instead.
+for (const entry of readdirSync(tmpdir())) {
+  if (entry.startsWith('andromeda-e2e-')) {
+    try {
+      rmSync(join(tmpdir(), entry), { recursive: true, force: true })
+    } catch {
+      // Still in use by another run; leave it.
+    }
+  }
+}
+const workDir = mkdtempSync(join(tmpdir(), 'andromeda-e2e-'))
+const env = {
+  ...process.env,
+  APP_ENVIRONMENT: 'development',
+  APP_DATABASE_URL: `sqlite:///${join(workDir, 'app.db').replaceAll('\\', '/')}`,
+  APP_STATIC_DIR: dist,
+  APP_MODULES: 'audit,email',
+  APP_LOG_JSON: 'false',
+  AUTH_SECRET_KEY: 'e2e-secret-key-that-is-long-enough-0123456789',
+  // Plain HTTP on loopback in tests; real deployments keep secure cookies behind HTTPS.
+  AUTH_COOKIE_SECURE: 'false',
+  // Nothing listens on port 9, so every delivery fails at once and the retry path is testable.
+  EMAIL_SMTP_HOST: '127.0.0.1',
+  EMAIL_SMTP_PORT: '9',
+  EMAIL_SMTP_SECURITY: 'none',
+  EMAIL_FROM_ADDRESS: 'app@example.test',
+  EMAIL_MAX_ATTEMPTS: '1',
+  EMAIL_POLL_SECONDS: '1',
+  EMAIL_TIMEOUT_SECONDS: '2',
+}
+
+run('uv', ['run', 'alembic', 'upgrade', 'head'], { cwd: backend, env })
+run(
+  'uv',
+  ['run', 'python', '-m', 'app.manage', 'create-superadmin', '--username', settings.admin.username, '--password-stdin'],
+  { cwd: backend, env, input: `${settings.admin.password}\n`, stdio: ['pipe', 'inherit', 'inherit'] },
+)
+
+const server = spawn(
+  'uv',
+  ['run', 'uvicorn', 'app.main:create_app', '--factory', '--host', '127.0.0.1', '--port', PORT],
+  { cwd: backend, env, stdio: 'inherit' },
+)
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    server.kill()
+  })
+}
+server.on('exit', (code) => {
+  rmSync(workDir, { recursive: true, force: true })
+  process.exit(code ?? 0)
+})

@@ -1,0 +1,35 @@
+import { appStorageKey, readStorage, writeStorage } from '@/platform/ui/storage'
+
+export type ThemeMode = 'light' | 'dark' | 'system'
+export type ResolvedTheme = 'light' | 'dark'
+
+export const THEME_MODES: readonly ThemeMode[] = ['light', 'dark', 'system']
+export const THEME_STORAGE_KEY = appStorageKey('theme')
+
+function isThemeMode(value: unknown): value is ThemeMode {
+  return THEME_MODES.some((mode) => mode === value)
+}
+
+export function readThemeMode(): ThemeMode {
+  const stored = readStorage(THEME_STORAGE_KEY)
+  return isThemeMode(stored) ? stored : 'system'
+}
+
+export function saveThemeMode(mode: ThemeMode): void {
+  writeStorage(THEME_STORAGE_KEY, mode)
+}
+
+/** The operating system's colour-scheme query; absent in some embedded browsers and in jsdom. */
+export function darkSchemeQuery(): MediaQueryList | undefined {
+  return typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : undefined
+}
+
+export function resolveTheme(mode: ThemeMode): ResolvedTheme {
+  if (mode !== 'system') return mode
+  return darkSchemeQuery()?.matches ? 'dark' : 'light'
+}
+
+export function applyTheme(theme: ResolvedTheme, root: HTMLElement = document.documentElement): void {
+  root.classList.toggle('dark', theme === 'dark')
+  root.style.colorScheme = theme
+}

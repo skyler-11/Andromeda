@@ -1,0 +1,149 @@
+"""Audit log module: off by default, records platform events atomically when enabled."""
+
+from collections.abc import Callable
+from datetime import timedelta
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.modules.audit import AUDIT
+from app.modules.audit.models import AuditEntry
+from app.modules.audit.recorder import DatabaseAuditRecorder
+from app.modules.audit.retention import purge_expired
+from app.platform.audit import AuditEvent
+from app.platform.auth.models import Role
+from app.platform.modules import ModuleConfigError, Registrar
+from tests.helpers import FakeClock, add_user, csrf, error_code, login
+
+EVENTS = "/api/v1/audit/events"
+CATALOG = (AUDIT,)
+NEW_USER = {
+    "username": "bob",
+    "displayName": "Bob",
+    "role": "USER",
+    "temporaryPassword": "temporary-password-123",
+}
+
+
+def _entries(client: TestClient) -> list[AuditEntry]:
+    app: Any = client.app
+    with app.state.database.session_factory() as session:
+        return list(session.scalars(select(AuditEntry).order_by(AuditEntry.id)).all())
+
+
+@pytest.fixture
+def audited(make_client: Callable[..., TestClient]) -> TestClient:
+    return make_client(catalog=CATALOG, modules=["audit"])
+
+
+def test_disabled_module_records_nothing_and_has_no_routes(
+    make_client: Callable[..., TestClient],
+) -> None:
+    client = make_client(catalog=CATALOG)
+    add_user(client, "root", Role.ADMIN)
+
+    assert login(client, "root").status_code == 200
+    assert client.get(EVENTS).status_code == 404
+    assert _entries(client) == []
+
+
+def test_sign_in_attempts_are_recorded_with_request_context(audited: TestClient) -> None:
+    add_user(audited, "alice")
+
+    login(audited, "nobody")
+    login(audited, "alice", "wrong-password")
+    response = login(audited, "alice")
+
+    entries = _entries(audited)
+    assert [(e.action, e.outcome, e.actor_username) for e in entries] == [
+        ("auth.login", "failure", None),
+        ("auth.login", "failure", "alice"),
+        ("auth.login", "success", "alice"),
+    ]
+    assert '"username": "nobody"' in (entries[0].details or "")
+    assert entries[2].request_id == response.headers["X-Request-ID"]
+    assert entries[2].client_ip
+
+
+def test_admin_changes_are_recorded_only_when_they_commit(audited: TestClient) -> None:
+    add_user(audited, "root", Role.ADMIN)
+    login(audited, "root")
+
+    created = audited.post("/api/v1/admin/users", json=NEW_USER, headers=csrf(audited))
+    duplicate = audited.post("/api/v1/admin/users", json=NEW_USER, headers=csrf(audited))
+
+    assert created.status_code == 201
+    assert duplicate.status_code == 409
+    creates = [e for e in _entries(audited) if e.action == "users.create"]
+    assert len(creates) == 1
+    assert creates[0].actor_username == "root"
+    assert creates[0].target_type == "user"
+    assert creates[0].target_id == str(created.json()["data"]["id"])
+
+
+def test_admins_can_filter_and_page_the_trail(audited: TestClient) -> None:
+    add_user(audited, "root", Role.ADMIN)
+    add_user(audited, "alice")
+    login(audited, "alice", "wrong-password")
+    login(audited, "alice", "wrong-password")
+    login(audited, "root")
+
+    page = audited.get(EVENTS, params={"pageSize": 2}).json()["data"]
+    assert (page["total"], page["totalPages"], len(page["items"])) == (3, 2, 2)
+    assert page["items"][0]["actorUsername"] == "root"  # newest first
+
+    failures = audited.get(EVENTS, params={"outcome": "failure", "actor": "ALI"}).json()["data"]
+    assert failures["total"] == 2
+    assert failures["items"][0]["details"] == {"reason": "wrong_password"}
+
+    assert audited.get("/api/v1/audit/actions").json()["data"] == ["auth.login"]
+
+
+def test_trail_requires_an_administrator(audited: TestClient) -> None:
+    assert audited.get(EVENTS).status_code == 401
+
+    add_user(audited, "alice")
+    login(audited, "alice")
+    response = audited.get(EVENTS)
+    assert response.status_code == 403
+    assert error_code(response) == "FORBIDDEN"
+
+
+def test_inverted_time_range_is_rejected(audited: TestClient) -> None:
+    add_user(audited, "root", Role.ADMIN)
+    login(audited, "root")
+
+    response = audited.get(
+        EVENTS, params={"since": "2030-01-02T00:00:00Z", "until": "2030-01-01T00:00:00Z"}
+    )
+
+    assert response.status_code == 400
+    assert error_code(response) == "AUDIT_INVALID_RANGE"
+
+    naive = audited.get(EVENTS, params={"since": "2030-01-01T00:00:00"})
+    assert naive.status_code == 422
+
+
+def test_retention_deletes_only_expired_events(audited: TestClient, clock: FakeClock) -> None:
+    app: Any = audited.app
+    database = app.state.database
+    old, recent = FakeClock(clock.now - timedelta(days=400)), FakeClock(clock.now)
+    with database.session_factory() as session:
+        DatabaseAuditRecorder(old).record(session, AuditEvent(action="old"))
+        DatabaseAuditRecorder(recent).record(session, AuditEvent(action="recent"))
+        session.commit()
+
+    assert purge_expired(database, 0, clock) == 0
+    assert purge_expired(database, 365, clock) == 1
+    assert [entry.action for entry in _entries(audited)] == ["recent"]
+
+
+def test_only_one_module_may_provide_the_audit_recorder() -> None:
+    registrar = Registrar(app=FastAPI(), api_prefix="/api/v1")
+    registrar.set_audit_recorder(DatabaseAuditRecorder())
+
+    with pytest.raises(ModuleConfigError, match="audit"):
+        registrar.set_audit_recorder(DatabaseAuditRecorder())

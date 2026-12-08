@@ -4,7 +4,7 @@ The composition root passes a catalog of ModuleSpec objects. Only enabled module
 settings loaded and their register function called; disabled modules leave no trace.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from typing import Any
@@ -13,7 +13,9 @@ from fastapi import APIRouter, FastAPI
 from pydantic import ValidationError
 from pydantic_settings import BaseSettings
 
+from app.platform.audit import AuditRecorder
 from app.platform.constants import ModuleErrors
+from app.platform.email import EmailSender
 
 LifespanFactory = Callable[[FastAPI], AbstractAsyncContextManager[None]]
 
@@ -29,6 +31,8 @@ class Registrar:
     app: FastAPI
     api_prefix: str
     lifespans: list[LifespanFactory] = field(default_factory=list)
+    audit_recorder: AuditRecorder | None = None
+    email_sender: EmailSender | None = None
 
     def include_router(self, router: APIRouter, prefix: str = "") -> None:
         self.app.include_router(router, prefix=f"{self.api_prefix}{prefix}")
@@ -37,6 +41,18 @@ class Registrar:
         """Register startup/shutdown resources; shutdown runs in reverse order."""
         self.lifespans.append(factory)
 
+    def set_audit_recorder(self, recorder: AuditRecorder) -> None:
+        """Provide where audit events are stored. Only one provider may be enabled."""
+        if self.audit_recorder is not None:
+            raise ModuleConfigError(ModuleErrors.DUPLICATE_PROVIDER.format(provider="audit"))
+        self.audit_recorder = recorder
+
+    def set_email_sender(self, sender: EmailSender) -> None:
+        """Provide how email is delivered. Only one provider may be enabled."""
+        if self.email_sender is not None:
+            raise ModuleConfigError(ModuleErrors.DUPLICATE_PROVIDER.format(provider="email"))
+        self.email_sender = sender
+
 
 @dataclass(frozen=True)
 class ModuleSpec:
@@ -44,6 +60,8 @@ class ModuleSpec:
     register: Callable[[Registrar, Any], None]
     settings_cls: type[BaseSettings] | None = None
     requires: tuple[str, ...] = ()
+    # Placeholder environment values for required settings, used only to export the API contract.
+    contract_env: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

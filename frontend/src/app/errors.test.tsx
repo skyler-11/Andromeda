@@ -1,0 +1,59 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+
+import type { FrontendModule } from '@/platform/registry/registry'
+import { envelope, metaEnvelope, stubApi, testUser } from '@/test/api'
+
+import { App } from './App'
+
+function Broken(): never {
+  throw new Error('render failure')
+}
+
+const brokenModule: FrontendModule = {
+  name: 'broken',
+  nav: [{ label: 'Broken', path: '/broken' }],
+  routes: [{ path: 'broken', element: <Broken /> }],
+}
+
+function renderAt(path: string, role = 'USER') {
+  window.history.pushState({}, '', path)
+  stubApi({
+    '/api/v1/meta': { body: metaEnvelope(['broken']) },
+    '/api/v1/auth/me': envelope(testUser({ role })),
+  })
+  render(<App catalog={[brokenModule]} />)
+}
+
+const sidebar = () => screen.getByRole('navigation', { name: 'Main' })
+
+describe('error pages', () => {
+  it('shows 404 inside the shell for unknown paths', async () => {
+    renderAt('/no/such/page')
+
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+    expect(within(sidebar()).getByRole('link', { name: 'Home' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Go to the home page' }))
+    expect(await screen.findByRole('heading', { name: 'Test App' })).toBeInTheDocument()
+  })
+
+  it('shows 403 inside the shell when a user opens an administrator page', async () => {
+    renderAt('/admin/users')
+
+    expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeInTheDocument()
+    expect(screen.getByText('You do not have permission to view this page.')).toBeInTheDocument()
+    expect(within(sidebar()).queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
+  })
+
+  it('contains a crashing page to a 500 view in the shell and recovers on navigation', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    renderAt('/broken')
+
+    expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    await userEvent.click(within(sidebar()).getByRole('link', { name: 'Home' }))
+    expect(await screen.findByRole('heading', { name: 'Test App' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Something went wrong' })).not.toBeInTheDocument()
+  })
+})

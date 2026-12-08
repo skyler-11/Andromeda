@@ -25,7 +25,7 @@ Auth = Annotated[AuthService, Depends(get_auth_service)]
 
 
 def _management_service(auth: Auth) -> UserManagementService:
-    return UserManagementService(auth.repo, auth.runtime)
+    return UserManagementService(auth.repo, auth.runtime, auth.audit)
 
 
 Management = Annotated[UserManagementService, Depends(_management_service)]

@@ -8,6 +8,7 @@ from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.platform.constants import REQUEST_ID_HEADER
+from app.platform.request_context import RequestContext, bound_request
 
 _VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
@@ -43,13 +44,19 @@ class RequestContextMiddleware:
         request_id = _incoming_request_id(scope) or uuid.uuid4().hex
         # Exception handlers run outside this middleware, so they read the ID from request state.
         scope.setdefault("state", {})["request_id"] = request_id
+        # Uvicorn has already resolved X-Forwarded-For from the trusted local proxy (IIS).
+        client = scope.get("client")
+        context = RequestContext(request_id=request_id, client_ip=client[0] if client else None)
 
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
                 add_response_headers(MutableHeaders(scope=message), request_id)
             await send(message)
 
-        with structlog.contextvars.bound_contextvars(request_id=request_id):
+        with (
+            structlog.contextvars.bound_contextvars(request_id=request_id),
+            bound_request(context),
+        ):
             await self.app(scope, receive, send_with_headers)
 
 

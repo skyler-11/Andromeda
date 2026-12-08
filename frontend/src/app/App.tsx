@@ -7,6 +7,7 @@ import type { AppMeta } from '@/platform/meta/meta.api'
 import { useAppMeta } from '@/platform/meta/meta.hook'
 import { Loading, StartupError } from '@/platform/pages/pages.view'
 import type { FrontendModule } from '@/platform/registry/registry'
+import { UiProvider } from '@/platform/ui'
 
 import { buildRoutes } from './routes'
 
@@ -22,9 +23,17 @@ function ReadyApp({ meta, catalog }: { meta: AppMeta; catalog: readonly Frontend
   )
 }
 
-export function App({ catalog = MODULE_CATALOG }: { catalog?: readonly FrontendModule[] }) {
+function AppContent({ catalog }: { catalog: readonly FrontendModule[] }) {
   const state = useAppMeta()
   if (state.status === 'loading') return <Loading />
   if (state.status === 'error') return <StartupError message={state.error.message} />
   return <ReadyApp meta={state.meta} catalog={catalog} />
+}
+
+export function App({ catalog = MODULE_CATALOG }: { catalog?: readonly FrontendModule[] }) {
+  return (
+    <UiProvider>
+      <AppContent catalog={catalog} />
+    </UiProvider>
+  )
 }

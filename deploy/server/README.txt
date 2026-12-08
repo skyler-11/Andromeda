@@ -41,6 +41,10 @@ Oracle: set APP_DATABASE_URL in .env WITHOUT the password, e.g.
   oracle+oracledb://app_user@db-host:1521/?service_name=APPDB
 setup.bat / service.bat asks for the password once and stores it in secrets\app.env.
 
+Email (APP_MODULES=email): set EMAIL_SMTP_HOST, EMAIL_FROM_ADDRESS and, if the relay needs a
+login, EMAIL_SMTP_USERNAME in .env. The scripts ask for the SMTP password once and store it in
+secrets\app.env. Passwords containing "${" cannot be stored in .env files; choose another.
+
 
 A. BLACKBOX MODE (runs in a CMD window)
 ---------------------------------------

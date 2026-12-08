@@ -68,6 +68,23 @@ class CliMessages:
     USERS_EXIST: Final = "Accounts already exist; no administrator was created\n"
 
 
+class AuthAuditActions:
+    """Stable audit action names; reports and filters depend on them, so never rename."""
+
+    LOGIN: Final = "auth.login"
+    LOGOUT: Final = "auth.logout"
+    ACCOUNT_LOCKED: Final = "auth.account_locked"
+    REFRESH_REUSE: Final = "auth.refresh_reuse"
+    PASSWORD_CHANGED: Final = "auth.password_changed"
+    USER_CREATED: Final = "users.create"
+    USER_UPDATED: Final = "users.update"
+    USER_UNLOCKED: Final = "users.unlock"
+    USER_PASSWORD_RESET: Final = "users.password_reset"
+
+
+AUDIT_TARGET_USER: Final = "user"
+
+
 class AuthLogEvents:
     EPHEMERAL_SECRET: Final = "auth_ephemeral_secret"
     LOGIN_SUCCEEDED: Final = "login_succeeded"

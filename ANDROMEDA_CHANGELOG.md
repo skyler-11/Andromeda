@@ -36,9 +36,53 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Settings also load `secrets/app.env`, which overrides `.env`.
 - `APP_CA_BUNDLE` (PEM CA bundle) and `APP_TLS_VERIFY` (refused as `false` in production) for
   outbound TLS. Integrations use them through `app.platform.tls`.
+- Audit trail: a platform `AuditRecorder` interface records sign-in, sign-out, lockout,
+  refresh-token reuse, password change and administrator user changes in the same transaction
+  as the change. The first optional module, **`audit`** (`APP_MODULES=audit`), stores events in
+  an `audit_events` table, deletes them after `AUDIT_RETENTION_DAYS`, and serves a filtered,
+  paginated trail to administrators (`/api/v1/audit/events`, `/api/v1/audit/actions`).
+- `openapi.json` now includes every catalog module's API. Modules may declare placeholder
+  `contract_env` values so required settings do not block the export.
+- Email: a platform `EmailSender` interface and `compose()` layout (text plus escaped HTML) queue
+  mail in the caller's transaction. The **`email`** module (`APP_MODULES=email`, `EMAIL_*`
+  settings) stores mail in an `email_outbox` table and delivers it in the background over SMTP:
+  STARTTLS by default, TLS trust from `APP_CA_BUNDLE`, retries with back-off. Administrators can
+  send a test email, review the outbox and retry failed messages. The Windows deploy scripts ask
+  once for the SMTP password and store it in `secrets\app.env`.
 - Opt-in backend hosting of the built frontend through `APP_STATIC_DIR`. API paths keep the JSON
   404, dotfiles and path traversal are refused, and hashed assets are cached as immutable.
 - `create-superadmin --if-no-users`, which exits without prompting once any account exists.
+- Frontend design system in `frontend/src/platform/ui` (TypeScript; structure informed by the
+  DIANA frontend, code rewritten):
+  - Colour tokens: primary `#75C0FF` with navy `#2B2D80` text and secondary `#2B2D80`, with
+    contrast checked by tests in light and dark.
+  - Light, dark and system themes.
+  - A collapsible sidebar shell whose navigation items carry an icon, a section and a minimum
+    role.
+  - Core, form, feedback, data and chart components; charts use Chart.js (MIT) and load on
+    demand.
+  - Shared error pages (404, 403, 500, 503, session expired).
+  - A development-only gallery at `/dev/ui`.
+  - Apps re-brand by editing `src/app/brand.css`.
+- Administrator screens for the optional modules:
+  - **Audit log** (`/admin/audit`): filters, pagination and an event details dialog.
+  - **Email** (`/admin/email`): the outbox with a status filter, retry of failed messages, and
+    "Send test email".
+  - They appear only when the backend enables the module.
+- End-to-end tests (`e2e/`, Playwright) against the built frontend served by the real backend:
+  - sign-in, theme and not-found;
+  - the user lifecycle with a forced password change and role limits;
+  - the audit log;
+  - the email outbox and retry.
+
+  They run in CI after the backend and frontend jobs.
+
+### Changed
+
+- The account menu (change password, sign out) is a dropdown in the top bar, and users who open
+  a page above their role see the shared 403 page.
+- `.gitignore` ignores only runtime `data/` and `logs/` folders, so source folders with those
+  names are tracked.
 
 ### Fixed
 

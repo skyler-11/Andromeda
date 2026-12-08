@@ -9,6 +9,8 @@ from sqlalchemy.engine import Connection, Dialect
 
 # Import every model module here, including optional modules' models, so the single history
 # sees all tables whether or not a module is enabled.
+import app.modules.audit.models  # noqa: F401
+import app.modules.email.models  # noqa: F401
 import app.platform.auth.models  # noqa: F401
 from app.platform.database import Base, Database, UtcDateTime
 from app.platform.settings import PlatformSettings

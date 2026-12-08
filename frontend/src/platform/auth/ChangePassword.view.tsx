@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 
+import { Alert, Button, Card, Field, Input, PageHeader, ThemeToggle } from '@/platform/ui'
+
 import { useAuth } from './auth.hook'
-import { errorMessage, inputClass, labelClass, primaryButtonClass } from './form'
+import { errorMessage } from './form'
 import { FormError } from './form.view'
 
 const FIELDS = [
@@ -39,46 +41,47 @@ export function ChangePasswordPage({ forced = false }: { forced?: boolean }) {
     }
   }
 
-  const content = (
+  const form = (
     <form onSubmit={submit} className="w-full max-w-sm space-y-4">
-      <h1 className="text-xl font-semibold">Change password</h1>
-      {forced && <p className="text-sm text-slate-600">You must choose a new password before continuing.</p>}
       <FormError message={error} />
       {done && (
-        <p role="status" className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+        <Alert tone="success" role="status">
           Password changed. Other devices have been signed out.
-        </p>
+        </Alert>
       )}
       {FIELDS.map((field) => (
-        <div key={field.name} className="space-y-1">
-          <label htmlFor={field.name} className={labelClass}>
-            {field.label}
-          </label>
-          <input
-            id={field.name}
-            name={field.name}
-            type="password"
-            autoComplete={field.autoComplete}
-            required
-            className={inputClass}
-          />
-        </div>
+        <Field key={field.name} label={field.label} id={field.name}>
+          <Input name={field.name} type="password" autoComplete={field.autoComplete} required />
+        </Field>
       ))}
-      <button type="submit" disabled={pending} className={primaryButtonClass}>
+      <Button type="submit" fullWidth loading={pending}>
         {pending ? 'Saving…' : 'Change password'}
-      </button>
+      </Button>
       {forced && (
-        <button type="button" onClick={() => void signOut()} className="w-full text-sm text-slate-600 underline">
+        <Button variant="ghost" fullWidth onClick={() => void signOut()}>
           Sign out
-        </button>
+        </Button>
       )}
     </form>
   )
 
-  if (!forced) return content
+  if (!forced) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Change password" />
+        <Card className="max-w-md p-6">{form}</Card>
+      </div>
+    )
+  }
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 text-slate-900">
-      <div className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-sm">{content}</div>
+    <main className="relative flex min-h-screen items-center justify-center bg-canvas px-4 text-fg">
+      <div className="absolute top-3 right-3">
+        <ThemeToggle />
+      </div>
+      <Card className="w-full max-w-sm space-y-4 p-6">
+        <PageHeader title="Change password" description="You must choose a new password before continuing." />
+        {form}
+      </Card>
     </main>
   )
 }

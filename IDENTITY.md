@@ -164,8 +164,13 @@ administration screen (bounded pagination, role-scoped account management, locko
 forced temporary-password reset) are built and tested. A Windows/IIS deploy kit exists
 (`deploy\build.bat`; on the server `setup.bat`/`run.bat` for a CMD window or `service.bat` for a
 WinSW service, with IIS proxying to the same folder). Blackbox mode behind IIS with HTTPS is
-verified on a Windows test server; service mode and the update procedure are not yet. Import boundaries, API-type drift, lint, types and tests are checked
-locally and by a GitHub Actions workflow (not yet run on GitHub). Optional modules are not yet
-built; Oracle is not yet validated against a real database.
+verified on a Windows test server; service mode and the update procedure are not yet. A
+TypeScript design system (themes, sidebar shell, components, error pages) backs every screen.
+Two optional modules exist, `audit` (audit trail) and `email` (SMTP outbox with retries), each
+with admin screens and tests enabled and disabled. Import boundaries, API-type drift, lint,
+types, unit/integration tests and Playwright end-to-end tests are checked locally and by a
+GitHub Actions workflow (not yet run on GitHub). Oracle is not yet validated against a real
+database, and email has not been tried against a real SMTP relay.
 
-Next: verify the Windows/IIS kit on an authorized disposable host and validate Oracle separately.
+Next: verify service mode on the test server, try email against the real relay, and validate
+Oracle separately.

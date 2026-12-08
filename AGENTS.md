@@ -25,5 +25,7 @@ Entry point for any AI coding agent (Claude Code, GitHub Copilot, Codex, Cursor 
 | Frontend install | `frontend`: `npm ci` |
 | Frontend checks | `frontend`: `npm run lint` · `npm run typecheck` · `npm test` · `npm run build` |
 | Frontend dev server | `frontend`: `npm run dev` (proxies `/api` to the backend on port 8000) |
+| End-to-end tests | `e2e`: `npm ci` · `npm run install-browsers` (once) · `npm test` (builds the frontend and starts the backend itself; see [e2e/README.md](e2e/README.md)) |
+| Design system | Components in `frontend/src/platform/ui`; re-brand in `frontend/src/app/brand.css`; gallery at `/dev/ui` in `npm run dev`. See [docs/frontend-design-system.md](docs/frontend-design-system.md) |
 | API contract | `backend`: `uv run python -m app.openapi_export`, then `frontend`: `npm run gen:api`; commit both |
 | Changelog and releases | See [docs/RELEASING.md](docs/RELEASING.md): template changes go in `ANDROMEDA_CHANGELOG.md`, app changes in `CHANGELOG.md` |
