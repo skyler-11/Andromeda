@@ -109,11 +109,17 @@ made up. Copy from references by explicit file list, never whole folders; exclud
 
 ## Status
 
-Pre-alpha with a verified skeleton, local authentication, basic user management and an initial
-Windows/IIS deployment kit: platform core routes, a role-scoped account API and screen, cookie
-sessions with CSRF, Alembic migrations, frontend shell, architecture checks and CI workflow. The
-deploy kit (`deploy/build.bat`; `setup.bat`/`run.bat` or `service.bat` on the server) is verified behind IIS
-in blackbox mode; service mode and updates are not yet verified on
-a Windows Server host. Built optional modules: `audit` and `email`, plus a frontend design system
-and Playwright end-to-end tests. Not yet done: Oracle runtime validation and a real SMTP relay
-test. See `IDENTITY.md` § Status.
+Pre-alpha. Built and tested:
+- **Platform:** local authentication, user management and signed-in devices; security hardening
+  (rate limits, lockout, CSP, startup guard); operations (System Health, maintenance mode,
+  SQLite backups, cleanup).
+- **Frontend:** design system with Personalize, help and "What's new", on TanStack Query.
+- **Modules:** `audit` and `email`.
+- **Deployment:** the Windows/IIS kit, verified in blackbox mode only.
+
+Not yet done:
+- CI on GitHub;
+- service mode, Oracle and a real SMTP relay;
+- the template update flow, a getting-started guide and an example feature.
+
+`IDENTITY.md` § Status is the authority.

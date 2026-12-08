@@ -4,7 +4,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 
 from app.platform.auth.repository import AuthRepository
-from app.platform.auth.service import STALE_THROTTLE_AGE
+from app.platform.auth.throttle import STALE_THROTTLE_AGE
 from app.platform.database import Database, utcnow
 from app.platform.logging import get_logger
 from app.platform.ops.constants import FINISHED_SESSION_DAYS, OLD_LINK_DAYS, OpsLogEvents

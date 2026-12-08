@@ -25,6 +25,8 @@ jobs:
       - run: uv run lint-imports
       - run: uv run mypy
       - run: uv run pytest
+      # Review prompts for long files and functions; never fails the build.
+      - run: uv run python ../tools/check_sizes.py
 
   frontend:
     runs-on: ubuntu-latest

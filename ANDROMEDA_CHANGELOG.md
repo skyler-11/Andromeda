@@ -186,6 +186,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Housekeeping before the template is adopted:
+  - the app's `CHANGELOG.md` is back to an empty `[Unreleased]`, as `docs/RELEASING.md`
+    requires; "What's new" shows its empty state until an app records its own changes;
+  - `tools/check_sizes.py` warns, in CI and locally, about files over about 400 lines and
+    Python functions over about 50, without failing the build;
+  - sign-in throttling moved from `auth/service.py` to `auth/throttle.py`, and `create_app`
+    was split into helpers;
+  - the status in `IDENTITY.md`, `PLAN.md` and the `andromeda-platform` skill is up to date.
 - Visual refresh of the design system for a livelier, DIANA-like feel with Andromeda's colours:
   - a navy-to-blue gradient top bar;
   - sidebar icons in tinted tiles, with an accent per section and collapsible sections;

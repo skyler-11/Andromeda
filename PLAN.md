@@ -104,12 +104,31 @@ do not authorize deployment to a real server or establish SQLite as a production
 
 1. Deferred by the user: on the Windows test server, verify service mode (`service.bat
    install/start/stop/restart/remove`), the `NT SERVICE` account and its ACLs, restart after
-   reboot, and a copy-over update with rollback. Blackbox mode behind IIS with HTTPS is already
-   verified.
+   reboot, a copy-over update with rollback, and that IIS ARR forwards the real client address
+   (audit entries must show the user's PC, not 127.0.0.1). Blackbox mode behind IIS with HTTPS is
+   already verified.
 2. Record any IIS machine-wide ARR configuration changes and reverse them only with
    authorization.
-3. Done: frontend design system, the `audit` and `email` modules (backend + admin screens) and
-   Playwright end-to-end tests. Next: try email against the real SMTP relay, share the repeated
-   "load, filter and page a list" frontend hook, and consider the next module.
-4. Validate Oracle separately on a disposable test instance after the supported server and driver
-   modes are chosen. Docker/Linux remains a later target.
+3. Done since the deploy phase (see `ANDROMEDA_CHANGELOG.md` Unreleased): design system, `audit`
+   and `email` modules, Playwright tests, security hardening (step 1), operations (step 2), and
+   design/UX with the TanStack Query data layer (step 3).
+4. In progress, "make it adoptable", in this order:
+   1. Housekeeping: status documents, an empty app `CHANGELOG.md`, `tools/check_sizes.py`.
+   2. A removable "Requests" example feature (submit, approve, reject).
+   3. Logging and observability:
+      - an access log and a rotating log file;
+      - routing standard-library loggers into the same format, and the user on log lines;
+      - browser error reports, and the request ID on error pages;
+      - a log viewer.
+   4. A visual polish pass toward CATHERINE's look, starting with user management actions, the
+      add-user and change-password flows, and tabs.
+   5. Prove the `template` remote update flow with a throwaway sample app.
+   6. `README.md` and `docs/GETTING_STARTED.md`.
+   7. Release `andromeda-v0.3.0`.
+   8. Push to the user's private GitHub repository (after confirmation) and get CI green.
+5. Then step 4 (quality):
+   - a wider security test suite and checks on the built frontend;
+   - accessibility tests in the browser and a dependency-audit policy;
+   - a deploy checklist and a demo-data command.
+6. Still open: try email against the real SMTP relay; validate Oracle on a disposable instance;
+   the Docker/Linux option; the remaining planned modules.

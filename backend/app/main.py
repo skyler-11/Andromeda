@@ -19,7 +19,7 @@ from app.platform.email import NullEmailSender
 from app.platform.errors import register_error_handlers
 from app.platform.logging import configure_logging, get_logger
 from app.platform.middleware import RequestContextMiddleware
-from app.platform.modules import ModuleSpec, Registrar, resolve_modules
+from app.platform.modules import LifespanFactory, ModuleSpec, Registrar, resolve_modules
 from app.platform.ops import routes as ops_routes
 from app.platform.ops.backup import BackupService
 from app.platform.ops.cleanup import clean_up
@@ -54,24 +54,7 @@ def create_app(
     database = Database(settings.database_url)
     ops = Operations.create(database, BackupService.from_settings(settings))
     prefix = settings.api_prefix
-    platform_jobs = [
-        periodic_lifespan(
-            JOB_CLEANUP,
-            CLEANUP_INTERVAL_SECONDS,
-            # The clock is read at run time so tests can replace it.
-            lambda _: clean_up(database, settings.auth.session_idle_minutes, auth_runtime.clock),
-            OpsLogEvents.CLEANUP_FAILED,
-        )
-    ]
-    if ops.backups.available:
-        platform_jobs.append(
-            periodic_lifespan(
-                JOB_BACKUP,
-                BACKUP_CHECK_SECONDS,
-                lambda _: ops.backups.backup_if_due(),
-                OpsLogEvents.BACKUP_FAILED,
-            )
-        )
+    platform_jobs = _platform_jobs(settings, database, ops, auth_runtime)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -103,7 +86,60 @@ def create_app(
     app.state.route_prefixes = [prefix]
 
     register_error_handlers(app)
-    # Added innermost first: request context, metrics, rate limit, then size limits per request.
+    _add_middleware(app, settings, ops)
+    for router in PLATFORM_ROUTERS:
+        app.include_router(router, prefix=prefix)
+
+    registrar = Registrar(app=app, api_prefix=prefix)
+    for module in enabled:
+        module.spec.register(registrar, module.settings)
+        log.info(LogEvents.MODULE_ENABLED, module=module.spec.name)
+    register_features(registrar)
+    app.state.audit = registrar.audit_recorder or NullAuditRecorder()
+    app.state.email = registrar.email_sender or NullEmailSender()
+    app.state.dashboard_providers = tuple(registrar.dashboard_providers)
+    if settings.static_dir is not None:
+        mount_spa(app, settings.static_dir, prefix)
+    return app
+
+
+PLATFORM_ROUTERS = (
+    routes.router,
+    auth_routes.router,
+    user_routes.router,
+    dashboard_routes.router,
+    ops_routes.router,
+)
+
+
+def _platform_jobs(
+    settings: PlatformSettings, database: Database, ops: Operations, auth_runtime: AuthRuntime
+) -> list[LifespanFactory]:
+    jobs = [
+        periodic_lifespan(
+            JOB_CLEANUP,
+            CLEANUP_INTERVAL_SECONDS,
+            # The clock is read at run time so tests can replace it.
+            lambda _: clean_up(database, settings.auth.session_idle_minutes, auth_runtime.clock),
+            OpsLogEvents.CLEANUP_FAILED,
+        )
+    ]
+    if ops.backups.available:
+        jobs.append(
+            periodic_lifespan(
+                JOB_BACKUP,
+                BACKUP_CHECK_SECONDS,
+                lambda _: ops.backups.backup_if_due(),
+                OpsLogEvents.BACKUP_FAILED,
+            )
+        )
+    return jobs
+
+
+def _add_middleware(app: FastAPI, settings: PlatformSettings, ops: Operations) -> None:
+    """Added innermost first: request context, metrics, rate limit, then size limits run."""
+    prefix = settings.api_prefix
+    is_production = settings.environment == "production"
     app.add_middleware(
         RequestLimitsMiddleware,
         max_body_bytes=settings.max_body_bytes,
@@ -126,20 +162,3 @@ def create_app(
         hsts=is_production,
         csp_exempt_paths=() if is_production else (f"{prefix}/docs",),
     )
-    app.include_router(routes.router, prefix=prefix)
-    app.include_router(auth_routes.router, prefix=prefix)
-    app.include_router(user_routes.router, prefix=prefix)
-    app.include_router(dashboard_routes.router, prefix=prefix)
-    app.include_router(ops_routes.router, prefix=prefix)
-
-    registrar = Registrar(app=app, api_prefix=prefix)
-    for module in enabled:
-        module.spec.register(registrar, module.settings)
-        log.info(LogEvents.MODULE_ENABLED, module=module.spec.name)
-    register_features(registrar)
-    app.state.audit = registrar.audit_recorder or NullAuditRecorder()
-    app.state.email = registrar.email_sender or NullEmailSender()
-    app.state.dashboard_providers = tuple(registrar.dashboard_providers)
-    if settings.static_dir is not None:
-        mount_spa(app, settings.static_dir, prefix)
-    return app

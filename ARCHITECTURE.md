@@ -228,6 +228,8 @@ adapters, never production services.
 
 File/function line counts are review prompts, not architecture by themselves. Split code when
 responsibilities or reasons to change differ; do not extract tiny helpers just to satisfy a number.
+`tools/check_sizes.py` (run in CI, never failing) lists files over about 400 lines and Python
+functions over about 50.
 
 ## 10. Template update flow
 
@@ -261,9 +263,8 @@ These are implementation checks, not permission to silently change the intended 
 4. ~~Choose how frontend OpenAPI types are generated and checked into CI.~~ **Decided:** the
    backend exports `backend/openapi.json` (a pytest snapshot test fails when it is stale);
    `openapi-typescript` generates `frontend/src/platform/api/schema.gen.ts` and CI runs it with
-   `--check`; `openapi-fetch` makes typed calls. Open sub-question: the exported schema covers only
-   modules enabled at export time, so module endpoints need an all-modules export once modules
-   exist.
+   `--check`; `openapi-fetch` makes typed calls. The export enables every catalog module, with
+   placeholder settings from `ModuleSpec.contract_env`, so module endpoints are always typed.
 5. Prove the `template` remote update workflow with a sample app before promising painless updates.
    *Open.*
 

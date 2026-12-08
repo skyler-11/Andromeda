@@ -154,23 +154,44 @@ The full charter (lanes, handoffs, orchestration) will live in `.claude/TEAM.md`
 
 ## Status
 
-**Pre-alpha, skeleton and authentication in place.** Identity, architecture, the agent team and a
-runnable skeleton exist: FastAPI platform (settings, response envelope, error handling, request IDs,
-security headers, health and metadata routes, explicit module registration) and a React +
-TypeScript shell that composes routes from enabled modules. Local authentication (cookie sessions
-with refresh rotation, CSRF, lockout, roles, forced password change), Alembic migrations with
-reviewable Oracle SQL, a CLI for the first administrator, and a user-management API with a basic
-administration screen (bounded pagination, role-scoped account management, lockout unlock and
-forced temporary-password reset) are built and tested. A Windows/IIS deploy kit exists
-(`deploy\build.bat`; on the server `setup.bat`/`run.bat` for a CMD window or `service.bat` for a
-WinSW service, with IIS proxying to the same folder). Blackbox mode behind IIS with HTTPS is
-verified on a Windows test server; service mode and the update procedure are not yet. A
-TypeScript design system (themes, sidebar shell, components, error pages) backs every screen.
-Two optional modules exist, `audit` (audit trail) and `email` (SMTP outbox with retries), each
-with admin screens and tests enabled and disabled. Import boundaries, API-type drift, lint,
-types, unit/integration tests and Playwright end-to-end tests are checked locally and by a
-GitHub Actions workflow (not yet run on GitHub). Oracle is not yet validated against a real
-database, and email has not been tried against a real SMTP relay.
+**Pre-alpha: platform core, two modules and the Windows/IIS kit are built; not yet adoptable as
+a template.**
 
-Next: verify service mode on the test server, try email against the real relay, and validate
-Oracle separately.
+Built and tested (backend, frontend unit and Playwright end-to-end tests, run locally):
+- **Platform core:** settings, response envelope, error handling, request IDs, security
+  headers with a strict CSP, health/metadata routes, explicit module registration, Alembic
+  migrations with reviewable Oracle SQL.
+- **Authentication and accounts:** cookie sessions with refresh rotation, CSRF, roles, forced
+  password change, emailed set-password links, user management, signed-in devices.
+- **Protection:** production startup guard, request size limits, rate limiting, progressive
+  lockout with a CLI unlock.
+- **Operations:** System Health (route timings, recent errors, job status), maintenance mode,
+  scheduled SQLite backups with a CLI restore, cleanup of expired data, graceful restarts.
+- **Frontend:** TypeScript design system with themes, per-user Personalize (accents, custom
+  colour, sidebar or top navigation), dashboard, TanStack Query data layer, help pages and a
+  "What's new" viewer.
+- **Modules:** `audit` and `email`, each tested on and off.
+- **Enforcement:** import boundaries, API-type drift, lint, types and a size-warning script, in a
+  GitHub Actions workflow.
+
+Verified on the Windows test server: blackbox mode behind IIS with HTTPS.
+
+Not yet verified:
+- the CI workflow on GitHub;
+- service mode, and IIS passing the real client address;
+- Oracle against a real database, and email against a real SMTP relay;
+- the `template` remote update flow.
+
+Not yet built:
+- a getting-started guide and a worked example feature;
+- the Docker/Linux option and Redis;
+- seven of the nine planned modules.
+
+Next ("make it adoptable"):
+1. A removable "Requests" example feature.
+2. Logging and observability gaps.
+3. A visual polish pass.
+4. Prove the template update flow.
+5. README and getting-started guide.
+6. Release `andromeda-v0.3.0`.
+7. Run CI on GitHub.
