@@ -66,6 +66,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **A new look**: dark by default, with a light theme, a calmer layout, clearer tabs and pages that
   use the full width of large screens.
 - The top bar's colour follows the accent you choose in **Personalize**.
+- **A new sign-in page**: the app's name and icon on a large brand panel, with the sign-in form
+  beside it. Setting a password and the maintenance page use the same layout.
 
 ### Fixed
 

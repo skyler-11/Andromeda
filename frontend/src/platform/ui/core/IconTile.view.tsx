@@ -13,7 +13,7 @@ type IconTileProps = {
 
 const sizes = { sm: 'size-8 rounded-md [&>svg]:size-4', md: 'size-10 rounded-lg [&>svg]:size-5', lg: 'size-12 rounded-lg [&>svg]:size-6' }
 
-/** A decorative icon in a soft tile (empty states, sign-in tiles). Icons meet 4.5:1 on their tile. */
+/** A decorative icon in a soft tile (empty states, landing tiles). Icons meet 4.5:1 on their tile. */
 export function IconTile({ icon: Icon, tint = 'neutral', size = 'md', className }: IconTileProps) {
   return (
     <span

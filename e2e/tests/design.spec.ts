@@ -52,6 +52,25 @@ test('a new browser sees the dark theme from the first paint, with the self-host
   }
 })
 
+test('sign-in splits into the brand panel and a form column of about 30%, stacked on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/login')
+  const panel = await box(page, 'header.brand-panel')
+  const form = await box(page, 'main')
+  expect(panel.x).toBe(0)
+  expect(form.x).toBeCloseTo(panel.width, 0)
+  // Between 26 and 36rem, which is 30% of 1440px.
+  expect(form.width).toBeGreaterThanOrEqual(416)
+  expect(form.width).toBeLessThanOrEqual(576)
+  expect(form.width / 1440).toBeCloseTo(0.3, 1)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  const band = await box(page, 'header.brand-panel')
+  const below = await box(page, 'main')
+  expect(band.width).toBe(390)
+  expect(below.y).toBeGreaterThanOrEqual(band.y + band.height - 1)
+})
+
 test('the top bar is the brand gradient with white text', async ({ page }) => {
   await signInAsAdmin(page)
   const bar = await page.locator('header.topbar').evaluate((element) => {

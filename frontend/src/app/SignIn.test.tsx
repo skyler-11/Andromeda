@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { errorResponse, metaEnvelope, SIGN_IN_HEADING, stubApi } from '@/test/api'
 
 import { App } from './App'
+import { AUTH_PANEL } from './brand'
 
 type Route = Parameters<typeof stubApi>[0][string]
 
@@ -28,15 +29,18 @@ afterEach(() => {
 })
 
 describe('sign-in page', () => {
-  it('welcomes back, names the app and shows the configured tiles', async () => {
+  it('welcomes back, names the app and shows it on the brand panel with its tagline', async () => {
     openSignIn(errorResponse(401, 'INVALID_CREDENTIALS'))
     render(<App />)
 
     expect(await screen.findByRole('heading', { level: 1, name: SIGN_IN_HEADING })).toBeInTheDocument()
     expect(screen.getByText('Sign in to Test App')).toBeInTheDocument()
     expect(screen.getByText('Use the account your administrator gave you.')).toBeInTheDocument()
-    const tiles = screen.getByRole('list', { name: 'About this app' })
-    expect(within(tiles).getAllByRole('listitem')).toHaveLength(3)
+    const panel = screen.getByRole('banner')
+    expect(within(panel).getByText('Test App')).toBeInTheDocument()
+    expect(within(panel).getByText(AUTH_PANEL.tagline ?? '')).toBeInTheDocument()
+    // The form is the page's main content, beside the panel.
+    expect(within(screen.getByRole('main')).getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   })
 
   it('counts down on the button while rate limited, then lets the user try again', async () => {

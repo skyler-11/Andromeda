@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+import { ClockIcon, InboxIcon } from '@heroicons/react/24/outline'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -10,17 +11,21 @@ import { signOutFromAccountMenu } from '@/test/account'
 import { envelope, errorResponse, HOME_HEADING, metaEnvelope, SIGN_IN_HEADING, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
-import { LANDING as BRAND_LANDING, SIGN_IN_TILES } from './brand'
+import { LANDING as BRAND_LANDING } from './brand'
 
 // The template's own changelog has no releases; the landing page reads the made-up history.
 vi.mock('virtual:app-changelog', () => ({
   default: readFileSync(resolve('src/test/fixtures/CHANGELOG.fixture.md'), 'utf8'),
 }))
 
+const TILES: LandingConfig['tiles'] = [
+  { title: 'Raise a request', text: 'Say what you need and why.', icon: InboxIcon },
+  { title: 'Follow it', text: 'See where every request stands.', icon: ClockIcon },
+]
 const LANDING: LandingConfig = {
   headline: 'Requests and approvals in one place',
   text: 'Raise a request, follow its progress and approve your team\u2019s work.',
-  tiles: SIGN_IN_TILES,
+  tiles: TILES,
   showWhatsNew: false,
 }
 const WITH_NOTES: LandingConfig = { ...LANDING, showWhatsNew: true }
@@ -103,7 +108,7 @@ describe('with a landing page', { timeout: 20000 }, () => {
     expect(screen.getByText(LANDING.text)).toBeInTheDocument()
     expect(screen.getAllByText('Test App').length).toBeGreaterThan(0)
     const tiles = screen.getByRole('list', { name: 'About this app' })
-    expect(within(tiles).getAllByRole('listitem')).toHaveLength(SIGN_IN_TILES.length)
+    expect(within(tiles).getAllByRole('listitem')).toHaveLength(TILES.length)
     // Release notes only when the app asks for them.
     expect(screen.queryByRole('heading', { name: 'Version 1.3.0' })).not.toBeInTheDocument()
     // Public: nothing but the bootstrap metadata and the session probe.

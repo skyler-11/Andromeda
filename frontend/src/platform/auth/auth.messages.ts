@@ -1,7 +1,3 @@
-export const AUTH_LAYOUT_TEXT = {
-  tilesLabel: 'About this app',
-} as const
-
 export const SIGN_IN_TEXT = {
   /** The browser tab's title. */
   pageTitle: 'Sign in',

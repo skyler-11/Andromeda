@@ -11,7 +11,7 @@ import { Alert, Button, cn, Field, Input } from '@/platform/ui'
 
 import { useAuth } from './auth.hook'
 import { SIGN_IN_ERROR_CODES, SIGN_IN_TEXT as TEXT } from './auth.messages'
-import { AuthHeading, AuthLayout, type AuthTile } from './AuthLayout.view'
+import { AuthHeading, AuthLayout } from './AuthLayout.view'
 import { errorCode, failureOf, type Failure } from './form'
 import { FormError } from './form.view'
 import { safeReturnTo } from './returnTo'
@@ -48,13 +48,11 @@ function useCountdown(): [number, (seconds: number) => void] {
 
 type SignInPageProps = {
   appName: string
-  /** The app's bento tiles (src/app/brand.ts), shown under the card on wide screens. */
-  tiles?: readonly AuthTile[]
   /** The app's public landing page, if it has one: a small link back to it under the form. */
   aboutPath?: string
 }
 
-export function SignInPage({ appName, tiles, aboutPath }: SignInPageProps) {
+export function SignInPage({ appName, aboutPath }: SignInPageProps) {
   useDocumentTitle(TEXT.pageTitle)
   const { state, signIn } = useAuth()
   const location = useLocation()
@@ -96,7 +94,7 @@ export function SignInPage({ appName, tiles, aboutPath }: SignInPageProps) {
   const reason = state.status === 'signedOut' ? state.reason : 'none'
   const notice = reason === 'ended' ? TEXT.ended : reason === 'other-tab' ? TEXT.otherTab : null
   return (
-    <AuthLayout appName={appName} tiles={tiles}>
+    <AuthLayout appName={appName}>
       <AuthHeading title={TEXT.title} subtitle={TEXT.subtitle(appName)} help={TEXT.help} />
       <form
         onSubmit={submit}
@@ -122,7 +120,7 @@ export function SignInPage({ appName, tiles, aboutPath }: SignInPageProps) {
         </Button>
       </form>
       {aboutPath && (
-        <p className="mt-6 text-center text-sm">
+        <p className="mt-6 text-sm">
           <Link to={aboutPath} className="inline-flex items-center gap-1 rounded-sm font-medium text-accent underline-offset-2 hover:underline">
             <ArrowLeftIcon aria-hidden="true" className="size-4" />
             {TEXT.about(appName)}

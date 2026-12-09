@@ -330,6 +330,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Sign-in and the pages around it (set password, forced password change, maintenance, startup and
+  standalone errors) use a split layout adapted from DIANA's: a brand panel (`brand-panel`: the top
+  bar's gradient with stars, glows and orbit rings; the app icon, name, tagline and footer) beside
+  a form column of `clamp(26rem, 30vw, 36rem)`, about 70/30 on desktops, stacked on phones.
+  Password tips move under the form. The tagline and footer are app-owned: `AUTH_PANEL` in
+  `frontend/src/app/brand.ts`, provided through `AuthPanelContext`.
+- **Breaking for apps:** the sign-in tiles are gone. `SIGN_IN_TILES`, `SignInPage`'s `tiles` prop,
+  `AuthLayout`'s `tiles` prop and the `AuthTile` type are removed; landing tiles are typed
+  `LandingTile` (`platform/landing/landing.ts`) and written inline in `LANDING`.
 - Sidebar tiles follow the personal accent: the active entry in every section uses the accent's
   solid tile, and inactive Administration tiles use a calm companion of the accent (the brand
   lavender when no accent is set).

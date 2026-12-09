@@ -20,7 +20,6 @@ import { Loading } from '@/platform/pages/pages.view'
 import { selectEnabledModules, type FrontendModule } from '@/platform/registry/registry'
 
 import { DevicesRoute, HelpPagesRoute, LandingPageRoute, SystemHealthRoute, UsersRoute, WhatsNewPageRoute } from './lazyPages.view'
-import { SIGN_IN_TILES } from './brand'
 
 // Development-only component gallery. The condition is a build-time constant, so production
 // builds drop this block and the gallery chunk entirely.
@@ -70,7 +69,7 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[], l
       path: '/login',
       element: (
         <PageErrorBoundary standalone>
-          <SignInPage appName={meta.name} tiles={SIGN_IN_TILES} aboutPath={landingPath} />
+          <SignInPage appName={meta.name} aboutPath={landingPath} />
         </PageErrorBoundary>
       ),
     },

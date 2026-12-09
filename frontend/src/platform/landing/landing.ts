@@ -1,4 +1,7 @@
-import type { AuthTile } from '@/platform/auth/AuthLayout.view'
+import type { IconComponent } from '@/platform/ui/icon'
+
+/** A small tile on the landing page: a title, one line of text and an icon. */
+export type LandingTile = { title: string; text: string; icon: IconComponent }
 
 /**
  * An app's optional public landing page (`/welcome`), set in `src/app/brand.ts` as `LANDING`.
@@ -10,8 +13,8 @@ export type LandingConfig = {
   headline: string
   /** One short paragraph under the headline. */
   text: string
-  /** Small tiles under the hero: a title, one line of text and an icon (the sign-in tile shape). */
-  tiles: readonly AuthTile[]
+  /** Small tiles under the hero. */
+  tiles: readonly LandingTile[]
   /** Show the latest release's version, date and a few highlights from the bundled changelog. */
   showWhatsNew: boolean
 }

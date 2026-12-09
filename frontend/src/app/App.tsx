@@ -3,6 +3,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 
 import { MODULE_CATALOG } from '@/modules'
 import { AuthProvider } from '@/platform/auth/AuthProvider.view'
+import { AuthPanelContext } from '@/platform/auth/authPanel'
 import { SessionQueryProvider } from '@/platform/auth/SessionQueryProvider.view'
 import { PreferencesProvider } from '@/platform/preferences/PreferencesProvider.view'
 import { ReconnectingBanner } from '@/platform/connection/ReconnectingBanner.view'
@@ -17,7 +18,7 @@ import type { LandingConfig } from '@/platform/landing/landing'
 import { UiProvider } from '@/platform/ui'
 import { routePatternOf, setVitalsRoute } from '@/platform/vitals/vitals'
 
-import { LANDING } from './brand'
+import { AUTH_PANEL, LANDING } from './brand'
 import { buildRoutes } from './routes'
 
 type ReadyAppProps = { meta: AppMeta; catalog: readonly FrontendModule[]; landing: LandingConfig | null }
@@ -67,7 +68,9 @@ type AppProps = {
 export function App({ catalog = MODULE_CATALOG, landing = LANDING }: AppProps) {
   return (
     <UiProvider>
-      <AppContent catalog={catalog} landing={landing} />
+      <AuthPanelContext value={AUTH_PANEL}>
+        <AppContent catalog={catalog} landing={landing} />
+      </AuthPanelContext>
     </UiProvider>
   )
 }

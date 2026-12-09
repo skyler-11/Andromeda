@@ -93,7 +93,7 @@ No other gradients: cards, tables and forms stay flat.
 | `rounded-sm` | 6px | Buttons, inputs, small badges |
 | `rounded-md` | 8px | Menus, inner panels, tabs inside the tab container, table frames |
 | `rounded-lg` | 12px | Cards, the tab container |
-| `rounded-xl` | 16px | Dialogs, the sign-in card |
+| `rounded-xl` | 16px | Dialogs, the password tips beside sign-in forms |
 | `rounded-2xl` | 24px | Heroes, bento tiles |
 
 ## Depth

@@ -35,7 +35,8 @@ disciplined brand. In short:
 - **Palette.** Deep navy for the base, sky blue for action, comet gold as a rare highlight
   (60-30-10). **Dark is the default** (`#0F1126` page, `#1B1E45` surface, `#23275A` raised,
   `#0B0D20` inset); light mode is available (`#F5F7FC` page, white surfaces).
-- **Gradients only in fixed places:** the top bar (`topbar`), the sign-in and Home starlight glows
+- **Gradients only in fixed places:** the top bar (`topbar`) and the sign-in brand panel
+  (`brand-panel`, the same stops), the sign-in and Home starlight glows
   (`auth-glow`, `hero-glow`; sign-in adds a faint gold glow), the primary button
   (`action-gradient`), the active tab and navigation item (a soft accent fill), and the tinted
   sidebar icon tiles. Cards, tables and forms stay flat with hairlines.
@@ -44,7 +45,7 @@ disciplined brand. In short:
   `gold-strong` exists for the rare case where gold must carry meaning as text.
 - **Depth:** one soft shadow, `shadow-float`, on floating layers only. Frosted glass
   (`surface-glass`, `surface-frost`, `backdrop-scrim`) only on small floating layers, dialog
-  backdrops and the sign-in card; under `prefers-reduced-transparency` they use the solid surface.
+  backdrops and the password tips beside sign-in forms; under `prefers-reduced-transparency` they use the solid surface.
 - **Motion** comes from `motion.css` (Motion, below): pages, menus, dialogs, the drawer, toasts,
   the tab indicator, first table rows, skeletons and stat numbers animate. Under
   `prefers-reduced-motion` entrances become a short fade and everything else stands still.
@@ -88,7 +89,7 @@ Animation utilities (`animate-<name>`), by category:
 
 - **Enter / exit:** `fade-in`, `fade-out`, `fade-up|down|left|right`, `scale-in`, `scale-out`,
   `slide-in-top|bottom|left|right`, `page-in` (every page, in `AppShell`), `page-out`, `rise`
-  (heroes and the sign-in card).
+  (heroes and the sign-in pages).
 - **Lists:** `list-item-in`, `row-enter`. Set `style={staggerStyle(index)}` (`--stagger-index`);
   the delay (40 ms a step) stops growing after 12 items. `DataTable` staggers its first rows once
   (`useFirstReveal`; never virtual rows); Home's stat cards stagger on mount.
@@ -194,8 +195,8 @@ scales (all steps, light to dark) and the top bar's gradient stops. Primary butt
 and `primary-400` (dark); focus rings `primary-600` / `primary-400`; the dark theme's surfaces are
 `secondary-975` to `secondary-800`; the monogram fallback of the brand mark uses `secondary-700`
 (`secondary-600` in dark mode) with white initials. Semantic variables (`--app-*`)
-may also be overridden there in `:root, .light` or `.dark` blocks. The sign-in tiles live next to
-it, in `src/app/brand.ts` (`SIGN_IN_TILES`: up to three `{ title, text, icon }`, or `[]`). Then run
+may also be overridden there in `:root, .light` or `.dark` blocks. The sign-in brand panel's words and the landing page live next to
+it, in `src/app/brand.ts` (`AUTH_PANEL`, `LANDING`). Then run
 `npm test`: `src/app/brand.test.ts` fails if the new colours break text or focus contrast.
 
 **App icon and favicon.** The template ships a sample icon (a spiral galaxy in sky blue and gold on
@@ -439,7 +440,7 @@ Core (`ui/core`)
 - `Button` - `<Button variant="primary|secondary|outline|ghost|danger" size="sm|md|lg" icon={PlusIcon} loading>Save</Button>`; keep the text meaningful while loading (e.g. "Saving…").
 - `ButtonLink` - a router `Link` styled as a button, for navigation.
 - `IconButton` - `<IconButton icon={XMarkIcon} label="Close" />`; `label` is required and also shown as a styled tooltip (`tooltipPlacement`); `loading` swaps the icon for a spinner; `tooltip` (with `aria-disabled`) explains an unavailable action and is announced.
-- `IconTile` - `<IconTile icon={InboxIcon} size="sm|md|lg" tint="success" />`; decorative icon in a soft tile, neutral unless it carries a status. For empty states and the sign-in tiles, not for navigation or cards.
+- `IconTile` - `<IconTile icon={InboxIcon} size="sm|md|lg" tint="success" />`; decorative icon in a soft tile, neutral unless it carries a status. For empty states and the landing tiles, not for navigation or cards.
 - `BrandMark` - `<BrandMark name={appName} size="sm|md|lg" />`; the app icon from `public/brand-mark.svg`, or a monogram of the app name in the brand colour when that file is missing.
 - `Card`, `CardHeader`, `CardBody`, `CardFooter` - `<Card><CardHeader title="Details" actions={…} /><CardBody>…</CardBody><CardFooter>{buttons}</CardFooter></Card>`; hairline card; `interactive` strengthens the edge on hover; `cardClasses()` styles a link as a card.
 - `Badge` - `<Badge tone="success" dot>Active</Badge>`; pill in any tint. `<Badge highlight>New</Badge>` is the comet-gold "New" mark: a gold ring and dot with primary text (gold never colours text).
@@ -632,20 +633,32 @@ HTTP layer (typed calls, CSRF, the single 401 refresh, maintenance and reconnect
 
 ## Sign-in and the pages around it
 
-`AuthLayout` (`platform/auth`) is the frame of the sign-in page, set password, the maintenance page,
-the startup error and standalone error pages: the page with a starlight glow and a faint gold glow
-(`auth-glow`), the theme menu, and one centered frosted card (16px corners) with the brand mark.
-`AuthHeading` gives the large title, the app line and short help. An optional `aside` sits beside
-the card from `lg` (under it on smaller screens): the forced password change and set password use
-it for `PasswordTips`.
+`AuthLayout` (`platform/auth`) is the frame of the sign-in page, set password, the forced password
+change, the maintenance page, the startup error and standalone error pages. From `lg` (1024px) it
+splits the screen, adapted from DIANA's sign-in:
+
+- **Brand panel** (left, `<header>`, the `brand-panel` utility): the top bar's gradient (a personal
+  accent changes only its far end, as on the bar) with faint stars, a starlight and a gold glow,
+  and two faint orbit rings; on it, in white, the app icon, the app's name and a tagline, with a
+  small footer line at the bottom. It takes the room the form column leaves.
+- **Form column** (right, `<main>`, `clamp(26rem, 30vw, 36rem)`, so about 70/30 from 1366px to
+  1920px and never narrower than 26rem): the theme menu at the top, the content left-aligned on the
+  `auth-glow` background, no card. An optional `aside` (password tips on the forced password change
+  and set password) sits under the form in a frosted box.
+- **Narrow screens:** the panel becomes a band on top (icon and name; the tagline from 640px; no
+  footer) and the form follows.
+
+The tagline and footer are app-owned: `AUTH_PANEL` in `src/app/brand.ts` (`{ tagline?, footer? }`),
+provided once by `App` through `AuthPanelContext` (`platform/auth/authPanel.ts`), since the platform
+cannot import the app. Without it the panel shows only the icon and the name; the startup error,
+which renders before the app's name is known, shows only the icon. The panel's white text is
+covered by the top bar's contrast checks: it uses the same stops and keeps the text on the navy side.
+`AuthHeading` gives the large title, the app line and short help.
 
 - **Sign-in:** "Welcome back", "Sign in to {app}", fields with leading icons and one strong button.
   A 429 turns the button into a countdown ("Try again in 12 s") from `Retry-After`; a wrong
   password shakes the form gently (`motion-safe` only) and selects the password to retype;
   maintenance shows a calm notice. Errors carry their reference.
-- **Bento tiles:** up to three tiles under the card on screens from 768px, from `SIGN_IN_TILES` in
-  `src/app/brand.ts` (app-owned; passed down by `app/routes.tsx`, since the platform cannot import
-  the app), with primary-tinted icon tiles. Hidden on phones.
 - **About link:** when the app has a landing page, a small "About {app}" link under the form leads
   back to it.
 - **Notices:** above the form, an info notice (`role="status"`) says why the user is here: "Your
@@ -657,13 +670,12 @@ it for `PasswordTips`.
 
 An app has a public landing page at `/welcome` (`platform/landing`). The template ships it **on**
 with neutral sample content: `LANDING` in `src/app/brand.ts` is a sample `LandingConfig` (a
-generic headline and text, `SIGN_IN_TILES`, `showWhatsNew: false` because release notes are
-written for signed-in users). Rewrite it for the app, or set `LANDING = null` to switch it off:
+generic headline and text, three sample tiles and `showWhatsNew`). Rewrite it for the app, or set `LANDING = null` to switch it off:
 then `/welcome` is not registered (it falls to the usual sign-in redirect or not-found page), a
 signed-out `/` and a deliberate sign-out go straight to `/login`, and sign-in shows no About link.
 
 - **Configure it** with `{ headline, text, tiles, showWhatsNew }` (documented in the file's
-  header; `tiles` has the sign-in tile shape and may reuse `SIGN_IN_TILES`).
+  header; each tile is a `LandingTile`: `{ title, text, icon }`).
   `App` passes it to `buildRoutes(meta, catalog, landing)`; tests pass their own through
   `<App landing={…} />`. Test helpers `findSignedOutHome()` and `continueToSignIn()`
   (`src/test/account.ts`) follow whichever `LANDING` the app has, so tests survive switching it.
