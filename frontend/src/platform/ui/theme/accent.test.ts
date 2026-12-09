@@ -147,33 +147,31 @@ describe('derived accents', () => {
   })
 })
 
-describe('top bar stops', () => {
-  const BAR = ['--app-bar-from', '--app-bar-via', '--app-bar-to'] as const
-  const stopsOf = (color: string) => {
+describe('top bar end', () => {
+  const endOf = (color: string) => {
     const accent = deriveAccent(color)
     if (!accent) throw new Error(`not a colour: ${color}`)
-    return [accent.bar.from, accent.bar.via, accent.bar.to]
+    return accent.barEnd
   }
 
   it.each([...ACCENT_PALETTES.map((palette) => palette.base), '#ffff66', '#f0f0f0', '#ff0000', '#101010'])(
-    'keep white text at 4.5:1 or more on every stop for %s',
+    'keeps white text at 4.5:1 or more for %s',
     (color) => {
-      for (const stop of stopsOf(color)) expect(contrast('#ffffff', stop)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast('#ffffff', endOf(color))).toBeGreaterThanOrEqual(4.5)
     },
   )
 
-  it('run from the accent\u2019s dark shades in its hue, deep to lighter', () => {
-    const [from = '', via = '', to = ''] = stopsOf('#e11d48')
-    const lightness = [from, via, to].map((stop) => hexToOklch(stop).l)
-    expect(lightness).toEqual([...lightness].sort((a, b) => a - b))
-    for (const stop of [from, via, to]) expect(Math.abs(hexToOklch(stop).h - hexToOklch('#e11d48').h)).toBeLessThan(10)
+  it('is a shade of the accent', () => {
+    expect(Math.abs(hexToOklch(endOf('#e11d48')).h - hexToOklch('#e11d48').h)).toBeLessThan(10)
   })
 
-  it('are set on <html> with an accent and removed with the brand, so the brand stops apply again', () => {
+  it('replaces only the far end, so the brand navy start and middle stay', () => {
     const root = document.createElement('div')
     applyAccent(deriveAccent('#ffff66'), root)
-    for (const name of BAR) expect(root.style.getPropertyValue(name)).toMatch(/^#[0-9a-f]{6}$/)
+    expect(root.style.getPropertyValue('--app-bar-to')).toMatch(/^#[0-9a-f]{6}$/)
+    expect(root.style.getPropertyValue('--app-bar-from')).toBe('')
+    expect(root.style.getPropertyValue('--app-bar-via')).toBe('')
     applyAccent(null, root)
-    for (const name of BAR) expect(root.style.getPropertyValue(name)).toBe('')
+    expect(root.style.getPropertyValue('--app-bar-to')).toBe('')
   })
 })

@@ -126,7 +126,7 @@ Components use **semantic tokens**, which switch with the theme:
 | `mark`, `on-mark` | The brand mark (logo monogram) |
 | `scrim` | Dialog and drawer backdrop |
 | `--app-hero`, `--app-glow`, `--app-glow-gold` | Brand moments only: the Home hero and the sign-in glows |
-| `--app-bar-from/-via/-to` | The top bar's gradient stops (same in both themes); a personal accent replaces them inline |
+| `--app-bar-from/-via/-to` | The top bar's gradient stops (same in both themes); a personal accent replaces `--app-bar-to` inline |
 
 **Tints.** Each `.tint-<name>` class (`primary`, `secondary`, `neutral`, `info`,
 `success`, `warning`, `danger`) sets five variables that components read with Tailwind's
@@ -170,7 +170,7 @@ it, in `src/app/brand.ts` (`SIGN_IN_TILES`: up to three `{ title, text, icon }`,
 ## Layout and navigation
 
 The shell (`AppShell`) has one 56px top bar in the brand gradient (`topbar`: navy to sky, the same
-in both themes; with a personal accent, the accent's dark shades, see Personalize) with white text: the menu button on small screens, the brand mark and app name,
+in both themes; with a personal accent, ending in a dark shade of it, see Personalize) with white text: the menu button on small screens, the brand mark and app name,
 then the navigation (top layout) or nothing (sidebar layout), then **Personalize** and the account
 menu (**Change password**, **Signed-in devices**, **What's new**, **Help** and **Sign out**).
 Inside the bar the `topbar` utility switches the text, focus-ring and hover tokens to values that
@@ -225,8 +225,8 @@ When the fill differs from the chosen colour in either theme, Personalize says *
 readability** and shows the shades used. `applyAccent()` sets `--color-primary-*` and
 `--accent-*-light|dark` on `<html>` through the CSSOM (allowed by the CSP); `tokens.css` maps them
 onto `--app-action`, `--app-accent`, `--app-ring`, the primary tint and the chart series. The
-top bar follows the accent too: `applyAccent()` also sets `--app-bar-from/-via/-to` from the
-accent's steps 900, 800 and 700, each moved darker where needed so the bar's white text and its
+top bar follows the accent too: `applyAccent()` also sets `--app-bar-to` (the far end; the navy
+start and middle stay) from the accent's step 700, moved darker where needed so the bar's white text and its
 near-white muted text reach 4.6:1 (the bar's hover and active washes only darken). Inline on
 `<html>` they win over the brand stops in `tokens.css` and `brand.css`; the Brand accent removes
 them, so the brand stops apply again. The secondary colours and the brand mark stay the brand's.
@@ -234,7 +234,7 @@ them, so the brand stops apply again. The secondary colours and the brand mark s
 - Add or change curated palettes in `ACCENT_PALETTES` (an id and a base colour) and their names in
   `preferences.messages.ts`. The id is stored on the account; unknown ids fall back to the brand.
 - `accent.test.ts` runs every palette and 250 random colours through the full token contrast matrix
-  in both themes, the top bar's stops included; keep it green.
+  in both themes, the top bar's end included; keep it green.
 
 ## Home page (dashboard)
 

@@ -4,8 +4,9 @@ import { contrast, hexToOklch, mix, normalizeHex, oklchToHex, type Oklch } from 
  * Personal accents. The brand colours stay the default; a user may pick one of the curated
  * palettes or any hex colour. Every accent is derived the same way and then corrected for
  * contrast so that, in both themes, labels on filled buttons reach 4.5:1, the accent reaches 3:1
- * against every surface (WCAG 1.4.11), and accent-coloured text reaches 4.5:1. The top bar follows
- * the accent's dark shades, darkened where needed so its white text keeps 4.5:1.
+ * against every surface (WCAG 1.4.11), and accent-coloured text reaches 4.5:1. The top bar keeps
+ * the brand's navy start and blends into a dark shade of the accent, darkened where needed so its
+ * white text keeps 4.5:1.
  */
 
 export const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const
@@ -34,18 +35,14 @@ type Roles = {
   ring: string
 }
 
-/** The top bar's gradient stops: a deep start, the middle and the lighter end. */
-export type BarStops = { from: string; via: string; to: string }
-const BAR_STOP_NAMES = ['from', 'via', 'to'] as const satisfies readonly (keyof BarStops)[]
-
 export type DerivedAccent = {
   /** The colour the user asked for. */
   base: string
   scale: Record<Step, string>
   light: Roles
   dark: Roles
-  /** The top bar's stops, the same in both themes (the bar always has white text). */
-  bar: BarStops
+  /** The top bar's far end (the brand navy start stays), the same in both themes: the bar always has white text. */
+  barEnd: string
   /** True when a theme uses a lighter or darker version of `base` to stay readable. */
   adjusted: boolean
 }
@@ -154,10 +151,9 @@ function rolesFor(theme: 'light' | 'dark', base: string, scale: Record<Step, str
  */
 const BAR_LABELS = ['#ffffff', '#eef2fa'] as const
 
-/** The bar runs from the accent's dark shades, like the brand's navy-to-sky band, in one hue. */
-function barStopsFrom(scale: Record<Step, string>): BarStops {
-  const readable = (hex: string) => meets(hex, BAR_LABELS, TEXT_MIN)
-  return { from: nearestPassing(scale[900], readable), via: nearestPassing(scale[800], readable), to: nearestPassing(scale[700], readable) }
+/** The bar's far end: the accent's step 700, darkened until the bar's labels read on it. */
+function barEndFrom(scale: Record<Step, string>): string {
+  return nearestPassing(scale[700], (hex) => meets(hex, BAR_LABELS, TEXT_MIN))
 }
 
 /** Shades 50-950 sharing the base colour's hue, at fixed perceptual lightness. */
@@ -173,7 +169,7 @@ export function deriveAccent(color: string): DerivedAccent | null {
   const scale = scaleFrom(base)
   const light = rolesFor('light', base, scale)
   const dark = rolesFor('dark', base, scale)
-  return { base, scale, light, dark, bar: barStopsFrom(scale), adjusted: light.action !== base || dark.action !== base }
+  return { base, scale, light, dark, barEnd: barEndFrom(scale), adjusted: light.action !== base || dark.action !== base }
 }
 
 /** The accent a saved preference asks for, or null for the brand colours. */
@@ -202,15 +198,15 @@ export function accentProperties(accent: DerivedAccent): Record<string, string> 
     // The fill itself is the 3:1 boundary, so the edge is the fill.
     properties[`--accent-action-edge-${theme}`] = roles.action
   }
-  for (const stop of BAR_STOP_NAMES) properties[`--app-bar-${stop}`] = accent.bar[stop]
+  properties['--app-bar-to'] = accent.barEnd
   return properties
 }
 
 const ALL_PROPERTIES = [
   ...STEPS.map((step) => `--color-primary-${step}`),
   ...['light', 'dark'].flatMap((theme) => [...Object.values(ROLE_NAMES), 'action-edge'].map((role) => `--accent-${role}-${theme}`)),
-  // Inline on <html>, these win over the brand stops in tokens.css and brand.css (`:root`).
-  ...BAR_STOP_NAMES.map((stop) => `--app-bar-${stop}`),
+  // Inline on <html>, it wins over the brand stop in tokens.css and brand.css (`:root`).
+  '--app-bar-to',
 ]
 
 let brand: { primary: string; secondary: string } | null = null

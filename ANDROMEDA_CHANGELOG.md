@@ -288,9 +288,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- The top bar follows the personal accent: with a Personalize accent its gradient runs through
-  the accent's dark shades (corrected so white text keeps at least 4.5:1); with Brand it keeps the
-  brand stops.
+- The top bar follows the personal accent: the bar keeps the brand navy start and middle, and its
+  far end becomes a dark shade of the Personalize accent (corrected so white text keeps at least
+  4.5:1); with Brand it keeps the brand stops.
 - **Breaking (frontend kit), redesign to `docs/design-language.md`:**
   - **Look:** calm neutral surfaces with hairlines, a near-black dark mode, a 6/8/12/16/24px
     radius scale, and one floating shadow.

@@ -26,7 +26,8 @@ const entryClass = (active: boolean, collapsed: boolean) =>
     collapsed ? 'mx-auto w-11 justify-center' : 'pr-2.5 pl-1.5',
     active
       ? 'bg-accent-quiet font-semibold text-accent before:absolute before:inset-y-2 before:-left-1.5 before:w-1 before:rounded-full before:bg-accent'
-      : 'font-medium text-fg-muted hover:bg-surface-muted hover:text-fg',
+      : // Quieter than the active fill, so a hovered entry never looks like the current page.
+        'font-medium text-fg-muted hover:bg-row-hover hover:text-fg',
     collapsed && active && 'before:-left-2.5',
   )
 

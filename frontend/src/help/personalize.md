@@ -13,8 +13,8 @@ has not chosen one yet.
 
 ## Accent colour
 
-The accent colours buttons, links, the active page in the navigation and focus outlines. The top bar
-takes on darker shades of it, so its white text stays easy to read; with **Brand** the bar keeps
+The accent colours buttons, links, the active page in the navigation and focus outlines. The top bar's
+gradient ends in a darker shade of it, so its white text stays easy to read; with **Brand** the bar keeps
 the app's own colours.
 
 - **Brand** is the app's own colour.
