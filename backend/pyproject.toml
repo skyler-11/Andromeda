@@ -13,6 +13,8 @@ dependencies = [
     "alembic>=1.20.1",
     "pyjwt>=2.15.1",
     "argon2-cffi>=25.1.0",
+    "psutil>=7.2.2",
+    "openpyxl>=3.1.5",
 ]
 
 [project.optional-dependencies]
@@ -25,6 +27,8 @@ dev = [
     "mypy>=1.13",
     "import-linter>=2.1",
     "httpx2>=2.16.2",
+    "types-psutil>=7.2.2.20261206",
+    "types-openpyxl>=3.1.5.20261204",
 ]
 
 [tool.pytest.ini_options]

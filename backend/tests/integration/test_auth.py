@@ -46,7 +46,7 @@ def test_login_sets_hardened_cookies_and_returns_user(client: TestClient) -> Non
         "role": "ADMIN",
         "mustChangePassword": False,
         "preferences": {
-            "theme": "system",
+            "theme": "dark",
             "accent": None,
             "customAccent": None,
             "layout": "sidebar",

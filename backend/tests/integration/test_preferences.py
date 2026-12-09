@@ -6,7 +6,7 @@ from tests.helpers import add_user, csrf, https_client, login
 
 PREFERENCES = "/api/v1/auth/preferences"
 DEFAULTS = {
-    "theme": "system",
+    "theme": "dark",
     "accent": None,
     "customAccent": None,
     "layout": "sidebar",

@@ -95,6 +95,12 @@ What the IIS error code means:
   500.19  URL Rewrite is not installed, or a web.config section is locked on this server.
   502.3   The app is not running: start run.bat or service.bat start.
 
+System Health > Logs says "Live view unavailable, refreshing every few seconds":
+  ARR holds back streamed responses until its buffer fills. The log page still works by polling.
+  For the live view, set IIS Manager > server node > Application Request Routing Cache >
+  Server Proxy Settings > "Response buffer threshold (KB)" to 0. This is a server-wide setting;
+  agree it with whoever runs the server.
+
 
 UPDATE TO A NEW RELEASE
 -----------------------

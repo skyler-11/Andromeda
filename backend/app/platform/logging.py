@@ -14,6 +14,7 @@ from pathlib import Path
 
 import structlog
 
+from app.platform.redaction import redact_event
 from app.platform.settings import PlatformSettings
 
 # Marks handlers added here, so configuring again (tests, reloads) replaces rather than stacks them.
@@ -35,6 +36,7 @@ def _shared_processors() -> list[structlog.typing.Processor]:
         structlog.stdlib.add_log_level,
         structlog.stdlib.add_logger_name,
         structlog.processors.TimeStamper(fmt="iso", utc=True),
+        redact_event,
     ]
 
 
@@ -47,6 +49,8 @@ def _formatter(json: bool) -> logging.Formatter:
         processors=[
             structlog.stdlib.ProcessorFormatter.remove_processors_meta,
             structlog.processors.format_exc_info,
+            # Again after formatting, so tracebacks are scrubbed too.
+            redact_event,
             renderer,
         ],
     )

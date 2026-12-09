@@ -1,0 +1,47 @@
+"""Spreadsheet-safe values for CSV and Excel downloads.
+
+Exported text often comes from users (names, log messages). Spreadsheet programs run a cell that
+starts with `=`, `+`, `-` or `@` as a formula, so such text gets a leading apostrophe.
+"""
+
+import csv
+import io
+from collections.abc import Iterable, Iterator, Sequence
+from datetime import datetime
+from typing import Any
+from urllib.parse import quote
+
+_FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+CellValue = str | int | float | bool | datetime | None
+
+
+def safe_cell(value: CellValue) -> str | int | float | bool | None:
+    if value is None or isinstance(value, bool | int | float):
+        return value
+    text = value.isoformat() if isinstance(value, datetime) else value
+    return f"'{text}" if text.startswith(_FORMULA_STARTS) else text
+
+
+def csv_chunks(header: Sequence[str], rows: Iterable[Sequence[CellValue]]) -> Iterator[str]:
+    """CSV text row by row, so large exports stream instead of building in memory."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    # The byte order mark makes Excel read the file as UTF-8.
+    yield "\ufeff"
+    writer.writerow(header)
+    for row in rows:
+        writer.writerow([safe_cell(value) for value in row])
+        if buffer.tell() > 64 * 1024:
+            yield buffer.getvalue()
+            buffer.seek(0)
+            buffer.truncate()
+    yield buffer.getvalue()
+
+
+def attachment(filename: str) -> dict[str, str]:
+    return {"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"}
+
+
+def download_responses(*media_types: str) -> dict[int | str, dict[str, Any]]:
+    """OpenAPI entry for a 200 that returns a file rather than JSON."""
+    return {200: {"content": {media: {} for media in media_types}}}

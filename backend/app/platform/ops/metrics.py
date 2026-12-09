@@ -18,6 +18,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.platform.database import utcnow
 from app.platform.logging import get_logger
 from app.platform.ops.constants import OpsLogEvents
+from app.platform.ops.history import TrafficHistory
 
 RESPONSE_TIME_HEADER = "X-Response-Time"
 # request.state key holding the signed-in user's ID, for the access log line.
@@ -29,6 +30,16 @@ SAMPLES_PER_ROUTE = 1000
 MAX_ROUTE_KEYS = 500
 RECENT_ERRORS = 50
 _KNOWN_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"})
+# Under the API prefix; left out of the golden signals (see MetricsMiddleware).
+UNWATCHED_PATHS = (
+    "/admin/system",
+    "/admin/metrics",
+    "/admin/logs",
+    "/admin/alerts",
+    "/client-errors",
+    "/client-metrics",
+    "/health/",
+)
 
 
 @dataclass(frozen=True)
@@ -138,12 +149,17 @@ class MetricsMiddleware:
         api_prefix: str,
         slow_request_ms: int,
         access_log: bool = True,
+        history: TrafficHistory | None = None,
     ) -> None:
         self.app = app
         self.metrics = metrics
         self.api_prefix = api_prefix
         self.slow_request_ms = slow_request_ms
         self.access_log = access_log
+        self.history = history
+        # Monitoring pages poll often and streams stay open; leaving them out of the golden
+        # signals keeps watching the app from changing what is watched.
+        self.unwatched = tuple(f"{api_prefix}{path}" for path in UNWATCHED_PATHS)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -151,6 +167,14 @@ class MetricsMiddleware:
             return
         started = time.perf_counter()
         status = 500
+        path: str = scope.get("path", "")
+        watched = (
+            self.history is not None
+            and path.startswith(self.api_prefix)
+            and not path.startswith(self.unwatched)
+        )
+        if watched and self.history is not None:
+            self.history.started()
 
         async def timed_send(message: Message) -> None:
             nonlocal status
@@ -163,7 +187,10 @@ class MetricsMiddleware:
         try:
             await self.app(scope, receive, timed_send)
         finally:
-            self._finish(scope, status, (time.perf_counter() - started) * 1000)
+            duration_ms = (time.perf_counter() - started) * 1000
+            if watched and self.history is not None:
+                self.history.finished(status, duration_ms)
+            self._finish(scope, status, duration_ms)
 
     def _finish(self, scope: Scope, status: int, duration_ms: float) -> None:
         route = route_of(scope)

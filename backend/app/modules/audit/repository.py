@@ -59,11 +59,28 @@ class AuditRepository:
         ).all()
         return list(rows), total
 
+    def count(self, filters: AuditFilters) -> int:
+        return self.session.scalar(select(func.count(AuditEntry.id)).where(*filters.clauses())) or 0
+
+    def export(self, filters: AuditFilters, limit: int) -> list[AuditEntry]:
+        statement = (
+            select(AuditEntry)
+            .where(*filters.clauses())
+            .order_by(AuditEntry.occurred_at, AuditEntry.id)
+            .limit(limit)
+        )
+        return list(self.session.scalars(statement).all())
+
     def actions(self) -> list[str]:
         statement = select(AuditEntry.action).distinct().order_by(AuditEntry.action)
         return list(self.session.scalars(statement).all())
 
-    def purge_before(self, cutoff: datetime) -> int:
+    def delete_before(self, cutoff: datetime) -> int:
+        """Delete without committing, so the caller can audit the deletion in one transaction."""
         result = self.session.execute(delete(AuditEntry).where(AuditEntry.occurred_at < cutoff))
-        self.session.commit()
         return int(getattr(result, "rowcount", 0) or 0)
+
+    def purge_before(self, cutoff: datetime) -> int:
+        removed = self.delete_before(cutoff)
+        self.session.commit()
+        return removed

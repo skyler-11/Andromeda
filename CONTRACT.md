@@ -86,7 +86,16 @@ authentication codes in §7. Modules and features define their own codes in thei
 | `GET /api/v1/admin/backups` | `SUPER_ADMIN` | `{available, intervalHours, keep, items}`; backups newest first (§6.3) |
 | `POST /api/v1/admin/backups` | `SUPER_ADMIN` + CSRF | Back up the SQLite database now; 201 with the backup, 409 `BACKUP_UNAVAILABLE` otherwise |
 | `GET /api/v1/admin/logs` | `SUPER_ADMIN` | The end of the server log file, newest first (§6.4) |
+| `GET /api/v1/admin/logs/files` | `SUPER_ADMIN` | `{available, files}`: the active and rotated log files, newest first (§6.4) |
+| `GET /api/v1/admin/logs/export` | `SUPER_ADMIN` | Download matching log lines as CSV or JSON Lines; audited (§6.4) |
+| `POST /api/v1/admin/logs/purge` | `SUPER_ADMIN` + CSRF | `{before, confirm: "DELETE"}`; deletes rotated files last written before `before`; audited (§6.4) |
+| `GET /api/v1/admin/logs/stream` | `SUPER_ADMIN` | Live server log as Server-Sent Events (§6.4) |
 | `POST /api/v1/client-errors` | public, rate limited | A browser error report, written to the server log; 202 (§6.4) |
+| `GET /api/v1/admin/metrics` | `SUPER_ADMIN` | Golden signals, traffic and runtime history, dependency health, Web Vitals (§6.5) |
+| `POST /api/v1/admin/metrics/health-checks` | `SUPER_ADMIN` + CSRF, rate limited | Check every dependency now; returns the results (§6.5) |
+| `GET /api/v1/admin/alerts` | `SUPER_ADMIN` | Alerts, paginated; `status=open` (default) or `all` (§6.5) |
+| `POST /api/v1/admin/alerts/{id}/acknowledge` | `SUPER_ADMIN` + CSRF | Mark an alert as being handled; audited; 404 `ALERT_NOT_FOUND` (§6.5) |
+| `POST /api/v1/client-metrics` | public, rate limited | `{items: [{name, value, page}]}` Web Vitals from the browser; 202 (§6.6) |
 
 The frontend composes navigation and routes from `meta.modules`. Hiding UI is convenience only:
 a disabled module registers no backend routes.
@@ -109,7 +118,7 @@ Each dashboard card has `key` (stable; the frontend may pick an icon by it), `la
   `uptimeSeconds`.
 - `database`: `dialect`, `up`, `latencyMs` (one `SELECT 1`; null when down).
 - `modules` and `maintenance` (as in `/meta`, plus `changedBy`).
-- `jobs`: one entry per background job (`cleanup`, `database_backup` when backups are available,
+- `jobs`: one entry per background job (`cleanup`, `monitor` (§6.5), `database_backup` when backups are available,
   and module jobs such as `audit_retention` and `email_delivery`) with `intervalSeconds`,
   `running`, `runs`, `failures`, `lastStartedAt`, `lastSuccessAt`, `lastFailureAt` and
   `lastError` (the exception type only).
@@ -200,6 +209,105 @@ template, never the raw URL or query string), `status`, `duration_ms` and, when 
 - **Access:** public, so crashes on the sign-in page are reported, and rate limited like other
   sensitive endpoints.
 
+**Redaction:** before a line is written, values under keys that name a secret (`password`,
+`token`, `secret`, `authorization`, `cookie`, `api_key`, ...) become `[redacted]`, and bearer or
+basic credentials, JSON Web Tokens, `password=...` assignments and cookie headers inside text are
+replaced. This is a safety net; code must still not log secrets. Request bodies are never logged.
+
+**`GET /admin/logs/files`:** `{available, files: [{name, sizeBytes, modifiedAt, active}]}`, newest
+first. `active` marks the file being written to.
+
+**`GET /admin/logs/export`:**
+- **Filters:** `since` (inclusive) and `until` (exclusive), ISO-8601 with a timezone; `level`
+  (minimum, default `debug`); `format` `csv` (default) or `jsonl`.
+- **Result:** every matching line of the rotated and active files, oldest first, as a download
+  (`Content-Disposition: attachment`). With a time filter, lines without a timestamp are left out.
+  CSV has a UTF-8 byte order mark and the columns `timestamp, level, event, logger, requestId,
+  fields`; cells starting with `=`, `+`, `-` or `@` get a leading `'` so spreadsheets do not run
+  them. JSON Lines has one entry object (as in `/admin/logs`) per line.
+- **Errors:** 400 `INVALID_RANGE` when `since` is not before `until`; 404 `LOGS_UNAVAILABLE`
+  without `APP_LOG_DIR` (also for `purge` and `stream`).
+- **Audit:** `system.logs_exported` with the filters.
+
+**`POST /admin/logs/purge`:** `{before, confirm}`. `confirm` must be `DELETE`, otherwise 400
+`PURGE_NOT_CONFIRMED`. Deletes rotated files whose last write is before `before`; the active file
+is never deleted. Returns `{deleted: [names], freedBytes}`; audited as `system.logs_purged`.
+
+**`GET /admin/logs/stream?level=`:** `text/event-stream`, starting at the end of the active file:
+- `retry: 3000`, then an `event: ready` frame;
+- `event: log` frames whose `data` is one entry object, at or above `level` (default `info`);
+- a `: keep-alive` comment after 15 seconds without lines;
+- after 5 minutes, `event: end` with `{"reason": "lifetime"}`. The browser reconnects, which
+  checks the session again.
+
+Proxies that buffer responses (IIS ARR by default) hold the frames back. Clients should fall back
+to polling `/admin/logs` when no `ready` frame arrives within a few seconds.
+
+### 6.5 Metrics and alerts
+
+**`GET /admin/metrics`** returns:
+- `recent` (last 5 minutes) and `hour` (last 60 minutes) golden signals: `windowMinutes`,
+  `requests`, `requestsPerMinute`, `errors` (5xx), `errorRate` (0–1), `p50Ms`, `p95Ms` and `apdex`
+  (0–1, null without traffic). Apdex counts requests up to `APP_APDEX_THRESHOLD_MS` (500) as
+  satisfied and up to 4 times that as tolerating; 5xx responses are frustrated.
+- `inFlight` (requests being served) and `apdexThresholdMs`.
+- `traffic`: 60 points, one per minute, oldest first: `at`, `requests`, `errors`, `p50Ms`,
+  `p95Ms`, `apdex`.
+- `runtime`: `pid`, `pythonVersion`, `memoryMb`, `memoryPercent`, `cpuPercent`,
+  `systemCpuPercent`, `systemMemoryPercent`, `threads`, `gcCollections` (3 generations),
+  `dbPool` (`size`, `inUse`, `overflow`, `capacity`, null where the pool does not report them),
+  `workerThreadsInUse` and `workerThreadsLimit` (threads serving synchronous routes).
+- `runtimeHistory`: monitor samples of the last hour: `at`, `memoryMb`, `cpuPercent`,
+  `dbPoolInUse`, `inFlight`.
+- `dependencies`: the latest check of each outside system, critical first: `name`, `critical`,
+  `up`, `latencyMs`, `checkedAt`, `error` (the exception type, or `Timeout`). The platform checks
+  `Database` (critical); the email module adds `Mail server` (connects and says hello, never signs
+  in; at most every 5 minutes).
+- `vitals` (§6.6) and `openAlerts` (count).
+
+Requests to the monitoring endpoints themselves (`/admin/system`, `/admin/metrics`, `/admin/logs*`,
+`/admin/alerts*`, `/client-errors`, `/client-metrics`, `/health/*`) are not counted in the signals.
+All values are in memory per process and reset on restart.
+
+**Monitor:** every `APP_MONITOR_INTERVAL_SECONDS` (15) a background job (`monitor` in System
+Health) samples the runtime, runs due dependency checks in their own small thread pool with a
+timeout, and evaluates the alert rules:
+
+| Rule | Warning | Critical |
+| --- | --- | --- |
+| `error_rate` (5 min, at least 20 requests) | 1% | 5% |
+| `latency` (p95, 5 min, at least 20 requests) | `APP_SLOW_REQUEST_MS` | 3 x that |
+| `apdex` (5 min, at least 20 requests) | 0.85 or lower | 0.70 or lower |
+| `memory` | `APP_ALERT_MEMORY_MB` (1024) | 1.5 x that |
+| `db_pool` (connections in use) | 80% | 100% |
+| `dependency` (per `subject`) | optional system down | critical system down |
+| `job_failing` (per `subject`) | last run failed | |
+| `backup_stale` | no automatic backup in 2 x the interval | |
+
+**Alerts** (stored in `ops_alerts`): one open alert per rule and subject. It is updated while the
+rule keeps finding the problem and resolved when it stops. With `APP_ALERT_EMAILS` and the email
+module enabled, an email is queued when an alert opens, when it escalates to critical and when it
+resolves; an unchanged problem sends nothing more.
+
+**`GET /admin/alerts`:** `status` `open` (default) or `all`, `page`, `pageSize` (section 8 shape),
+plus `notify` (the configured addresses). Open alerts come first, then critical, then newest. Items:
+`id`, `rule`, `subject`, `severity`, `status` (`open`, `resolved`), `message`, `value`, `openedAt`,
+`lastSeenAt`, `resolvedAt`, `acknowledgedAt`, `acknowledgedBy`.
+
+**`POST /admin/alerts/{id}/acknowledge`:** sets `acknowledgedAt` and `acknowledgedBy` (once; later
+calls keep the first). Audited as `system.alert_acknowledged`.
+
+### 6.6 Web Vitals
+
+`POST /client-metrics` takes 1–20 items `{name, value, page}`: `name` is `LCP`, `INP`, `CLS`, `FCP`
+or `TTFB`; `value` is milliseconds (CLS is a score), 0–600,000; `page` is the page path (up to 200
+characters). Query, fragment and ID-like segments are removed (`/requests/42` becomes
+`/requests/:id`); at most 200 pages are kept, the rest count as `(other pages)`. Public, so the
+sign-in page is measured too, and rate limited like other sensitive endpoints; 202.
+
+`/admin/metrics` `vitals` lists `page`, `name`, `count`, `p75` (of the latest 500 values) and
+`rating` (`good`, `needs-improvement`, `poor`, using the web.dev thresholds).
+
 ## 7. Authentication and CSRF
 
 Local accounts with Argon2id password hashes. Accounts are created by administrators; the first
@@ -234,7 +342,7 @@ Usernames are trimmed and case-insensitive. The current user is
 `preferences` is `{theme, accent, customAccent, layout, density}`, saved on the account so it follows the
 user to other devices. `PUT /api/v1/auth/preferences` (signed in + CSRF) replaces it and returns
 the current user.
-- `theme`: `light`, `dark` or `system` (the default).
+- `theme`: `light`, `dark` (the default) or `system` (follow the operating system).
 - `accent`: a palette name owned by the frontend (`^[a-z][a-z0-9-]{0,30}$`), `custom`, or null for
   the brand colour. The frontend falls back to the brand colour for names it does not know.
 - `customAccent`: `#RRGGBB`, used when `accent` is `custom`; the frontend adjusts it for contrast.
@@ -437,6 +545,8 @@ cover all module APIs; the frontend shows a module only when `/api/v1/meta` list
 | --- | --- | --- |
 | `GET /api/v1/audit/events` | `ADMIN` or `SUPER_ADMIN` | Paginated trail, newest first (`occurredAt`, then `id`, descending) |
 | `GET /api/v1/audit/actions` | `ADMIN` or `SUPER_ADMIN` | Distinct recorded action names, for filters |
+| `GET /api/v1/audit/events/export` | `SUPER_ADMIN` | Download matching events as CSV or Excel; audited |
+| `POST /api/v1/audit/events/purge` | `SUPER_ADMIN` + CSRF | `{before, confirm: "DELETE"}`; delete events before a time now; audited |
 
 `/audit/events` uses the pagination shape of section 8 with optional filters: `action` (exact),
 `outcome` (`success` or `failure`), `actor` (case-insensitive part of the username), `targetType`,
@@ -446,6 +556,19 @@ earlier than `until` returns 400 `AUDIT_INVALID_RANGE`. Each item has `id`, `occ
 `details` (an object of string, number, boolean or null values, or `{"raw": ...}` if clipped).
 There is no write endpoint: events are recorded by the server in the same transaction as the
 change they describe.
+
+`/audit/events/export` takes the same filters plus `format` `csv` (default) or `xlsx`, and returns
+the matching events oldest first as a download, with the columns `occurredAt, action, outcome,
+actorId, actorUsername, targetType, targetId, requestId, clientIp, details` (times as ISO-8601 UTC
+text; formula-like cells get a leading `'`, as in the log export). More than 100,000 matches return
+400 `AUDIT_EXPORT_TOO_LARGE`; narrow the filters. Audited as `audit.exported` with `format` and
+`rows`.
+
+`/audit/events/purge` deletes events that occurred before `before` (ISO-8601 with a timezone,
+not in the future: 400 `AUDIT_PURGE_FUTURE`). `confirm` must be `DELETE` (400
+`AUDIT_PURGE_NOT_CONFIRMED`). Returns `{deleted}`. The deletion is audited as `audit.purged`
+(with `before` and `deleted`) in the same transaction, so the record of the purge is kept. The
+daily retention job (`AUDIT_RETENTION_DAYS`) keeps running regardless.
 
 Platform action names are stable: `auth.login` (success or failure, with `reason`),
 `auth.logout`, `auth.account_locked`, `auth.refresh_reuse`, `auth.password_changed`,

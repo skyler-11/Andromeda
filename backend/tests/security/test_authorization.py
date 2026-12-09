@@ -31,6 +31,7 @@ PUBLIC_ROUTES = {
     ("POST", "/api/v1/auth/password-link/inspect"),  # the emailed one-time token is the credential
     ("POST", "/api/v1/auth/password-link/complete"),  # the emailed one-time token is the credential
     ("POST", "/api/v1/client-errors"),  # browser crash reports, also from the sign-in page
+    ("POST", "/api/v1/client-metrics"),  # Web Vitals, also from the sign-in page; rate limited
 }
 
 probe = APIRouter(prefix="/probe")

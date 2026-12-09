@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
@@ -79,6 +80,13 @@ class PlatformSettings(BaseSettings):
     public_url: str | None = None
     # Requests slower than this are logged as warnings.
     slow_request_ms: int = Field(default=1000, ge=1)
+    # Apdex: requests up to T count as satisfied, up to 4T as tolerating.
+    apdex_threshold_ms: int = Field(default=500, ge=10)
+    # The monitor samples the runtime, runs due health checks and applies alert rules.
+    monitor_interval_seconds: int = Field(default=15, ge=5, le=300)
+    # Alert emails go to these addresses (comma-separated) through the email module.
+    alert_emails: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    alert_memory_mb: int = Field(default=1024, ge=64)
     # Scheduled SQLite backups (ignored for other databases). The folder defaults to a
     # `backups` folder next to the database file. `backup_keep` applies to scheduled and to
     # on-request backups separately.
@@ -119,7 +127,15 @@ class PlatformSettings(BaseSettings):
                 raise ValueError(TlsErrors.BUNDLE_NOT_PEM.format(path=self.ca_bundle))
         return self
 
-    @field_validator("modules", mode="before")
+    @field_validator("alert_emails", mode="after")
+    @classmethod
+    def _check_alert_emails(cls, value: list[str]) -> list[str]:
+        for address in value:
+            if not re.fullmatch(r"[^@\s<>,;\"']+@[^@\s<>,;\"']+\.[^@\s<>,;\"']+", address):
+                raise ValueError(SettingsErrors.ALERT_EMAIL)
+        return value
+
+    @field_validator("modules", "alert_emails", mode="before")
     @classmethod
     def _split_modules(cls, value: object) -> object:
         if isinstance(value, str):

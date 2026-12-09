@@ -90,8 +90,8 @@ def read_logs(
     needle = search.lower() if search else None
     entries: deque[LogEntry] = deque(maxlen=limit)
     for line in _tail(path):
-        entry = _parse(line)
-        if entry is None or _rank(entry.level) < minimum:
+        entry = parse_line(line)
+        if entry is None or level_rank(entry.level) < minimum:
             continue
         if request_id and entry.request_id != request_id:
             continue
@@ -116,7 +116,7 @@ def _tail(path: Path) -> list[str]:
     return lines[1:] if len(data) == TAIL_BYTES and lines else lines
 
 
-def _rank(level: str) -> int:
+def level_rank(level: str) -> int:
     return LEVELS.index(level) if level in LEVELS else 0
 
 
@@ -125,7 +125,7 @@ def _text(value: Any) -> str:
     return text[:FIELD_MAX]
 
 
-def _parse(line: str) -> LogEntry | None:
+def parse_line(line: str) -> LogEntry | None:
     try:
         data = json.loads(line)
     except ValueError:

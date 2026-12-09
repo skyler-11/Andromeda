@@ -142,6 +142,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
     they apply.
   - **New dependencies (MIT):** `@tanstack/react-query`, `@tanstack/react-virtual` and
     `react-markdown`.
+- Observability, adapted from CATHERINE's monitoring (backend; see
+  `docs/adr/observability.md` and `CONTRACT.md` §6.4–6.6):
+  - **Metrics** (`GET /admin/metrics`): golden signals for 5 and 60 minutes with Apdex, per-minute
+    traffic, runtime (memory, CPU, threads, garbage collection, connection pool, worker threads)
+    and its history. Monitoring and telemetry requests are not counted.
+  - **Dependency health:** checks run in their own thread pool with timeouts; `Database` is
+    built in, the email module adds `Mail server` (connects without signing in), and modules or
+    features add their own with `Registrar.add_health_check`. `POST /admin/metrics/health-checks`
+    runs them now.
+  - **Alerts:** a `monitor` job evaluates error rate, latency, Apdex, memory, connection pool,
+    dependency, failing-job and stale-backup rules every `APP_MONITOR_INTERVAL_SECONDS`. Alerts
+    open, escalate and resolve on their own, are listed at `GET /admin/alerts` and can be
+    acknowledged (audited). With `APP_ALERT_EMAILS` and the email module, each change is emailed
+    once. Migration `9421288ee4ca` adds `ops_alerts`.
+  - **Web Vitals:** `POST /client-metrics` (public, rate limited) collects LCP, INP, CLS, FCP and
+    TTFB per page pattern; the 75th percentile and rating are part of the metrics.
+  - **Server log:** list the log files, export a time range as CSV or JSON Lines, delete old
+    rotated files after typing `DELETE`, and follow the log live over Server-Sent Events (with a
+    5-minute reconnect; IIS needs ARR's response buffer threshold at 0, otherwise the page polls).
+    Exports and purges are audited.
+  - **Log redaction:** secret-like keys, bearer and basic credentials, JSON Web Tokens, password
+    assignments and cookie headers are scrubbed from every log line.
+  - **Audit module:** `SUPER_ADMIN` can export the filtered trail as CSV or Excel (up to 100,000
+    rows) and delete events before a date after typing `DELETE`; both are audited.
+  - Exports neutralise spreadsheet formulas in user-supplied text.
+  - New settings: `APP_APDEX_THRESHOLD_MS`, `APP_MONITOR_INTERVAL_SECONDS`, `APP_ALERT_EMAILS`
+    and `APP_ALERT_MEMORY_MB`.
+  - **New dependencies:** `psutil` (BSD-3-Clause) and `openpyxl` (MIT).
 
 ### Fixed (design and user experience)
 

@@ -17,6 +17,7 @@ from app.platform.audit import AuditRecorder
 from app.platform.constants import ModuleErrors
 from app.platform.dashboard import CardProvider
 from app.platform.email import EmailSender
+from app.platform.ops.health import HealthCheck
 
 LifespanFactory = Callable[[FastAPI], AbstractAsyncContextManager[None]]
 
@@ -64,6 +65,10 @@ class Registrar:
     def add_dashboard_cards(self, provider: CardProvider) -> None:
         """Contribute stat cards to the home dashboard, shown after the platform's own."""
         self.dashboard_providers.append(provider)
+
+    def add_health_check(self, check: HealthCheck) -> None:
+        """Report an outside system's health on System Health and raise alerts when it is down."""
+        self.app.state.ops.health.add(check)
 
 
 @dataclass(frozen=True)

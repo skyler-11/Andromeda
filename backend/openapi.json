@@ -1,6 +1,158 @@
 {
   "components": {
     "schemas": {
+      "AlertOut": {
+        "properties": {
+          "acknowledgedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledgedat"
+          },
+          "acknowledgedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledgedby"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "lastSeenAt": {
+            "format": "date-time",
+            "title": "Lastseenat",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "openedAt": {
+            "format": "date-time",
+            "title": "Openedat",
+            "type": "string"
+          },
+          "resolvedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolvedat"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "warning",
+              "critical"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "resolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "id",
+          "rule",
+          "subject",
+          "severity",
+          "status",
+          "message",
+          "value",
+          "openedAt",
+          "lastSeenAt",
+          "resolvedAt",
+          "acknowledgedAt",
+          "acknowledgedBy"
+        ],
+        "title": "AlertOut",
+        "type": "object"
+      },
+      "AlertPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AlertOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "notify": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notify",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "pageSize": {
+            "title": "Pagesize",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "totalPages": {
+            "title": "Totalpages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "totalPages",
+          "notify"
+        ],
+        "title": "AlertPage",
+        "type": "object"
+      },
       "AppInfo": {
         "properties": {
           "environment": {
@@ -261,6 +413,39 @@
           "totalPages"
         ],
         "title": "AuditEventPage",
+        "type": "object"
+      },
+      "AuditPurgeRequest": {
+        "properties": {
+          "before": {
+            "format": "date-time",
+            "title": "Before",
+            "type": "string"
+          },
+          "confirm": {
+            "maxLength": 20,
+            "title": "Confirm",
+            "type": "string"
+          }
+        },
+        "required": [
+          "before",
+          "confirm"
+        ],
+        "title": "AuditPurgeRequest",
+        "type": "object"
+      },
+      "AuditPurgeResult": {
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deleted"
+        ],
+        "title": "AuditPurgeResult",
         "type": "object"
       },
       "AuthMeta": {
@@ -670,6 +855,59 @@
         "title": "Decision",
         "type": "object"
       },
+      "DependencyOut": {
+        "properties": {
+          "checkedAt": {
+            "format": "date-time",
+            "title": "Checkedat",
+            "type": "string"
+          },
+          "critical": {
+            "title": "Critical",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "latencyMs": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latencyms"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "up": {
+            "title": "Up",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "critical",
+          "up",
+          "latencyMs",
+          "checkedAt",
+          "error"
+        ],
+        "title": "DependencyOut",
+        "type": "object"
+      },
       "ErrorBody": {
         "properties": {
           "details": {
@@ -948,6 +1186,97 @@
           "fields"
         ],
         "title": "LogEntry",
+        "type": "object"
+      },
+      "LogFileOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "modifiedAt": {
+            "format": "date-time",
+            "title": "Modifiedat",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "title": "Sizebytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "sizeBytes",
+          "modifiedAt",
+          "active"
+        ],
+        "title": "LogFileOut",
+        "type": "object"
+      },
+      "LogFiles": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/LogFileOut"
+            },
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "available",
+          "files"
+        ],
+        "title": "LogFiles",
+        "type": "object"
+      },
+      "LogPurgeRequest": {
+        "properties": {
+          "before": {
+            "format": "date-time",
+            "title": "Before",
+            "type": "string"
+          },
+          "confirm": {
+            "maxLength": 20,
+            "title": "Confirm",
+            "type": "string"
+          }
+        },
+        "required": [
+          "before",
+          "confirm"
+        ],
+        "title": "LogPurgeRequest",
+        "type": "object"
+      },
+      "LogPurgeResult": {
+        "properties": {
+          "deleted": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Deleted",
+            "type": "array"
+          },
+          "freedBytes": {
+            "title": "Freedbytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deleted",
+          "freedBytes"
+        ],
+        "title": "LogPurgeResult",
         "type": "object"
       },
       "LogTail": {
@@ -1240,6 +1569,73 @@
         "title": "ManagedUserPage",
         "type": "object"
       },
+      "MetricsOut": {
+        "properties": {
+          "apdexThresholdMs": {
+            "title": "Apdexthresholdms",
+            "type": "integer"
+          },
+          "dependencies": {
+            "items": {
+              "$ref": "#/components/schemas/DependencyOut"
+            },
+            "title": "Dependencies",
+            "type": "array"
+          },
+          "hour": {
+            "$ref": "#/components/schemas/SignalsOut"
+          },
+          "inFlight": {
+            "title": "Inflight",
+            "type": "integer"
+          },
+          "openAlerts": {
+            "title": "Openalerts",
+            "type": "integer"
+          },
+          "recent": {
+            "$ref": "#/components/schemas/SignalsOut"
+          },
+          "runtime": {
+            "$ref": "#/components/schemas/RuntimeOut"
+          },
+          "runtimeHistory": {
+            "items": {
+              "$ref": "#/components/schemas/RuntimePointOut"
+            },
+            "title": "Runtimehistory",
+            "type": "array"
+          },
+          "traffic": {
+            "items": {
+              "$ref": "#/components/schemas/TrafficPointOut"
+            },
+            "title": "Traffic",
+            "type": "array"
+          },
+          "vitals": {
+            "items": {
+              "$ref": "#/components/schemas/VitalOut"
+            },
+            "title": "Vitals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recent",
+          "hour",
+          "inFlight",
+          "apdexThresholdMs",
+          "traffic",
+          "runtime",
+          "runtimeHistory",
+          "dependencies",
+          "vitals",
+          "openAlerts"
+        ],
+        "title": "MetricsOut",
+        "type": "object"
+      },
       "NewRequest": {
         "properties": {
           "category": {
@@ -1433,6 +1829,62 @@
           "displayName"
         ],
         "title": "Person",
+        "type": "object"
+      },
+      "PoolOut": {
+        "properties": {
+          "capacity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity"
+          },
+          "inUse": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inuse"
+          },
+          "overflow": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overflow"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          }
+        },
+        "required": [
+          "size",
+          "inUse",
+          "overflow",
+          "capacity"
+        ],
+        "title": "PoolOut",
         "type": "object"
       },
       "ReadyData": {
@@ -1743,6 +2195,138 @@
         "title": "RouteMetric",
         "type": "object"
       },
+      "RuntimeOut": {
+        "properties": {
+          "cpuPercent": {
+            "title": "Cpupercent",
+            "type": "number"
+          },
+          "dbPool": {
+            "$ref": "#/components/schemas/PoolOut"
+          },
+          "gcCollections": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Gccollections",
+            "type": "array"
+          },
+          "memoryMb": {
+            "title": "Memorymb",
+            "type": "number"
+          },
+          "memoryPercent": {
+            "title": "Memorypercent",
+            "type": "number"
+          },
+          "pid": {
+            "title": "Pid",
+            "type": "integer"
+          },
+          "pythonVersion": {
+            "title": "Pythonversion",
+            "type": "string"
+          },
+          "systemCpuPercent": {
+            "title": "Systemcpupercent",
+            "type": "number"
+          },
+          "systemMemoryPercent": {
+            "title": "Systemmemorypercent",
+            "type": "number"
+          },
+          "threads": {
+            "title": "Threads",
+            "type": "integer"
+          },
+          "workerThreadsInUse": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workerthreadsinuse"
+          },
+          "workerThreadsLimit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workerthreadslimit"
+          }
+        },
+        "required": [
+          "pid",
+          "pythonVersion",
+          "memoryMb",
+          "memoryPercent",
+          "cpuPercent",
+          "systemCpuPercent",
+          "systemMemoryPercent",
+          "threads",
+          "gcCollections",
+          "dbPool",
+          "workerThreadsInUse",
+          "workerThreadsLimit"
+        ],
+        "title": "RuntimeOut",
+        "type": "object"
+      },
+      "RuntimePointOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "cpuPercent": {
+            "title": "Cpupercent",
+            "type": "number"
+          },
+          "dbPoolInUse": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dbpoolinuse"
+          },
+          "inFlight": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inflight"
+          },
+          "memoryMb": {
+            "title": "Memorymb",
+            "type": "number"
+          }
+        },
+        "required": [
+          "at",
+          "memoryMb",
+          "cpuPercent",
+          "dbPoolInUse",
+          "inFlight"
+        ],
+        "title": "RuntimePointOut",
+        "type": "object"
+      },
       "SessionInfo": {
         "properties": {
           "createdAt": {
@@ -1803,6 +2387,131 @@
         "title": "SessionInfo",
         "type": "object"
       },
+      "SignalsOut": {
+        "properties": {
+          "apdex": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apdex"
+          },
+          "errorRate": {
+            "title": "Errorrate",
+            "type": "number"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "p50Ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50Ms"
+          },
+          "p95Ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95Ms"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          },
+          "requestsPerMinute": {
+            "title": "Requestsperminute",
+            "type": "number"
+          },
+          "windowMinutes": {
+            "title": "Windowminutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "windowMinutes",
+          "requests",
+          "requestsPerMinute",
+          "errors",
+          "errorRate",
+          "p50Ms",
+          "p95Ms",
+          "apdex"
+        ],
+        "title": "SignalsOut",
+        "type": "object"
+      },
+      "SuccessEnvelope_AlertOut_": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AlertOut"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ],
+        "title": "SuccessEnvelope[AlertOut]",
+        "type": "object"
+      },
+      "SuccessEnvelope_AlertPage_": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AlertPage"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ],
+        "title": "SuccessEnvelope[AlertPage]",
+        "type": "object"
+      },
       "SuccessEnvelope_AppMeta_": {
         "properties": {
           "code": {
@@ -1857,6 +2566,34 @@
           "data"
         ],
         "title": "SuccessEnvelope[AuditEventPage]",
+        "type": "object"
+      },
+      "SuccessEnvelope_AuditPurgeResult_": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AuditPurgeResult"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ],
+        "title": "SuccessEnvelope[AuditPurgeResult]",
         "type": "object"
       },
       "SuccessEnvelope_BackupItem_": {
@@ -1999,6 +2736,62 @@
         "title": "SuccessEnvelope[LiveData]",
         "type": "object"
       },
+      "SuccessEnvelope_LogFiles_": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LogFiles"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ],
+        "title": "SuccessEnvelope[LogFiles]",
+        "type": "object"
+      },
+      "SuccessEnvelope_LogPurgeResult_": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LogPurgeResult"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ],
+        "title": "SuccessEnvelope[LogPurgeResult]",
+        "type": "object"
+      },
       "SuccessEnvelope_LogTail_": {
         "properties": {
           "code": {
@@ -2109,6 +2902,34 @@
           "data"
         ],
         "title": "SuccessEnvelope[ManagedUser]",
+        "type": "object"
+      },
+      "SuccessEnvelope_MetricsOut_": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MetricsOut"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ],
+        "title": "SuccessEnvelope[MetricsOut]",
         "type": "object"
       },
       "SuccessEnvelope_NoneType_": {
@@ -2364,6 +3185,38 @@
         "title": "SuccessEnvelope[SystemStatus]",
         "type": "object"
       },
+      "SuccessEnvelope_list_DependencyOut__": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DependencyOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "const": "success",
+            "default": "success",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ],
+        "title": "SuccessEnvelope[list[DependencyOut]]",
+        "type": "object"
+      },
       "SuccessEnvelope_list_SessionInfo__": {
         "properties": {
           "code": {
@@ -2511,6 +3364,66 @@
         "title": "TestEmailRequest",
         "type": "object"
       },
+      "TrafficPointOut": {
+        "properties": {
+          "apdex": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apdex"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "p50Ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50Ms"
+          },
+          "p95Ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95Ms"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at",
+          "requests",
+          "errors",
+          "p50Ms",
+          "p95Ms",
+          "apdex"
+        ],
+        "title": "TrafficPointOut",
+        "type": "object"
+      },
       "UpdateManagedUserRequest": {
         "properties": {
           "displayName": {
@@ -2608,7 +3521,7 @@
             "type": "string"
           },
           "theme": {
-            "default": "system",
+            "default": "dark",
             "enum": [
               "light",
               "dark",
@@ -2660,6 +3573,95 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "VitalOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "p75": {
+            "title": "P75",
+            "type": "number"
+          },
+          "page": {
+            "title": "Page",
+            "type": "string"
+          },
+          "rating": {
+            "enum": [
+              "good",
+              "needs-improvement",
+              "poor"
+            ],
+            "title": "Rating",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "name",
+          "count",
+          "p75",
+          "rating"
+        ],
+        "title": "VitalOut",
+        "type": "object"
+      },
+      "VitalReport": {
+        "properties": {
+          "name": {
+            "enum": [
+              "LCP",
+              "INP",
+              "CLS",
+              "FCP",
+              "TTFB"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "page": {
+            "maxLength": 200,
+            "title": "Page",
+            "type": "string"
+          },
+          "value": {
+            "maximum": 600000.0,
+            "minimum": 0.0,
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "page"
+        ],
+        "title": "VitalReport",
+        "type": "object"
+      },
+      "VitalsBatch": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VitalReport"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "VitalsBatch",
+        "type": "object"
       }
     }
   },
@@ -2669,6 +3671,170 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/alerts": {
+      "get": {
+        "operationId": "list_alerts_api_v1_admin_alerts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "open",
+                "all"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Pagesize",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope_AlertPage_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Alerts",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/admin/alerts/{alert_id}/acknowledge": {
+      "post": {
+        "operationId": "acknowledge_alert_api_v1_admin_alerts__alert_id__acknowledge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Alert Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope_AlertOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Acknowledge Alert",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/v1/admin/backups": {
       "get": {
         "operationId": "list_backups_api_v1_admin_backups_get",
@@ -2885,6 +4051,340 @@
         ]
       }
     },
+    "/api/v1/admin/logs/export": {
+      "get": {
+        "description": "Every matching line from the active and rotated files, oldest first.",
+        "operationId": "export_logs_api_v1_admin_logs_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "default": "debug",
+              "enum": [
+                "debug",
+                "info",
+                "warning",
+                "error",
+                "critical"
+              ],
+              "title": "Level",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "csv",
+              "enum": [
+                "csv",
+                "jsonl"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/x-ndjson": {},
+              "text/csv": {}
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Logs",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/admin/logs/files": {
+      "get": {
+        "operationId": "list_log_files_api_v1_admin_logs_files_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope_LogFiles_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "List Log Files",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/admin/logs/purge": {
+      "post": {
+        "operationId": "purge_logs_api_v1_admin_logs_purge_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogPurgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope_LogPurgeResult_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Purge Logs",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/admin/logs/stream": {
+      "get": {
+        "operationId": "stream_logs_api_v1_admin_logs_stream_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "default": "info",
+              "enum": [
+                "debug",
+                "info",
+                "warning",
+                "error",
+                "critical"
+              ],
+              "title": "Level",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {}
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stream Logs",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/v1/admin/maintenance": {
       "put": {
         "operationId": "set_maintenance_api_v1_admin_maintenance_put",
@@ -2941,6 +4441,99 @@
           }
         },
         "summary": "Set Maintenance",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/admin/metrics": {
+      "get": {
+        "operationId": "metrics_api_v1_admin_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope_MetricsOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "Metrics",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/admin/metrics/health-checks": {
+      "post": {
+        "description": "Check every dependency now, instead of waiting for the monitor.",
+        "operationId": "run_health_checks_api_v1_admin_metrics_health_checks_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope_list_DependencyOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Run Health Checks",
         "tags": [
           "system"
         ]
@@ -3816,6 +5409,275 @@
         ]
       }
     },
+    "/api/v1/audit/events/export": {
+      "get": {
+        "description": "Matching events oldest first, the same filters as the list.",
+        "operationId": "export_events_api_v1_audit_events_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "csv",
+              "enum": [
+                "csv",
+                "xlsx"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "success",
+                    "failure"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Outcome"
+            }
+          },
+          {
+            "in": "query",
+            "name": "actor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 150,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Actor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "targetType",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 50,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Targettype"
+            }
+          },
+          {
+            "in": "query",
+            "name": "targetId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Targetid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+              "text/csv": {}
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Events",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/v1/audit/events/purge": {
+      "post": {
+        "description": "Delete events before a cut-off now, instead of waiting for the retention job.",
+        "operationId": "purge_events_api_v1_audit_events_purge_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditPurgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope_AuditPurgeResult_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Purge Events",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login_api_v1_auth_login_post",
@@ -4556,6 +6418,58 @@
           }
         },
         "summary": "Report Client Error",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/client-metrics": {
+      "post": {
+        "description": "Public, so the sign-in page is measured too; rate limited per client.",
+        "operationId": "report_client_metrics_api_v1_client_metrics_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VitalsBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessEnvelope_NoneType_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Report Client Metrics",
         "tags": [
           "system"
         ]

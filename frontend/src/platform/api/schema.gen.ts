@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/admin/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Alerts */
+        get: operations["list_alerts_api_v1_admin_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/alerts/{alert_id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge Alert */
+        post: operations["acknowledge_alert_api_v1_admin_alerts__alert_id__acknowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/backups": {
         parameters: {
             query?: never;
@@ -39,6 +73,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/logs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Logs
+         * @description Every matching line from the active and rotated files, oldest first.
+         */
+        get: operations["export_logs_api_v1_admin_logs_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/logs/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Log Files */
+        get: operations["list_log_files_api_v1_admin_logs_files_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/logs/purge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Purge Logs */
+        post: operations["purge_logs_api_v1_admin_logs_purge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/logs/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream Logs */
+        get: operations["stream_logs_api_v1_admin_logs_stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/maintenance": {
         parameters: {
             query?: never;
@@ -50,6 +155,43 @@ export interface paths {
         /** Set Maintenance */
         put: operations["set_maintenance_api_v1_admin_maintenance_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metrics */
+        get: operations["metrics_api_v1_admin_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/metrics/health-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Health Checks
+         * @description Check every dependency now, instead of waiting for the monitor.
+         */
+        post: operations["run_health_checks_api_v1_admin_metrics_health_checks_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -207,6 +349,46 @@ export interface paths {
         get: operations["list_events_api_v1_audit_events_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit/events/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Events
+         * @description Matching events oldest first, the same filters as the list.
+         */
+        get: operations["export_events_api_v1_audit_events_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit/events/purge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Purge Events
+         * @description Delete events before a cut-off now, instead of waiting for the retention job.
+         */
+        post: operations["purge_events_api_v1_audit_events_purge_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -414,6 +596,26 @@ export interface paths {
          * @description Public, so crashes on the sign-in page are reported too; rate limited per client.
          */
         post: operations["report_client_error_api_v1_client_errors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/client-metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Client Metrics
+         * @description Public, so the sign-in page is measured too; rate limited per client.
+         */
+        post: operations["report_client_metrics_api_v1_client_metrics_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -629,6 +831,60 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AlertOut */
+        AlertOut: {
+            /** Acknowledgedat */
+            acknowledgedAt: string | null;
+            /** Acknowledgedby */
+            acknowledgedBy: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Lastseenat
+             * Format: date-time
+             */
+            lastSeenAt: string;
+            /** Message */
+            message: string;
+            /**
+             * Openedat
+             * Format: date-time
+             */
+            openedAt: string;
+            /** Resolvedat */
+            resolvedAt: string | null;
+            /** Rule */
+            rule: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "warning" | "critical";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "resolved";
+            /** Subject */
+            subject: string;
+            /** Value */
+            value: string | null;
+        };
+        /** AlertPage */
+        AlertPage: {
+            /** Items */
+            items: components["schemas"]["AlertOut"][];
+            /** Notify */
+            notify: string[];
+            /** Page */
+            page: number;
+            /** Pagesize */
+            pageSize: number;
+            /** Total */
+            total: number;
+            /** Totalpages */
+            totalPages: number;
+        };
         /** AppInfo */
         AppInfo: {
             /** Environment */
@@ -711,6 +967,21 @@ export interface components {
             total: number;
             /** Totalpages */
             totalPages: number;
+        };
+        /** AuditPurgeRequest */
+        AuditPurgeRequest: {
+            /**
+             * Before
+             * Format: date-time
+             */
+            before: string;
+            /** Confirm */
+            confirm: string;
+        };
+        /** AuditPurgeResult */
+        AuditPurgeResult: {
+            /** Deleted */
+            deleted: number;
         };
         /** AuthMeta */
         AuthMeta: {
@@ -848,6 +1119,24 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** DependencyOut */
+        DependencyOut: {
+            /**
+             * Checkedat
+             * Format: date-time
+             */
+            checkedAt: string;
+            /** Critical */
+            critical: boolean;
+            /** Error */
+            error: string | null;
+            /** Latencyms */
+            latencyMs: number | null;
+            /** Name */
+            name: string;
+            /** Up */
+            up: boolean;
+        };
         /** ErrorBody */
         ErrorBody: {
             /** Details */
@@ -936,6 +1225,44 @@ export interface components {
             /** Timestamp */
             timestamp: string | null;
         };
+        /** LogFileOut */
+        LogFileOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Modifiedat
+             * Format: date-time
+             */
+            modifiedAt: string;
+            /** Name */
+            name: string;
+            /** Sizebytes */
+            sizeBytes: number;
+        };
+        /** LogFiles */
+        LogFiles: {
+            /** Available */
+            available: boolean;
+            /** Files */
+            files: components["schemas"]["LogFileOut"][];
+        };
+        /** LogPurgeRequest */
+        LogPurgeRequest: {
+            /**
+             * Before
+             * Format: date-time
+             */
+            before: string;
+            /** Confirm */
+            confirm: string;
+        };
+        /** LogPurgeResult */
+        LogPurgeResult: {
+            /** Deleted */
+            deleted: string[];
+            /** Freedbytes */
+            freedBytes: number;
+        };
         /** LogTail */
         LogTail: {
             /** Available */
@@ -1019,6 +1346,26 @@ export interface components {
             /** Totalpages */
             totalPages: number;
         };
+        /** MetricsOut */
+        MetricsOut: {
+            /** Apdexthresholdms */
+            apdexThresholdMs: number;
+            /** Dependencies */
+            dependencies: components["schemas"]["DependencyOut"][];
+            hour: components["schemas"]["SignalsOut"];
+            /** Inflight */
+            inFlight: number;
+            /** Openalerts */
+            openAlerts: number;
+            recent: components["schemas"]["SignalsOut"];
+            runtime: components["schemas"]["RuntimeOut"];
+            /** Runtimehistory */
+            runtimeHistory: components["schemas"]["RuntimePointOut"][];
+            /** Traffic */
+            traffic: components["schemas"]["TrafficPointOut"][];
+            /** Vitals */
+            vitals: components["schemas"]["VitalOut"][];
+        };
         /** NewRequest */
         NewRequest: {
             /** @default other */
@@ -1094,6 +1441,17 @@ export interface components {
             id: number;
             /** Username */
             username: string;
+        };
+        /** PoolOut */
+        PoolOut: {
+            /** Capacity */
+            capacity: number | null;
+            /** Inuse */
+            inUse: number | null;
+            /** Overflow */
+            overflow: number | null;
+            /** Size */
+            size: number | null;
         };
         /** ReadyData */
         ReadyData: {
@@ -1218,6 +1576,48 @@ export interface components {
             /** Servererrors */
             serverErrors: number;
         };
+        /** RuntimeOut */
+        RuntimeOut: {
+            /** Cpupercent */
+            cpuPercent: number;
+            dbPool: components["schemas"]["PoolOut"];
+            /** Gccollections */
+            gcCollections: number[];
+            /** Memorymb */
+            memoryMb: number;
+            /** Memorypercent */
+            memoryPercent: number;
+            /** Pid */
+            pid: number;
+            /** Pythonversion */
+            pythonVersion: string;
+            /** Systemcpupercent */
+            systemCpuPercent: number;
+            /** Systemmemorypercent */
+            systemMemoryPercent: number;
+            /** Threads */
+            threads: number;
+            /** Workerthreadsinuse */
+            workerThreadsInUse: number | null;
+            /** Workerthreadslimit */
+            workerThreadsLimit: number | null;
+        };
+        /** RuntimePointOut */
+        RuntimePointOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Cpupercent */
+            cpuPercent: number;
+            /** Dbpoolinuse */
+            dbPoolInUse: number | null;
+            /** Inflight */
+            inFlight: number | null;
+            /** Memorymb */
+            memoryMb: number;
+        };
         /** SessionInfo */
         SessionInfo: {
             /**
@@ -1244,6 +1644,53 @@ export interface components {
             /** Useragent */
             userAgent: string | null;
         };
+        /** SignalsOut */
+        SignalsOut: {
+            /** Apdex */
+            apdex: number | null;
+            /** Errorrate */
+            errorRate: number;
+            /** Errors */
+            errors: number;
+            /** P50Ms */
+            p50Ms: number | null;
+            /** P95Ms */
+            p95Ms: number | null;
+            /** Requests */
+            requests: number;
+            /** Requestsperminute */
+            requestsPerMinute: number;
+            /** Windowminutes */
+            windowMinutes: number;
+        };
+        /** SuccessEnvelope[AlertOut] */
+        SuccessEnvelope_AlertOut_: {
+            /** Code */
+            code: number;
+            data: components["schemas"]["AlertOut"];
+            /** Message */
+            message: string;
+            /**
+             * Status
+             * @default success
+             * @constant
+             */
+            status: "success";
+        };
+        /** SuccessEnvelope[AlertPage] */
+        SuccessEnvelope_AlertPage_: {
+            /** Code */
+            code: number;
+            data: components["schemas"]["AlertPage"];
+            /** Message */
+            message: string;
+            /**
+             * Status
+             * @default success
+             * @constant
+             */
+            status: "success";
+        };
         /** SuccessEnvelope[AppMeta] */
         SuccessEnvelope_AppMeta_: {
             /** Code */
@@ -1263,6 +1710,20 @@ export interface components {
             /** Code */
             code: number;
             data: components["schemas"]["AuditEventPage"];
+            /** Message */
+            message: string;
+            /**
+             * Status
+             * @default success
+             * @constant
+             */
+            status: "success";
+        };
+        /** SuccessEnvelope[AuditPurgeResult] */
+        SuccessEnvelope_AuditPurgeResult_: {
+            /** Code */
+            code: number;
+            data: components["schemas"]["AuditPurgeResult"];
             /** Message */
             message: string;
             /**
@@ -1342,6 +1803,34 @@ export interface components {
              */
             status: "success";
         };
+        /** SuccessEnvelope[LogFiles] */
+        SuccessEnvelope_LogFiles_: {
+            /** Code */
+            code: number;
+            data: components["schemas"]["LogFiles"];
+            /** Message */
+            message: string;
+            /**
+             * Status
+             * @default success
+             * @constant
+             */
+            status: "success";
+        };
+        /** SuccessEnvelope[LogPurgeResult] */
+        SuccessEnvelope_LogPurgeResult_: {
+            /** Code */
+            code: number;
+            data: components["schemas"]["LogPurgeResult"];
+            /** Message */
+            message: string;
+            /**
+             * Status
+             * @default success
+             * @constant
+             */
+            status: "success";
+        };
         /** SuccessEnvelope[LogTail] */
         SuccessEnvelope_LogTail_: {
             /** Code */
@@ -1389,6 +1878,20 @@ export interface components {
             /** Code */
             code: number;
             data: components["schemas"]["ManagedUser"];
+            /** Message */
+            message: string;
+            /**
+             * Status
+             * @default success
+             * @constant
+             */
+            status: "success";
+        };
+        /** SuccessEnvelope[MetricsOut] */
+        SuccessEnvelope_MetricsOut_: {
+            /** Code */
+            code: number;
+            data: components["schemas"]["MetricsOut"];
             /** Message */
             message: string;
             /**
@@ -1525,6 +2028,21 @@ export interface components {
              */
             status: "success";
         };
+        /** SuccessEnvelope[list[DependencyOut]] */
+        SuccessEnvelope_list_DependencyOut__: {
+            /** Code */
+            code: number;
+            /** Data */
+            data: components["schemas"]["DependencyOut"][];
+            /** Message */
+            message: string;
+            /**
+             * Status
+             * @default success
+             * @constant
+             */
+            status: "success";
+        };
         /** SuccessEnvelope[list[SessionInfo]] */
         SuccessEnvelope_list_SessionInfo__: {
             /** Code */
@@ -1577,6 +2095,24 @@ export interface components {
             /** To */
             to: string;
         };
+        /** TrafficPointOut */
+        TrafficPointOut: {
+            /** Apdex */
+            apdex: number | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Errors */
+            errors: number;
+            /** P50Ms */
+            p50Ms: number | null;
+            /** P95Ms */
+            p95Ms: number | null;
+            /** Requests */
+            requests: number;
+        };
         /** UpdateManagedUserRequest */
         UpdateManagedUserRequest: {
             /** Displayname */
@@ -1607,7 +2143,7 @@ export interface components {
             layout: "sidebar" | "top";
             /**
              * Theme
-             * @default system
+             * @default dark
              * @enum {string}
              */
             theme: "light" | "dark" | "system";
@@ -1625,6 +2161,39 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VitalOut */
+        VitalOut: {
+            /** Count */
+            count: number;
+            /** Name */
+            name: string;
+            /** P75 */
+            p75: number;
+            /** Page */
+            page: string;
+            /**
+             * Rating
+             * @enum {string}
+             */
+            rating: "good" | "needs-improvement" | "poor";
+        };
+        /** VitalReport */
+        VitalReport: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "LCP" | "INP" | "CLS" | "FCP" | "TTFB";
+            /** Page */
+            page: string;
+            /** Value */
+            value: number;
+        };
+        /** VitalsBatch */
+        VitalsBatch: {
+            /** Items */
+            items: components["schemas"]["VitalReport"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -1634,6 +2203,115 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_alerts_api_v1_admin_alerts_get: {
+        parameters: {
+            query?: {
+                status?: "open" | "all";
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessEnvelope_AlertPage_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_alert_api_v1_admin_alerts__alert_id__acknowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessEnvelope_AlertOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_backups_api_v1_admin_backups_get: {
         parameters: {
             query?: never;
@@ -1780,6 +2458,242 @@ export interface operations {
             };
         };
     };
+    export_logs_api_v1_admin_logs_export_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+                level?: "debug" | "info" | "warning" | "error" | "critical";
+                format?: "csv" | "jsonl";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": unknown;
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_log_files_api_v1_admin_logs_files_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessEnvelope_LogFiles_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    purge_logs_api_v1_admin_logs_purge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogPurgeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessEnvelope_LogPurgeResult_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stream_logs_api_v1_admin_logs_stream_get: {
+        parameters: {
+            query?: {
+                level?: "debug" | "info" | "warning" | "error" | "critical";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_maintenance_api_v1_admin_maintenance_put: {
         parameters: {
             query?: never;
@@ -1827,6 +2741,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    metrics_api_v1_admin_metrics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessEnvelope_MetricsOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    run_health_checks_api_v1_admin_metrics_health_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessEnvelope_list_DependencyOut__"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
         };
@@ -2369,6 +3368,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope_AuditEventPage_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_events_api_v1_audit_events_export_get: {
+        parameters: {
+            query?: {
+                format?: "csv" | "xlsx";
+                action?: string | null;
+                outcome?: ("success" | "failure") | null;
+                actor?: string | null;
+                targetType?: string | null;
+                targetId?: string | null;
+                since?: string | null;
+                until?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    purge_events_api_v1_audit_events_purge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditPurgeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessEnvelope_AuditPurgeResult_"];
                 };
             };
             /** @description Bad Request */
@@ -3021,6 +4146,48 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ClientErrorReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessEnvelope_NoneType_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    report_client_metrics_api_v1_client_metrics_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VitalsBatch"];
             };
         };
         responses: {

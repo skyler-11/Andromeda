@@ -14,7 +14,7 @@ from app.platform.responses import ApiModel
 
 
 class UserPreferences(ApiModel):
-    theme: Literal["light", "dark", "system"] = "system"
+    theme: Literal["light", "dark", "system"] = "dark"
     # A palette name from the frontend, "custom" for `custom_accent`, or None for the brand default.
     accent: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9-]{0,30}$")
     # Used when accent is "custom"; the frontend adjusts it for contrast.

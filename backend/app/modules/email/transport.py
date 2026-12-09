@@ -33,9 +33,8 @@ class SmtpTransport:
             message.add_alternative(email.body_html, subtype="html")
         return message
 
-    def send(self, email: OutboxEmail) -> None:
+    def _connect(self) -> smtplib.SMTP:
         settings = self.settings
-        message = self.build(email)
         client: smtplib.SMTP
         if settings.smtp_security == "ssl":
             client = smtplib.SMTP_SSL(
@@ -48,9 +47,26 @@ class SmtpTransport:
             client = smtplib.SMTP(
                 settings.smtp_host, settings.smtp_port, timeout=settings.timeout_seconds
             )
-        with client:
+        try:
             if settings.smtp_security == "starttls":
                 client.starttls(context=self.context)
+        except BaseException:
+            client.close()
+            raise
+        return client
+
+    def send(self, email: OutboxEmail) -> None:
+        settings = self.settings
+        message = self.build(email)
+        with self._connect() as client:
             if settings.smtp_username and settings.smtp_password:
                 client.login(settings.smtp_username, settings.smtp_password.get_secret_value())
             client.send_message(message)
+
+    def probe(self) -> None:
+        """Connect, negotiate TLS and say hello, without signing in, so a health check can never
+        lock the account; raises when the server is unreachable."""
+        with self._connect() as client:
+            status, _ = client.noop()
+            if status != 250:
+                raise smtplib.SMTPResponseException(status, b"NOOP refused")

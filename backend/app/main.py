@@ -20,8 +20,10 @@ from app.platform.errors import register_error_handlers
 from app.platform.logging import configure_logging, get_logger
 from app.platform.middleware import RequestContextMiddleware
 from app.platform.modules import LifespanFactory, ModuleSpec, Registrar, resolve_modules
+from app.platform.ops import log_files, log_stream, monitoring_routes
 from app.platform.ops import logs as ops_logs
 from app.platform.ops import routes as ops_routes
+from app.platform.ops.alerts import AlertService
 from app.platform.ops.backup import BackupService
 from app.platform.ops.cleanup import clean_up
 from app.platform.ops.constants import (
@@ -29,9 +31,12 @@ from app.platform.ops.constants import (
     CLEANUP_INTERVAL_SECONDS,
     JOB_BACKUP,
     JOB_CLEANUP,
+    JOB_MONITOR,
     OpsLogEvents,
 )
+from app.platform.ops.history import TrafficHistory
 from app.platform.ops.metrics import MetricsMiddleware
+from app.platform.ops.monitor import monitor_once
 from app.platform.ops.periodic import periodic_lifespan
 from app.platform.ops.state import Operations
 from app.platform.protection import RateLimitMiddleware, RequestLimitsMiddleware
@@ -53,7 +58,16 @@ def create_app(
     enabled = resolve_modules(settings.modules, module_catalog)
     auth_runtime = AuthRuntime.from_settings(settings)
     database = Database(settings.database_url)
-    ops = Operations.create(database, BackupService.from_settings(settings))
+    history = TrafficHistory(settings.apdex_threshold_ms)
+    # The email provider is registered by a module later; look it up when an alert is sent.
+    alerts = AlertService(
+        database,
+        lambda: app.state.email,
+        settings.alert_emails,
+        settings.name,
+        settings.public_url,
+    )
+    ops = Operations.create(database, BackupService.from_settings(settings), history, alerts)
     prefix = settings.api_prefix
     platform_jobs = _platform_jobs(settings, database, ops, auth_runtime)
 
@@ -61,6 +75,7 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         async with AsyncExitStack() as stack:
             stack.callback(database.dispose)
+            stack.callback(ops.health.close)
             for factory in [*platform_jobs, *registrar.lifespans]:
                 await stack.enter_async_context(factory(app))
             log.info(LogEvents.STARTUP, modules=[m.spec.name for m in enabled])
@@ -111,6 +126,9 @@ PLATFORM_ROUTERS = (
     dashboard_routes.router,
     ops_routes.router,
     ops_logs.router,
+    log_files.router,
+    log_stream.router,
+    monitoring_routes.router,
 )
 
 
@@ -124,7 +142,13 @@ def _platform_jobs(
             # The clock is read at run time so tests can replace it.
             lambda _: clean_up(database, settings.auth.session_idle_minutes, auth_runtime.clock),
             OpsLogEvents.CLEANUP_FAILED,
-        )
+        ),
+        periodic_lifespan(
+            JOB_MONITOR,
+            settings.monitor_interval_seconds,
+            monitor_once,
+            OpsLogEvents.MONITOR_FAILED,
+        ),
     ]
     if ops.backups.available:
         jobs.append(
@@ -159,6 +183,7 @@ def _add_middleware(app: FastAPI, settings: PlatformSettings, ops: Operations) -
         api_prefix=prefix,
         slow_request_ms=settings.slow_request_ms,
         access_log=settings.access_log,
+        history=ops.history,
     )
     app.add_middleware(
         RequestContextMiddleware,

@@ -13,6 +13,7 @@ import app.features.requests.models  # noqa: F401
 import app.modules.audit.models  # noqa: F401
 import app.modules.email.models  # noqa: F401
 import app.platform.auth.models  # noqa: F401
+import app.platform.ops.alert_models  # noqa: F401
 import app.platform.ops.models  # noqa: F401
 from app.platform.database import Base, Database, UtcDateTime
 from app.platform.settings import PlatformSettings

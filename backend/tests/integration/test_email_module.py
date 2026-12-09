@@ -196,6 +196,13 @@ class _FakeSmtp:
     def send_message(self, message: Any) -> None:
         self.calls.append(("send", message))
 
+    def noop(self) -> tuple[int, bytes]:
+        self.calls.append(("noop", None))
+        return 250, b"OK"
+
+    def close(self) -> None:
+        self.calls.append(("close", None))
+
 
 def test_smtp_transport_uses_starttls_with_the_platform_trust_and_logs_in(
     monkeypatch: pytest.MonkeyPatch,
@@ -231,6 +238,27 @@ def test_smtp_transport_uses_starttls_with_the_platform_trust_and_logs_in(
         "text/plain",
         "text/html",
     ]
+
+
+def test_the_mail_server_health_check_connects_without_signing_in(
+    email_env: None, make_client: Callable[..., TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _FakeSmtp.calls = []
+    monkeypatch.setattr("smtplib.SMTP", _FakeSmtp)
+    monkeypatch.setenv("EMAIL_SMTP_USERNAME", "svc")
+    monkeypatch.setenv("EMAIL_SMTP_PASSWORD", "pw")
+    client = make_client(catalog=CATALOG, modules=["email"])
+    app: Any = client.app
+
+    results = {r.name: r for r in app.state.ops.health.run_due(force=True)}
+
+    assert results["Mail server"].up and not results["Mail server"].critical
+    # The startup monitor run may probe too, so only the kinds of calls are compared.
+    assert {name for name, _ in _FakeSmtp.calls} == {"connect", "starttls", "noop", "quit"}
+    assert "Mail server" not in {
+        r.name
+        for r in make_client().app.state.ops.health.run_due(force=True)  # type: ignore[attr-defined]
+    }
 
 
 def test_messages_reject_header_injection_and_escape_html() -> None:

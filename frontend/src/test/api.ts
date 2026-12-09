@@ -66,7 +66,7 @@ export function testUser(overrides: Record<string, unknown> = {}) {
     email: null,
     role: 'USER',
     mustChangePassword: false,
-    preferences: { theme: 'system', accent: null, customAccent: null, layout: 'sidebar', density: 'comfortable' },
+    preferences: { theme: 'dark', accent: null, customAccent: null, layout: 'sidebar', density: 'comfortable' },
     ...overrides,
   }
 }

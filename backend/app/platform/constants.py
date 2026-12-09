@@ -44,6 +44,7 @@ class SettingsErrors:
         "APP_PUBLIC_URL must use https:// so emailed links are not sent in clear"
     )
     LOCKOUT_OFF: Final = "AUTH_LOCKOUT_THRESHOLD must be greater than 0"
+    ALERT_EMAIL: Final = "APP_ALERT_EMAILS contains an address that is not valid"
 
 
 class ModuleErrors:

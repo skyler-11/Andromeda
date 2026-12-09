@@ -2,6 +2,8 @@ import json
 from datetime import datetime
 from typing import Literal
 
+from pydantic import AwareDatetime, Field
+
 from app.modules.audit.models import AuditEntry
 from app.platform.audit import AuditValue
 from app.platform.responses import ApiModel
@@ -50,3 +52,13 @@ class AuditEventPage(ApiModel):
     page_size: int
     total: int
     total_pages: int
+
+
+class AuditPurgeRequest(ApiModel):
+    # Events that occurred before this time are deleted.
+    before: AwareDatetime
+    confirm: str = Field(max_length=20)
+
+
+class AuditPurgeResult(ApiModel):
+    deleted: int

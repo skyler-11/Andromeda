@@ -3,6 +3,9 @@
 from typing import Final
 
 MODULE_NAME: Final = "email"
+HEALTH_CHECK_NAME: Final = "Mail server"
+# The relay is contacted at most this often by the health check.
+HEALTH_CHECK_SECONDS: Final = 300
 BATCH_SIZE: Final = 20
 ERROR_MAX_LENGTH: Final = 500
 # Minutes to wait after the 1st, 2nd, ... failed attempt; the last value repeats.

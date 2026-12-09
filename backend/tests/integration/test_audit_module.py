@@ -1,5 +1,7 @@
 """Audit log module: off by default, records platform events atomically when enabled."""
 
+import io
+import json
 from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
@@ -7,6 +9,7 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from openpyxl import load_workbook
 from sqlalchemy import select
 
 from app.modules.audit import AUDIT
@@ -147,3 +150,75 @@ def test_only_one_module_may_provide_the_audit_recorder() -> None:
 
     with pytest.raises(ModuleConfigError, match="audit"):
         registrar.set_audit_recorder(DatabaseAuditRecorder())
+
+
+def _add_entry(client: TestClient, **fields: Any) -> None:
+    app: Any = client.app
+    with app.state.database.session_factory() as session:
+        values = {
+            "occurred_at": app.state.auth.clock(),
+            "action": "test.event",
+            "outcome": "success",
+        }
+        session.add(AuditEntry(**(values | fields)))
+        session.commit()
+
+
+def test_superadmins_export_the_filtered_trail_as_csv_or_excel(audited: TestClient) -> None:
+    add_user(audited, "root", Role.SUPER_ADMIN)
+    _add_entry(audited, actor_username='=HYPERLINK("http://evil")', action="users.create")
+    _add_entry(audited, action="other.event")
+    login(audited, "root")
+
+    csv = audited.get(f"{EVENTS}/export", params={"action": "users.create"})
+    xlsx = audited.get(f"{EVENTS}/export", params={"format": "xlsx"})
+
+    assert csv.headers["content-type"].startswith("text/csv")
+    lines = csv.text.lstrip("\ufeff").splitlines()
+    assert lines[0].startswith("occurredAt,action,outcome")
+    assert len(lines) == 2 and "'=HYPERLINK" in lines[1]  # filtered and formula-safe
+    workbook = load_workbook(io.BytesIO(xlsx.content), read_only=True)
+    rows = list(workbook["Audit events"].iter_rows(values_only=True))
+    # Header, the two events, the sign-in and the CSV export, oldest first.
+    assert [row[1] for row in rows[1:]] == [
+        "users.create",
+        "other.event",
+        "auth.login",
+        "audit.exported",
+    ]
+    assert rows[1][4] == '\'=HYPERLINK("http://evil")'
+    exported = [e for e in _entries(audited) if e.action == "audit.exported"]
+    assert [json.loads(e.details or "{}")["format"] for e in exported] == ["csv", "xlsx"]
+
+
+def test_purging_the_trail_is_confirmed_superadmin_only_and_itself_audited(
+    audited: TestClient, clock: FakeClock
+) -> None:
+    add_user(audited, "root", Role.SUPER_ADMIN)
+    add_user(audited, "admin", Role.ADMIN)
+    _add_entry(audited, occurred_at=clock() - timedelta(days=400))
+    _add_entry(audited, occurred_at=clock() - timedelta(days=10))
+    login(audited, "admin")
+    cutoff = (clock() - timedelta(days=365)).isoformat()
+    denied = audited.post(
+        f"{EVENTS}/purge", json={"before": cutoff, "confirm": "DELETE"}, headers=csrf(audited)
+    )
+    login(audited, "root")
+
+    unconfirmed = audited.post(
+        f"{EVENTS}/purge", json={"before": cutoff, "confirm": "delete"}, headers=csrf(audited)
+    )
+    future = (clock() + timedelta(days=1)).isoformat()
+    too_late = audited.post(
+        f"{EVENTS}/purge", json={"before": future, "confirm": "DELETE"}, headers=csrf(audited)
+    )
+    purged = audited.post(
+        f"{EVENTS}/purge", json={"before": cutoff, "confirm": "DELETE"}, headers=csrf(audited)
+    )
+
+    assert denied.status_code == 403
+    assert error_code(unconfirmed) == "AUDIT_PURGE_NOT_CONFIRMED"
+    assert error_code(too_late) == "AUDIT_PURGE_FUTURE"
+    assert purged.json()["data"] == {"deleted": 1}
+    actions = [e.action for e in _entries(audited)]
+    assert "audit.purged" in actions and len([a for a in actions if a == "test.event"]) == 1
