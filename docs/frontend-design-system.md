@@ -778,7 +778,7 @@ origin. Anything else goes to `/`. Tested in `returnTo.test.ts`, `DataLayer.test
   files outside `frontend/`). `APP_CHANGELOG_FILE` (a path relative to `frontend/`) swaps in another
   file at build time: the e2e suite uses `src/test/fixtures/CHANGELOG.fixture.md`, a made-up history
   of four releases. The template's own `CHANGELOG.md` holds user-facing notes of the template's
-  history (0.1.0, 0.2.0 and Unreleased) as sample content; a new app replaces them with its own.
+  history (0.1.0 to 0.3.0) as sample content; a new app replaces them with its own.
 
 Write entries for users, in Keep a Changelog sections.
 
