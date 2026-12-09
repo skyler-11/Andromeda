@@ -9,7 +9,7 @@
 import type { Page } from '@playwright/test'
 import { join } from 'node:path'
 
-import { ADMIN } from './env'
+import { ADMIN, STORAGE_PREFIX } from './env'
 import { expect, test, watchCsp } from './fixtures'
 import { signIn } from './helpers'
 
@@ -39,7 +39,7 @@ for (const theme of ['dark', 'light'] as const) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' })
     const page = await context.newPage()
     const violations = await watchCsp(page)
-    await page.addInitScript((mode) => window.localStorage.setItem('andromeda:theme', mode), theme)
+    await page.addInitScript(([key, mode]) => window.localStorage.setItem(key, mode), [`${STORAGE_PREFIX}:theme`, theme])
     const shot = async (width: number, name: string, fullPage = true) => {
       await page.evaluate(() => document.fonts.ready)
       await page.screenshot({ path: join(DIR, `${theme}-${width}-${name}.png`), fullPage })
@@ -119,7 +119,7 @@ for (const theme of ['dark', 'light'] as const) {
     const page = await context.newPage()
     const violations = await watchCsp(page)
     // Signed-out pages use the browser's stored theme; signed-in pages the account's.
-    await page.addInitScript((mode) => window.localStorage.setItem('andromeda:theme', mode), theme)
+    await page.addInitScript(([key, mode]) => window.localStorage.setItem(key, mode), [`${STORAGE_PREFIX}:theme`, theme])
     const shot = async (width: number, name: string, fullPage = true) => {
       await page.evaluate(() => document.fonts.ready)
       await page.screenshot({ path: join(DIR, `${theme}-${width}-${name}.png`), fullPage })
@@ -129,7 +129,9 @@ for (const theme of ['dark', 'light'] as const) {
       await signIn(page)
       await expect(page.getByRole('navigation', { name: 'Main' }).first()).toBeAttached()
       await preferences(page, theme)
-      const request = await call(page, 'POST', '/api/v1/requests', {
+      // The Requests example is gone in apps created with tools/new_app.py --remove-requests.
+      const hasRequests = (await page.request.get('/api/v1/requests')).ok()
+      const request = hasRequests && await call(page, 'POST', '/api/v1/requests', {
         title: 'Second monitor for the front desk',
         category: 'equipment',
         details: 'The current one flickers after an hour. A 27-inch screen would also let us show the queue and the booking form side by side.',
@@ -179,12 +181,14 @@ for (const theme of ['dark', 'light'] as const) {
         await expect(page.getByRole('table', { name: 'Server log lines, newest first' })).toBeVisible()
         await shot(width, '07-system-health-logs', false)
 
-        await page.goto('/requests')
-        await expect(page.getByRole('link', { name: 'Second monitor for the front desk' }).first()).toBeVisible()
-        await shot(width, '08-requests')
-        await page.goto(`/requests/${request.id}`)
-        await expect(page.getByRole('list', { name: 'Timeline' })).toBeVisible()
-        await shot(width, '09-request-detail')
+        if (request) {
+          await page.goto('/requests')
+          await expect(page.getByRole('link', { name: 'Second monitor for the front desk' }).first()).toBeVisible()
+          await shot(width, '08-requests')
+          await page.goto(`/requests/${request.id}`)
+          await expect(page.getByRole('list', { name: 'Timeline' })).toBeVisible()
+          await shot(width, '09-request-detail')
+        }
 
         await page.goto('/whats-new/1.2.1')
         await expect(page.getByRole('heading', { level: 2, name: 'Version 1.2.1' })).toBeVisible()

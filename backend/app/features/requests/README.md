@@ -23,15 +23,22 @@ The API is described in `CONTRACT.md` §9a. The frontend half lives in
 Do this when you start a real app, before you add your own features. A disabled or deleted
 feature never drops its data on its own, so the table is removed with a migration.
 
+`python tools/new_app.py --name "..." --remove-requests` does all of the steps below when it
+creates the app (the migration and contract steps only if `uv` and `npm` dependencies are already
+installed; otherwise it lists them). To remove the example by hand later:
+
 **Backend**
 1. Delete `backend/app/features/requests/` and `backend/tests/features/test_requests.py`.
 2. In `backend/app/features/__init__.py`, remove `from app.features import requests` and the
    `requests.register(registrar)` line.
 3. In `backend/app/migrations/env.py`, remove `import app.features.requests.models`.
-4. Create a migration that drops the table:
+4. Create a migration that drops the table. Autogenerate compares the models with a database, so
+   first bring your development database to the latest revision:
+   `uv run alembic upgrade head`, then
    `uv run alembic revision --autogenerate -m "remove requests example"` (it should contain
-   `op.drop_table("requests")`). Keep the old revision that created it: databases already
-   migrated need the history.
+   `op.drop_table("requests")`; on a database that is not at the latest revision Alembic stops
+   with "Target database is not up to date"). Keep the old revision that created it: databases
+   already migrated need the history. Run `uv run alembic upgrade head` again to apply it.
 5. Remove section 9a from `CONTRACT.md`, then regenerate the contract:
    `uv run python -m app.openapi_export`, then `npm run gen:api` in `frontend`.
 

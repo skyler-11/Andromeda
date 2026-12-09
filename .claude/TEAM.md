@@ -75,7 +75,8 @@ sufficient. Reviewers never write reports directly.
 - If an existing Claude Code session started before this project had an `agents/` directory, restart
   it so the newly created agent definitions can be discovered.
 - The project is a local Git repository with no remote. The CI workflow exists but has not run on
-  GitHub; the template-remote update flow is future work.
+  GitHub. The template-remote update flow was proven locally with `tools/new_app.py` (see
+  `docs/GETTING_STARTED.md`), not yet with a hosted remote.
 
 ## Starting or checking an app
 

@@ -1,12 +1,20 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { MarkdownContent } from '@/platform/content/Markdown.view'
 import { envelope, HOME_HEADING, metaEnvelope, stubApi, testUser } from '@/test/api'
 import { WHATS_NEW_STORAGE_KEY } from '@/platform/whatsnew/whatsnew.hook'
 
 import { App } from './App'
+
+// Independent of the app's own CHANGELOG.md, which a new app starts empty.
+vi.mock('virtual:app-changelog', () => ({
+  default: readFileSync(resolve('src/test/fixtures/CHANGELOG.fixture.md'), 'utf8'),
+}))
 
 describe('release notes', () => {
   it('renders Markdown without raw HTML or script URLs', () => {
@@ -40,9 +48,9 @@ describe("what's new", () => {
     await userEvent.click(item)
     expect(await screen.findByRole('heading', { level: 1, name: "What's new" })).toBeInTheDocument()
     expect(screen.getByText(/You are using version 0\.0\.0/)).toBeInTheDocument()
-    // The shipped CHANGELOG.md (sample notes a new app replaces) renders its releases.
+    // Release notes from the made-up history; an app's own CHANGELOG.md may have none yet.
     expect(screen.queryByText('No release notes yet')).not.toBeInTheDocument()
-    expect(screen.getAllByText(/0\.2\.0/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/1\.3\.0/).length).toBeGreaterThan(0)
     expect(window.localStorage.getItem(WHATS_NEW_STORAGE_KEY)).toBe('0.0.0')
 
     await userEvent.click(screen.getByRole('button', { name: 'Alice Doe' }))

@@ -112,20 +112,18 @@ do not authorize deployment to a real server or establish SQLite as a production
 3. Done since the deploy phase (see `ANDROMEDA_CHANGELOG.md` Unreleased): design system, `audit`
    and `email` modules, Playwright tests, security hardening (step 1), operations (step 2), and
    design/UX with the TanStack Query data layer (step 3).
-4. In progress, "make it adoptable", in this order:
-   1. Housekeeping: status documents, an empty app `CHANGELOG.md`, `tools/check_sizes.py`.
-   2. A removable "Requests" example feature (submit, approve, reject).
-   3. Logging and observability:
-      - an access log and a rotating log file;
-      - routing standard-library loggers into the same format, and the user on log lines;
-      - browser error reports, and the request ID on error pages;
-      - a log viewer.
-   4. A visual polish pass toward CATHERINE's look, starting with user management actions, the
-      add-user and change-password flows, and tabs.
-   5. Prove the `template` remote update flow with a throwaway sample app.
-   6. `README.md` and `docs/GETTING_STARTED.md`.
-   7. Release `andromeda-v0.3.0`.
-   8. Push to the user's private GitHub repository (after confirmation) and get CI green.
+4. "Make it adoptable":
+   1. Done: housekeeping (status documents, an empty app `CHANGELOG.md`, `tools/check_sizes.py`).
+   2. Done: a removable "Requests" example feature (submit, approve, reject).
+   3. Done: logging and observability (access log, rotating log file, standard-library loggers
+      in the same format with the user, browser error reports, request ID on error pages, log
+      viewer).
+   4. Done: a visual polish pass toward CATHERINE's look, including the split sign-in layout.
+   5. Done: `tools/new_app.py`, and the `template` remote update flow proven locally with
+      throwaway sample apps (Requests kept and removed; a template change merged cleanly).
+   6. Done: `README.md` and `docs/GETTING_STARTED.md`.
+   7. Next: release `andromeda-v0.3.0`.
+   8. Then: push to the user's private GitHub repository (after confirmation) and get CI green.
 5. Then step 4 (quality):
    - a wider security test suite and checks on the built frontend;
    - accessibility tests in the browser and a dependency-audit policy;

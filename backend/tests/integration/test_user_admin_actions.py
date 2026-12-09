@@ -12,12 +12,12 @@ from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 from sqlalchemy import func, select
 
-from app.features.requests.models import Request
 from app.modules.audit import AUDIT
 from app.modules.audit.models import AuditEntry
 from app.platform.auth import management
 from app.platform.auth.constants import AuthMessages
 from app.platform.auth.models import AuthSession, Role, User
+from app.platform.auth.references import UserReference
 from tests.helpers import FakeClock, add_user, csrf, error_code, login
 
 USERS = "/api/v1/admin/users"
@@ -62,20 +62,13 @@ def _delete(client: TestClient, user_id: int) -> Any:
     return client.delete(f"{USERS}/{user_id}", headers=csrf(client))
 
 
-def _add_request(client: TestClient, requester_id: int, clock: FakeClock) -> None:
-    with _session(client) as session:
-        session.add(
-            Request(
-                title="Laptop",
-                details="New laptop",
-                category="equipment",
-                status="pending",
-                requester_id=requester_id,
-                created_at=clock.now,
-                updated_at=clock.now,
-            )
-        )
-        session.commit()
+def _refer_to(client: TestClient, user_id: int) -> None:
+    """Stand in for an app table that points at the account (see Registrar.add_user_reference)."""
+    app: Any = client.app
+    app.state.user_references = (
+        *app.state.user_references,
+        UserReference("orders", lambda _session, candidate: candidate == user_id),
+    )
 
 
 # --- Delete -------------------------------------------------------------------------------------
@@ -139,21 +132,17 @@ def test_account_that_signed_in_is_anonymised(audited: TestClient, clock: FakeCl
     assert login(audited, f"deleted-{alice}").status_code == 401
 
 
-def test_account_referenced_by_a_feature_is_anonymised(
-    audited: TestClient, clock: FakeClock
-) -> None:
+def test_account_referenced_by_a_feature_is_anonymised(audited: TestClient) -> None:
     _admin(audited)
     alice = add_user(audited, "alice")
-    _add_request(audited, alice, clock)
+    _refer_to(audited, alice)
 
     response = _delete(audited, alice)
 
     assert response.json()["data"] == {"outcome": "anonymised"}
     assert _user(audited, alice) is not None
-    with _session(audited) as session:
-        assert session.scalar(select(func.count()).select_from(Request)) == 1
     (entry,) = _audit(audited, "users.delete")
-    assert _details(entry)["references"] == "requests"
+    assert _details(entry)["references"] == "orders"
 
 
 def test_cannot_delete_yourself(client: TestClient) -> None:

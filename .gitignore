@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+# Public Vite build settings (VITE_ values only); see the comment inside it.
+!/frontend/.env
 secrets/
 **/certs/*
 !deploy/server/certs/README.txt

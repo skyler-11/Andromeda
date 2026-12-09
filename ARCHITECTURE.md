@@ -239,10 +239,12 @@ app's `template` Git remote is the source for platform fixes. Keep app-specific 
 apps. When an app needs a shared fix, implement it upstream first, release a template version, then
 merge that version into the app and resolve any intentional conflicts.
 
-Before automating this flow, prove it with a small sample app: create it from the template, make an
-app-only feature, update one platform file upstream, and verify that the update can be merged without
-losing the feature. Git does not automatically isolate a folder just because it is named
-`platform/`.
+`tools/new_app.py` prepares a fresh clone (app name, short name, empty app changelog, optional
+removal of the example feature) and renames `origin` to `template`; `docs/GETTING_STARTED.md`
+describes the merge and the conflicts to expect. The flow was proven locally with throwaway sample
+apps, with and without the example feature: a template change merged without conflicts and every
+check passed. Git does not automatically isolate a folder just because it is named `platform/`;
+conflicts appear when the template and the app edit neighbouring lines in the same file.
 
 ## 11. Decisions still to validate in the skeleton
 

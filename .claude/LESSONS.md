@@ -73,6 +73,9 @@ Sources prefixed `DIANA:` are paths inside the read-only DIANA reference reposit
   constraint. — [VERIFIED] DIANA: `docs/history/RESILIENCE_REPORT.md` §0.4
 - DO: Rehearse migrations against an isolated restore; capture pre-change state and verify
   invariants afterwards. — [VERIFIED] DIANA: `docs/CUTOVER_RUNBOOK.md` §6
+- DO: Upgrade the database to head before `alembic revision --autogenerate`; otherwise Alembic
+  stops with "Target database is not up to date". — [VERIFIED] Andromeda: `tools/new_app.py`
+  (`drop_requests_migration`)
 
 ## frontend-developer
 
@@ -108,6 +111,11 @@ Sources prefixed `DIANA:` are paths inside the read-only DIANA reference reposit
   [VERIFIED] DIANA: `docs/history/TEST_REPORT.md` §-2.2
 - DO: Classify failures as test-authoring error, flaky timing or product defect. — [VERIFIED]
   DIANA: `docs/history/FRONTEND_HANDOFF.md` (flaky/quarantined)
+- DON'T: Let platform tests depend on the example feature or the app's `CHANGELOG.md`; prove it in
+  a clone with the example removed and the changelog emptied. — [VERIFIED] Andromeda:
+  `tools/new_app.py` sample-app proof (`test_user_admin_actions.py`, `WhatsNewHelp.test.tsx`)
+- DO: Run pytest with `-o addopts=""` when you need the pass/fail count line. — [VERIFIED]
+  Andromeda: `backend/pyproject.toml` addopts hide it
 
 ## resilience-engineer
 
@@ -146,6 +154,11 @@ Sources prefixed `DIANA:` are paths inside the read-only DIANA reference reposit
   `docs/TROUBLESHOOTING.md` (dependency and configuration faults)
 - DO: State rollback compatibility; an app rollback is not a database rollback. — [VERIFIED]
   DIANA: `docs/TROUBLESHOOTING.md` (recovery)
+- DO: Add a `!` exception when a `.env.*`-style ignore rule would hide a committed, public Vite env
+  file. — [VERIFIED] Andromeda: `.gitignore` (`!/frontend/.env`)
+- DO: After renaming `origin` to `template`, run `git branch --unset-upstream`, or a plain
+  `git push` still targets the template. — [VERIFIED] Andromeda: `tools/new_app.py`
+  (`rename_remote`)
 
 ## docs-writer
 

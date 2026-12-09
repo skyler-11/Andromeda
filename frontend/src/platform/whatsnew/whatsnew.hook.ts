@@ -4,7 +4,8 @@ import { appStorageKey, readStorage, writeStorage } from '@/platform/ui/storage'
 
 /** The app version whose release notes this browser has shown. */
 export const WHATS_NEW_STORAGE_KEY = appStorageKey('whats-new-seen')
-const CHANGED = 'andromeda:whats-new-seen'
+// Same-tab change event; prefixed like the key so it is this app's own.
+const CHANGED = `${WHATS_NEW_STORAGE_KEY}:changed`
 
 function subscribe(onChange: () => void): () => void {
   // Other tabs report through `storage`; this tab through its own event.

@@ -26,13 +26,13 @@ def test_requests_are_logged_once_by_route_with_the_user(
     make_client: ClientFactory, tmp_path: Path
 ) -> None:
     client = make_client(log_dir=tmp_path, log_level="INFO")
-    user_id = add_user(client, "alice")
+    user_id = add_user(client, "alice", Role.ADMIN)
     login(client)
 
-    client.get("/api/v1/requests", params={"search": "secret-search-term"})
+    client.get("/api/v1/admin/users", params={"search": "secret-search-term"})
 
     access = [line for line in _lines(tmp_path) if line["event"] == "http_request"]
-    listed = next(line for line in access if line["route"] == "/api/v1/requests")
+    listed = next(line for line in access if line["route"] == "/api/v1/admin/users")
     assert (listed["method"], listed["status"], listed["user_id"]) == ("GET", 200, user_id)
     assert listed["request_id"]
     assert listed["level"] == "info"

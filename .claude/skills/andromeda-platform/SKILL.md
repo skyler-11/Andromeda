@@ -116,10 +116,11 @@ Pre-alpha. Built and tested:
 - **Frontend:** design system with Personalize, help and "What's new", on TanStack Query.
 - **Modules:** `audit` and `email`.
 - **Deployment:** the Windows/IIS kit, verified in blackbox mode only.
+- **Adoption:** the Requests example feature, `tools/new_app.py`, `README.md` and
+  `docs/GETTING_STARTED.md`; the template update flow proven locally.
 
 Not yet done:
-- CI on GitHub;
-- service mode, Oracle and a real SMTP relay;
-- the template update flow, a getting-started guide and an example feature.
+- CI on GitHub, and the update flow with a hosted remote;
+- service mode, Oracle and a real SMTP relay.
 
 `IDENTITY.md` § Status is the authority.

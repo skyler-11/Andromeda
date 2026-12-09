@@ -158,6 +158,17 @@ def test_dashboard_shows_the_review_queue_to_reviewers_only(client: TestClient) 
     assert keys(admin) == {"requests_pending_review": 1, "requests_mine_open": 1}
 
 
+def test_deleting_a_requester_anonymises_the_account(client: TestClient) -> None:
+    alice, admin = _as(client, "alice"), _as(client, "admin", Role.ADMIN)
+    mine = _submit(alice)
+
+    deleted = admin.delete(f"/api/v1/admin/users/{mine['requester']['id']}", headers=csrf(admin))
+
+    assert deleted.json()["data"] == {"outcome": "anonymised"}
+    kept = admin.get(f"{REQUESTS}/{mine['id']}").json()["data"]
+    assert kept["title"] == "New laptop"
+
+
 def test_input_is_validated(client: TestClient) -> None:
     alice = _as(client, "alice")
 

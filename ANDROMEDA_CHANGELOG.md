@@ -11,6 +11,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `tools/new_app.py` turns a fresh clone of the template into a new app:
+  `python tools/new_app.py --name "Leave Planner" [--short-name leave_planner]
+  [--remove-requests | --keep-requests] [--dry-run] [--yes]`. It sets `APP_NAME` and
+  `APP_SHORT_NAME` in `backend/.env.example` and `deploy/server/env.server.example`,
+  `VITE_APP_SHORT_NAME` in `frontend/.env`, resets `CHANGELOG.md` to an empty `## [Unreleased]`,
+  keeps the app version at `0.1.0`, renames the `origin` remote to `template` (clearing the
+  branch's upstream so a plain `git push` cannot reach the template) and, with
+  `--remove-requests`, removes the Requests example, its wiring and `CONTRACT.md` §9a, creates the
+  drop-table migration and regenerates the API contract when `uv`/`npm` dependencies are installed.
+  It refuses a dirty working tree or an already initialised clone, and never commits.
+- `README.md`, the repository's front page, and `docs/GETTING_STARTED.md`, the walkthrough from
+  cloning to a running app: the new-app script, first run and administrator, branding, a first
+  feature, and taking template updates (with the merge conflicts to expect).
+- `frontend/.env` is committed (un-ignored in `.gitignore`) for public Vite build settings; it
+  holds `VITE_APP_SHORT_NAME`, the browser-storage prefix. Never put secrets in it: `VITE_` values
+  are shipped to every browser.
 - Account administration: the user list filters by `role` and `status` (`active`, `inactive`,
   `locked`) and sorts by `sort`/`order`. Also new: `DELETE /admin/users/{id}`, which deletes
   accounts that never signed in and anonymises the rest; `POST /admin/users/bulk` for activate,
@@ -396,6 +412,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Platform tests no longer depend on the Requests example: user deletion with a feature reference
+  uses a test-only reference, and the access-log test uses a platform route, so removing the
+  example keeps the suite green. The Requests deletion case moved to the feature's own tests.
+- The What's new test reads the made-up changelog fixture, not the app's `CHANGELOG.md`, which a
+  new app starts empty.
+- The What's new change event and the e2e screenshot theme key use the app's storage prefix
+  instead of a hard-coded `andromeda:`; the screenshots skip the Requests pages when the example
+  was removed.
+- The Requests README now says to bring the database to the latest revision before generating
+  the drop-table migration.
 - Serialize account-management writes on SQLite, which does not enforce `SELECT FOR UPDATE`, and
   lock the target account when checking administrator scope.
 - Prevent a late identity refresh from restoring or signing out the wrong session.

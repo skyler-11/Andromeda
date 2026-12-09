@@ -154,8 +154,8 @@ The full charter (lanes, handoffs, orchestration) will live in `.claude/TEAM.md`
 
 ## Status
 
-**Pre-alpha: platform core, two modules and the Windows/IIS kit are built; not yet adoptable as
-a template.**
+**Pre-alpha: platform core, two modules, the Windows/IIS kit and the new-app flow are built;
+the first template release (`andromeda-v0.3.0`) is pending.**
 
 Built and tested (backend, frontend unit and Playwright end-to-end tests, run locally):
 - **Platform core:** settings, response envelope, error handling, request IDs, security
@@ -165,14 +165,19 @@ Built and tested (backend, frontend unit and Playwright end-to-end tests, run lo
   password change, emailed set-password links, user management, signed-in devices.
 - **Protection:** production startup guard, request size limits, rate limiting, progressive
   lockout with a CLI unlock.
-- **Operations:** System Health (route timings, recent errors, job status), maintenance mode,
-  scheduled SQLite backups with a CLI restore, cleanup of expired data, graceful restarts.
+- **Operations:** System Health (route timings, recent errors, job status, alerts, log viewer),
+  an access log and rotating log file, browser error reports, maintenance mode, scheduled SQLite
+  backups with a CLI restore, cleanup of expired data, graceful restarts.
 - **Frontend:** TypeScript design system with themes, per-user Personalize (accents, custom
   colour, sidebar or top navigation), dashboard, TanStack Query data layer, help pages and a
   "What's new" viewer.
 - **Modules:** `audit` and `email`, each tested on and off.
 - **Enforcement:** import boundaries, API-type drift, lint, types and a size-warning script, in a
   GitHub Actions workflow.
+- **Adoption:** a removable "Requests" example feature, `tools/new_app.py`, `README.md` and
+  `docs/GETTING_STARTED.md`. The `template` remote update flow was proven locally with throwaway
+  sample apps (Requests kept and removed): all checks passed and a template change merged without
+  conflicts.
 
 Verified on the Windows test server: blackbox mode behind IIS with HTTPS, and IIS passing the real
 client address to the app.
@@ -181,18 +186,14 @@ Not yet verified:
 - the CI workflow on GitHub;
 - service mode;
 - Oracle against a real database, and email against a real SMTP relay;
-- the `template` remote update flow.
+- the update flow with a hosted remote, and the deployment scripts with an app's own short name.
 
 Not yet built:
-- a getting-started guide and a worked example feature;
 - the Docker/Linux option and Redis;
 - seven of the nine planned modules.
 
-Next ("make it adoptable"):
-1. A removable "Requests" example feature.
-2. Logging and observability gaps.
-3. A visual polish pass.
-4. Prove the template update flow.
-5. README and getting-started guide.
-6. Release `andromeda-v0.3.0`.
-7. Run CI on GitHub.
+Next:
+1. Release `andromeda-v0.3.0`.
+2. Run CI on GitHub.
+3. Step 4 (quality): wider security and accessibility tests, a dependency-audit policy, a deploy
+   checklist and a demo-data command.

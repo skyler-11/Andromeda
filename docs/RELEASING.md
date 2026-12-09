@@ -42,7 +42,8 @@ Same steps, using `CHANGELOG.md`, `APP_VERSION` plus both manifest versions, and
 
 ## Starting an app from the template
 
-The app replaces the sample notes in `CHANGELOG.md` with an empty `## [Unreleased]` and keeps its
-version at `0.1.0` until its first release. `platformVersion` shows which template release the app is built on; after merging
+`tools/new_app.py` (see [GETTING_STARTED.md](GETTING_STARTED.md)) replaces the sample notes in
+`CHANGELOG.md` with an empty `## [Unreleased]`; the app keeps its version at `0.1.0` until its
+first release. `platformVersion` shows which template release the app is built on; after merging
 template updates from the `template` remote, read `ANDROMEDA_CHANGELOG.md` for what changed.
 Because template tags are prefixed `andromeda-`, fetching them never clashes with app tags.
