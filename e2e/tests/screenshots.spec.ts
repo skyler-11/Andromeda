@@ -31,6 +31,87 @@ async function call(page: Page, method: 'POST' | 'PUT', path: string, data: unkn
 const preferences = (page: Page, theme: string, layout = 'sidebar') =>
   call(page, 'PUT', '/api/v1/auth/preferences', { theme, accent: null, customAccent: null, layout, density: 'comfortable' })
 
+// System health's monitoring tabs, light and dark, desktop and phone:
+//   npx playwright test screenshots -g "observability"
+for (const theme of ['dark', 'light'] as const) {
+  test(`observability screenshots, ${theme}`, async ({ browser }) => {
+    test.setTimeout(300_000)
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' })
+    const page = await context.newPage()
+    const violations = await watchCsp(page)
+    await page.addInitScript((mode) => window.localStorage.setItem('andromeda:theme', mode), theme)
+    const shot = async (width: number, name: string, fullPage = true) => {
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: join(DIR, `${theme}-${width}-${name}.png`), fullPage })
+    }
+
+    try {
+      await signIn(page)
+      await expect(page.getByRole('navigation', { name: 'Main' }).first()).toBeAttached()
+      await preferences(page, theme)
+      // Some traffic and page loads, so the charts and Web Vitals have something to show.
+      for (const path of ['/', '/admin/users', '/requests', '/help', '/']) {
+        await page.goto(path)
+        await page.waitForTimeout(400)
+      }
+      // A review step with something to delete needs old audit events; a fresh run has none.
+      await page.route(/\/api\/v1\/audit\/events\?.*until=/, (route) =>
+        route.fulfill({ json: { status: 'success', code: 200, message: 'OK', data: { items: [], page: 1, pageSize: 1, total: 1234, totalPages: 1234 } } }),
+      )
+
+      for (const width of [1440, 390] as const) {
+        await page.setViewportSize({ width, height: HEIGHT[width] })
+
+        await page.goto('/admin/system')
+        await expect(page.getByRole('region', { name: 'Last 5 minutes' })).toBeVisible()
+        await expect(page.getByRole('list', { name: 'Dependency checks' })).toBeVisible()
+        await shot(width, '20-obs-overview')
+
+        await page.goto('/admin/system?tab=performance')
+        await expect(page.getByRole('img', { name: 'Requests per minute' })).toBeVisible()
+        // The runtime charts need two monitor samples; the tab polls every 15 s.
+        await expect(page.getByRole('img', { name: 'Memory' })).toBeVisible({ timeout: 30_000 })
+        await page.waitForTimeout(800)
+        await shot(width, '21-obs-performance')
+
+        await page.goto('/admin/system?tab=alerts')
+        await expect(page.getByText('Alert emails')).toBeVisible()
+        await shot(width, '22-obs-alerts')
+
+        await page.goto('/admin/system?tab=logs')
+        await expect(page.getByRole('table', { name: 'Server log lines, newest first' })).toBeVisible()
+        await page.getByRole('switch', { name: 'Live' }).click()
+        await expect(page.getByRole('status').filter({ hasText: 'Live view status' })).toContainText('Live')
+        await page.request.get('/api/v1/meta')
+        await page.waitForTimeout(1500)
+        await shot(width, '23-obs-logs-live', false)
+        await page.getByRole('button', { name: 'Export' }).click()
+        await expect(page.getByRole('dialog', { name: 'Export log lines' }).getByLabel('Format')).toBeVisible()
+        await page.waitForTimeout(400)
+        await shot(width, '23b-obs-logs-export', false)
+        await page.keyboard.press('Escape')
+
+        await page.goto('/admin/system?tab=retention')
+        await expect(page.getByRole('table', { name: 'Log files' })).toBeVisible()
+        await shot(width, '24-obs-retention')
+        const audit = page.getByRole('region', { name: 'Delete old audit events' })
+        const day = new Date(Date.now() - 90 * 24 * 3600 * 1000)
+        await audit.getByLabel('Delete everything before').fill(day.toISOString().slice(0, 10))
+        await audit.getByRole('button', { name: 'Review' }).click()
+        await expect(audit.getByText('1,234 events will be deleted.')).toBeVisible()
+        await audit.scrollIntoViewIfNeeded()
+        await shot(width, '25-obs-retention-review')
+        await audit.getByRole('button', { name: 'Continue' }).click()
+        await audit.getByLabel('Type DELETE to confirm').fill('DEL')
+        await shot(width, '26-obs-retention-confirm')
+      }
+    } finally {
+      expect(violations, 'Content Security Policy violations (observability screenshots)').toEqual([])
+      await context.close()
+    }
+  })
+}
+
 for (const theme of ['dark', 'light'] as const) {
   test(`design review screenshots, ${theme}`, async ({ browser }) => {
     test.setTimeout(600_000)

@@ -1,12 +1,17 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { components } from '@/platform/api/schema.gen'
 import { envelope, errorResponse, stubApi } from '@/test/api'
 import { queriesFor, renderPage } from '@/test/render'
 
 import { SystemHealthPage } from './SystemHealth.view'
+import { metrics } from './system.test-data'
+
+// jsdom has no canvas; the Performance tab's charts use the stand-ins.
+vi.mock('chart.js', () => import('@/test/chartjs.mock'))
+vi.mock('react-chartjs-2', () => import('@/test/chartjs.mock'))
 
 type SystemStatus = components['schemas']['SystemStatus']
 
@@ -53,7 +58,12 @@ const backups = (available = true) =>
   })
 
 function renderSystem(routes: Parameters<typeof stubApi>[0] = {}) {
-  const fetchMock = stubApi({ '/api/v1/admin/system': envelope(status()), '/api/v1/admin/backups': backups(), ...routes })
+  const fetchMock = stubApi({
+    '/api/v1/admin/system': envelope(status()),
+    '/api/v1/admin/metrics': envelope(metrics()),
+    '/api/v1/admin/backups': backups(),
+    ...routes,
+  })
   renderPage(<SystemHealthPage />, { role: 'SUPER_ADMIN' })
   return fetchMock
 }

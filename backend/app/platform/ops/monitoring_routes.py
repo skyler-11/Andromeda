@@ -162,7 +162,7 @@ def acknowledge_alert(
     "/client-metrics",
     status_code=status.HTTP_202_ACCEPTED,
     responses=_errors(429),
-    dependencies=[Depends(limit_by_client("sensitive"))],
+    dependencies=[Depends(limit_by_client("telemetry"))],
 )
 def report_client_metrics(body: VitalsBatch, ops: Ops) -> SuccessEnvelope[None]:
     """Public, so the sign-in page is measured too; rate limited per client."""

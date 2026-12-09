@@ -1,36 +1,105 @@
+import { ArrowDownTrayIcon, PauseIcon, PlayIcon } from '@heroicons/react/20/solid'
 import { DocumentMagnifyingGlassIcon } from '@heroicons/react/24/outline'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
-import { Alert, Card, EmptyState, Field, SearchInput, Select, Switch } from '@/platform/ui'
+import { Alert, Badge, Button, Card, EmptyState, Field, SearchInput, Select, Switch, type Tint } from '@/platform/ui'
 
+import { LIVE_MAX_ROWS, useLiveLogs, type LiveStatus } from './liveLogs.hook'
+import { LogExportDialog } from './LogExport.view'
 import { LogTable } from './LogTable.view'
-import { DEFAULT_LOG_FILTERS, LOG_LEVELS, LOG_LIMITS } from './logs.format'
+import { DEFAULT_LOG_FILTERS, LOG_LEVELS, LOG_LIMITS, matchesFilters } from './logs.format'
+import { LOG_TOOLS_TEXT } from './monitoring.messages'
 import { RemoteSection } from './RemoteSection.view'
-import type { LogFilters, LogLevel } from './system.api'
-import { useLogs } from './system.hook'
+import type { LogEntry, LogFilters, LogLevel } from './system.api'
+import { LOGS_AUTO_REFRESH_MS, LOGS_FALLBACK_POLL_MS, useLogs } from './system.hook'
 import { SYSTEM_TEXT } from './system.messages'
 
 const TEXT = SYSTEM_TEXT.logs
+const LIVE = LOG_TOOLS_TEXT.live
 
 const LEVEL_OPTIONS = LOG_LEVELS.map((level) => ({ value: level, label: TEXT.levels[level] }))
 const LIMIT_OPTIONS = LOG_LIMITS.map((limit) => ({ value: String(limit), label: String(limit) }))
+const STATUS_TINTS: Record<LiveStatus | 'paused', Tint> = { connecting: 'info', live: 'success', paused: 'neutral', polling: 'info' }
+
+function LiveStatusBadge({ status, paused, pending }: { status: LiveStatus; paused: boolean; pending: number }) {
+  const shown = paused && status !== 'polling' ? 'paused' : status
+  return (
+    <span role="status" className="inline-flex">
+      <span className="sr-only">{LIVE.statusLabel}: </span>
+      <Badge dot tone={STATUS_TINTS[shown]}>
+        {LIVE.status[shown]}
+        {shown === 'paused' && pending > 0 && ` · ${LIVE.pending(pending)}`}
+      </Badge>
+    </span>
+  )
+}
 
 /**
  * System health → Logs: the end of the server log file, newest first. It loads only while the tab
  * is open (and every 10 s with auto-refresh). `requestId` comes from links elsewhere, such as the
- * Errors tab, and starts the tab filtered to that request.
+ * Errors tab, and starts the tab filtered to that request. **Live** follows the log as it is
+ * written; where the stream cannot get through (a buffering proxy), it polls every 5 s instead.
  */
 export function LogsTab({ requestId = '' }: { requestId?: string }) {
   const [filters, setFilters] = useState<LogFilters>({ ...DEFAULT_LOG_FILTERS, requestId })
   const [searchText, setSearchText] = useState('')
   const [requestText, setRequestText] = useState(requestId)
   const [autoRefresh, setAutoRefresh] = useState(false)
-  const remote = useLogs(filters, autoRefresh)
+  const [liveOn, setLiveOn] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const live = useLiveLogs(liveOn, filters.level)
+  const polling = liveOn && live.status === 'polling'
+  const streaming = liveOn && !polling
+  const remote = useLogs(filters, polling ? LOGS_FALLBACK_POLL_MS : !liveOn && autoRefresh ? LOGS_AUTO_REFRESH_MS : false)
+  const tail = remote.state.status === 'ready' ? remote.state.data : undefined
   const change = (patch: Partial<LogFilters>) => setFilters((current) => ({ ...current, ...patch }))
+
+  // Streamed lines are filtered here: the stream itself only knows the level.
+  const liveEntries = useMemo(
+    () => live.entries.filter((entry) => matchesFilters(entry, filters)).slice(0, Math.min(filters.limit, LIVE_MAX_ROWS)),
+    [live.entries, filters],
+  )
 
   function filterByRequest(id: string) {
     setRequestText(id)
     change({ requestId: id })
+  }
+
+  function toggleLive(on: boolean) {
+    if (on) live.start(tail?.entries ?? [])
+    setLiveOn(on)
+  }
+
+  const controls = tail?.available && (
+    <>
+      <Switch label={LIVE.label} checked={liveOn} onChange={toggleLive} className="items-center" />
+      {liveOn && <LiveStatusBadge status={live.status} paused={live.paused} pending={live.pending} />}
+      {streaming && (
+        <Button variant="ghost" size="sm" icon={live.paused ? PlayIcon : PauseIcon} onClick={live.paused ? live.resume : live.pause}>
+          {live.paused ? LIVE.resume : LIVE.pause}
+        </Button>
+      )}
+      {!liveOn && <Switch label={TEXT.autoRefresh} checked={autoRefresh} onChange={setAutoRefresh} className="items-center" />}
+      <Button variant="outline" size="sm" icon={ArrowDownTrayIcon} onClick={() => setExporting(true)}>
+        {LOG_TOOLS_TEXT.export.button}
+      </Button>
+    </>
+  )
+
+  function table(entries: readonly LogEntry[], file: string | null) {
+    if (entries.length === 0) {
+      return (
+        <Card>
+          <EmptyState icon={DocumentMagnifyingGlassIcon} title={TEXT.emptyTitle} description={TEXT.emptyDescription} />
+        </Card>
+      )
+    }
+    return (
+      <div className="space-y-2">
+        {file && !streaming && <p className="text-xs text-fg-muted">{TEXT.file(file)}</p>}
+        <LogTable entries={entries} onRequestId={filterByRequest} />
+      </div>
+    )
   }
 
   return (
@@ -63,24 +132,23 @@ export function LogsTab({ requestId = '' }: { requestId?: string }) {
           <Select value={String(filters.limit)} options={LIMIT_OPTIONS} onChange={(event) => change({ limit: Number(event.target.value) })} />
         </Field>
       </Card>
-      <RemoteSection remote={remote} actions={<Switch label={TEXT.autoRefresh} checked={autoRefresh} onChange={setAutoRefresh} className="items-center" />}>
+      {polling && (
+        <Alert tone="info" title={LIVE.fallbackTitle}>
+          {LIVE.fallback}
+        </Alert>
+      )}
+      <RemoteSection remote={remote} actions={controls}>
         {(data) =>
           !data.available ? (
             <Alert tone="info" title={TEXT.unavailableTitle}>
               {TEXT.unavailable}
             </Alert>
-          ) : data.entries.length === 0 ? (
-            <Card>
-              <EmptyState icon={DocumentMagnifyingGlassIcon} title={TEXT.emptyTitle} description={TEXT.emptyDescription} />
-            </Card>
           ) : (
-            <div className="space-y-2">
-              {data.file && <p className="text-xs text-fg-muted">{TEXT.file(data.file)}</p>}
-              <LogTable entries={data.entries} onRequestId={filterByRequest} />
-            </div>
+            table(streaming ? liveEntries : data.entries, data.file)
           )
         }
       </RemoteSection>
+      {exporting && <LogExportDialog open onClose={() => setExporting(false)} initialLevel={filters.level} />}
     </div>
   )
 }

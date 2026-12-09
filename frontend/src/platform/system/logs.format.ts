@@ -1,6 +1,6 @@
 import type { Tone } from '@/platform/ui'
 
-import type { LogEntry, LogLevel } from './system.api'
+import type { LogEntry, LogFilters, LogLevel } from './system.api'
 
 export const LOG_LEVELS: readonly LogLevel[] = ['debug', 'info', 'warning', 'error', 'critical']
 export const LOG_LIMITS = [50, 100, 200, 500] as const
@@ -28,6 +28,21 @@ export function summarize(entry: LogEntry): string {
 /** Multi-line values (tracebacks, stacks) are shown in a scrollable monospace block. */
 export function isBlock(value: string): boolean {
   return value.includes('\n')
+}
+
+/**
+ * The tail's filters applied in the browser, for lines from the live stream (which filters by level
+ * only). Search looks at every value of the line, like the server's search over the raw line.
+ */
+export function matchesFilters(entry: LogEntry, filters: Pick<LogFilters, 'level' | 'search' | 'requestId'>): boolean {
+  const rank = LOG_LEVELS.indexOf(entry.level as LogLevel)
+  if (rank !== -1 && rank < LOG_LEVELS.indexOf(filters.level)) return false
+  if (filters.requestId && entry.requestId !== filters.requestId) return false
+  if (!filters.search) return true
+  const needle = filters.search.toLowerCase()
+  return [entry.event, entry.level, entry.logger, entry.requestId, entry.timestamp, ...Object.entries(entry.fields).flat()].some((value) =>
+    value?.toLowerCase().includes(needle),
+  )
 }
 
 /** Local time of a log line, to the second. */

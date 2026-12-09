@@ -167,8 +167,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - **Audit module:** `SUPER_ADMIN` can export the filtered trail as CSV or Excel (up to 100,000
     rows) and delete events before a date after typing `DELETE`; both are audited.
   - Exports neutralise spreadsheet formulas in user-supplied text.
-  - New settings: `APP_APDEX_THRESHOLD_MS`, `APP_MONITOR_INTERVAL_SECONDS`, `APP_ALERT_EMAILS`
-    and `APP_ALERT_MEMORY_MB`.
+  - Browser reports (`/client-errors`, `/client-metrics`) have their own per-client allowance,
+    `APP_TELEMETRY_RATE_PER_MINUTE` (120), so users behind one proxy cannot use up the limit for
+    password changes. The live log stream is left out of route timings and slow-request warnings.
+  - New settings: `APP_APDEX_THRESHOLD_MS`, `APP_MONITOR_INTERVAL_SECONDS`, `APP_ALERT_EMAILS`,
+    `APP_ALERT_MEMORY_MB` and `APP_TELEMETRY_RATE_PER_MINUTE`.
   - **New dependencies:** `psutil` (BSD-3-Clause) and `openpyxl` (MIT).
 - Design v2, the "cosmic" look (frontend; see `docs/design-language.md`):
   - **Dark by default:** deep navy background (`#0F1126`), sky-blue primary (`#75C0FF`) with navy
@@ -189,6 +192,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
     phone layout. `APP_CHANGELOG_FILE` lets a build show a different changelog (used by e2e).
   - Contrast tests cover both palettes and the top bar; new Playwright checks cover fonts under
     the CSP, gradients, tabs, page widths and the timeline.
+- Observability screens (frontend) for the observability API above, in System health
+  (`SUPER_ADMIN`; `docs/frontend-design-system.md`, Operations pages):
+  - **Overview:** golden signals for the last 5 minutes with the hour beneath and an Apdex rating,
+    an open-alerts banner linking to the new **Alerts** tab, and dependencies with **Check now**.
+    Metrics refresh every 15 s while the page is visible.
+  - **Alerts** tab (`?tab=alerts`, the alert email's link): open or all alerts, Acknowledge, and
+    who gets alert emails.
+  - **Performance:** charts of the last hour's traffic, latency, memory, CPU and connections, with
+    a summary sentence each; runtime facts; Web Vitals per page.
+  - **Logs:** **Live** view over Server-Sent Events with Pause, falling back to polling every 5 s
+    when a proxy buffers the stream; **Export** of a time range as CSV or JSON Lines.
+  - **Retention** tab: log files, and a three-step delete (cut-off, review with optional export,
+    type `DELETE`) for old log files and, with the audit module, old audit events. Modules add
+    their own panel with `FrontendModule.retention`; the flow is the reusable `PurgeFlow`.
+  - Charts can draw a series in a status colour (`tone`), and category labels no longer rotate.
+- Web Vitals collection: every page, the sign-in page included, reports LCP, INP, CLS, FCP and
+  TTFB per route pattern (`/requests/:id`, never IDs) with `sendBeacon` when the page is hidden.
+  Off in unit tests. **New dependency:** `web-vitals` (Apache-2.0).
+- Page error boundaries now also cover the sign-in and set-password pages, which sit outside the
+  app shell: a crash shows the 500 page with its reference and **Try again** in the sign-in frame.
 
 ### Fixed (design and user experience)
 

@@ -130,6 +130,24 @@ def test_sign_in_is_limited_per_client_and_per_username(make_client: ClientFacto
     assert login(elsewhere, "alice").status_code == 200
 
 
+def test_browser_reports_have_their_own_allowance(make_client: ClientFactory) -> None:
+    client = make_client(
+        rate_limit_enabled=True, telemetry_rate_per_minute=2, auth={"sensitive_rate_per_minute": 1}
+    )
+    vitals = {"items": [{"name": "LCP", "value": 1000, "page": "/"}]}
+    report = {"kind": "error", "message": "boom", "path": "/"}
+
+    statuses = [
+        client.post("/api/v1/client-metrics", json=vitals).status_code,
+        client.post("/api/v1/client-errors", json=report).status_code,
+        client.post("/api/v1/client-metrics", json=vitals).status_code,
+    ]
+
+    assert statuses == [202, 202, 429]
+    # Reports used up only their own allowance, not the one for refresh or password changes.
+    assert client.post("/api/v1/auth/refresh").status_code != 429
+
+
 def test_readiness_is_rate_limited_but_liveness_is_not(make_client: ClientFactory) -> None:
     client = make_client(rate_limit_enabled=True, rate_limit_per_minute=2)
 

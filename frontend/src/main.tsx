@@ -6,10 +6,13 @@ import { applyAccent, captureBrandColours, resolveAccent } from '@/platform/ui/t
 import { applyDensity, readStoredDensity } from '@/platform/ui/theme/density'
 import { applyTheme, readStoredAccent, readThemeMode, resolveTheme } from '@/platform/ui/theme/theme'
 import { installErrorReporting } from '@/platform/errors/reporting'
+import { installWebVitals } from '@/platform/vitals/vitals'
 import './index.css'
 
 // Report browser errors to the server log from the start, so crashes before sign-in are seen too.
 installErrorReporting()
+// Measure Web Vitals on every page, the sign-in page included (System health → Performance).
+installWebVitals()
 
 // Set the theme class, the user's accent and density before React renders, so a dark-mode user
 // never sees a light flash. Done here rather than in an inline <script> so a strict

@@ -206,8 +206,8 @@ template, never the raw URL or query string), `status`, `duration_ms` and, when 
   `message` up to 500 and `stack` up to 4,000 characters. `path` is the page path; any query or
   fragment is removed.
 - **Result:** logged as a `client_error` warning with the request's ID.
-- **Access:** public, so crashes on the sign-in page are reported, and rate limited like other
-  sensitive endpoints.
+- **Access:** public, so crashes on the sign-in page are reported, and rate limited per client
+  to `APP_TELEMETRY_RATE_PER_MINUTE` (120), separately from the sensitive endpoints.
 
 **Redaction:** before a line is written, values under keys that name a secret (`password`,
 `token`, `secret`, `authorization`, `cookie`, `api_key`, ...) become `[redacted]`, and bearer or
@@ -266,7 +266,8 @@ to polling `/admin/logs` when no `ready` frame arrives within a few seconds.
 - `vitals` (§6.6) and `openAlerts` (count).
 
 Requests to the monitoring endpoints themselves (`/admin/system`, `/admin/metrics`, `/admin/logs*`,
-`/admin/alerts*`, `/client-errors`, `/client-metrics`, `/health/*`) are not counted in the signals.
+`/admin/alerts*`, `/client-errors`, `/client-metrics`, `/health/*`) are not counted in the signals. The live log stream is also left out of the System Health route
+timings and slow-request warnings, since it stays open for minutes.
 All values are in memory per process and reset on restart.
 
 **Monitor:** every `APP_MONITOR_INTERVAL_SECONDS` (15) a background job (`monitor` in System
@@ -303,7 +304,7 @@ calls keep the first). Audited as `system.alert_acknowledged`.
 or `TTFB`; `value` is milliseconds (CLS is a score), 0–600,000; `page` is the page path (up to 200
 characters). Query, fragment and ID-like segments are removed (`/requests/42` becomes
 `/requests/:id`); at most 200 pages are kept, the rest count as `(other pages)`. Public, so the
-sign-in page is measured too, and rate limited like other sensitive endpoints; 202.
+sign-in page is measured too, and rate limited like `/client-errors` (`APP_TELEMETRY_RATE_PER_MINUTE`); 202.
 
 `/admin/metrics` `vitals` lists `page`, `name`, `count`, `p75` (of the latest 500 values) and
 `rating` (`good`, `needs-improvement`, `poor`, using the web.dev thresholds).

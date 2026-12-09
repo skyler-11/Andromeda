@@ -65,6 +65,9 @@ const env = {
   EMAIL_MAX_ATTEMPTS: '1',
   EMAIL_POLL_SECONDS: '1',
   EMAIL_TIMEOUT_SECONDS: '2',
+  // The monitor's shortest interval, so the unreachable mail server above opens a real alert
+  // (a "dependency" warning) within seconds for the System health → Alerts test.
+  APP_MONITOR_INTERVAL_SECONDS: '5',
   // The suite signs in many times a minute from one address; production keeps the defaults.
   APP_RATE_LIMIT_PER_MINUTE: '1000',
   AUTH_LOGIN_RATE_PER_MINUTE: '100',

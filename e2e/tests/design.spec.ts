@@ -71,33 +71,33 @@ test('System health tabs are pills with a sliding indicator and full keyboard su
   await signInAsAdmin(page)
   await navLink(page, 'System health').click()
   const tabs = page.getByRole('tablist', { name: 'System health sections' })
-  await expect(tabs.getByRole('tab')).toHaveCount(5)
+  await expect(tabs.getByRole('tab')).toHaveCount(7)
   for (const tab of await tabs.getByRole('tab').all()) await expect(tab.locator('svg')).toHaveCount(1)
 
   const overview = tabs.getByRole('tab', { name: 'Overview' })
   await overview.focus()
   await page.keyboard.press('ArrowRight')
-  const performance = tabs.getByRole('tab', { name: 'Performance' })
-  await expect(performance).toBeFocused()
-  await expect(performance).toHaveAttribute('aria-selected', 'true')
-  await expect(page).toHaveURL(/\?tab=performance$/)
-  await expect(page.getByRole('tabpanel', { name: 'Performance' })).toBeVisible()
+  const alerts = tabs.getByRole('tab', { name: 'Alerts' })
+  await expect(alerts).toBeFocused()
+  await expect(alerts).toHaveAttribute('aria-selected', 'true')
+  await expect(page).toHaveURL(/\?tab=alerts$/)
+  await expect(page.getByRole('tabpanel', { name: 'Alerts' })).toBeVisible()
 
   // The indicator slides under the selected tab.
   await expect
     .poll(async () => {
       const pill = await box(page, '[data-tab-indicator]')
-      const tab = (await performance.boundingBox()) ?? { x: 0, width: 0 }
+      const tab = (await alerts.boundingBox()) ?? { x: 0, width: 0 }
       return Math.abs(pill.x - tab.x) < 1.5 && Math.abs(pill.width - tab.width) < 1.5
     })
     .toBe(true)
 
   await page.keyboard.press('End')
-  await expect(tabs.getByRole('tab', { name: 'Logs' })).toHaveAttribute('aria-selected', 'true')
+  await expect(tabs.getByRole('tab', { name: 'Retention' })).toHaveAttribute('aria-selected', 'true')
   await page.keyboard.press('Home')
   await expect(overview).toHaveAttribute('aria-selected', 'true')
   await page.keyboard.press('ArrowLeft')
-  await expect(tabs.getByRole('tab', { name: 'Logs' })).toBeFocused()
+  await expect(tabs.getByRole('tab', { name: 'Retention' })).toBeFocused()
 })
 
 test('narrow screens scroll the tabs sideways with faded edges, never a scrollbar', async ({ page }) => {

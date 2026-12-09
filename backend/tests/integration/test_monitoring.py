@@ -245,6 +245,8 @@ def test_the_live_log_stream_is_server_sent_events_for_superadmins(
     assert stream.headers["cache-control"] == "no-cache"
     assert stream.text.startswith("retry: 3000\nevent: ready")
     assert stream.text.rstrip().endswith('data: {"reason": "lifetime"}')
+    routes = {route.route for route in client.app.state.ops.metrics.routes()}  # type: ignore[attr-defined]
+    assert "/api/v1/admin/logs/stream" not in routes  # minutes-long, so not a timing
 
 
 def test_without_a_log_folder_export_purge_and_stream_say_so(make_client: ClientFactory) -> None:

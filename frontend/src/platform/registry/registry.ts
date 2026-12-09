@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react'
 import type { RouteObject } from 'react-router'
 
 import type { Role } from '@/platform/auth/auth.api'
@@ -28,10 +29,15 @@ export type FrontendModule = {
   nav: NavItem[]
   /** Icons for this module's home-page stat cards, keyed by the backend card `key`. */
   dashboardIcons?: Record<string, IconComponent>
+  /**
+   * A panel in System health → Retention (SUPER_ADMIN) for cleaning up this module's stored data,
+   * usually built from the platform's `PurgeFlow`.
+   */
+  retention?: ComponentType
 }
 
 /** Frontend half of an app feature: always on, so it has no backend module name. */
-export type FrontendFeature = Omit<FrontendModule, 'name'>
+export type FrontendFeature = Omit<FrontendModule, 'name' | 'retention'>
 
 /**
  * Keep only modules the backend reports as enabled. Hiding UI is a convenience; the backend still

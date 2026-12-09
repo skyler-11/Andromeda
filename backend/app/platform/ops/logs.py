@@ -59,7 +59,7 @@ class LogTail(ApiModel):
     "/client-errors",
     status_code=status.HTTP_202_ACCEPTED,
     responses={429: {"model": ErrorEnvelope}},
-    dependencies=[Depends(limit_by_client("sensitive"))],
+    dependencies=[Depends(limit_by_client("telemetry"))],
 )
 def report_client_error(body: ClientErrorReport) -> SuccessEnvelope[None]:
     """Public, so crashes on the sign-in page are reported too; rate limited per client."""

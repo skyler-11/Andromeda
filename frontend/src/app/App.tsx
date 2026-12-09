@@ -13,6 +13,7 @@ import { useAppMeta } from '@/platform/meta/meta.hook'
 import { Loading, StartupError } from '@/platform/pages/pages.view'
 import type { FrontendModule } from '@/platform/registry/registry'
 import { UiProvider } from '@/platform/ui'
+import { routePatternOf, setVitalsRoute } from '@/platform/vitals/vitals'
 
 import { buildRoutes } from './routes'
 
@@ -25,6 +26,12 @@ function ReadyApp({ meta, catalog }: { meta: AppMeta; catalog: readonly Frontend
     // Browser error reports name the version they came from.
     setReportingAppVersion(meta.version)
   }, [meta.version])
+  useEffect(() => {
+    // Web Vitals are reported per route pattern (`/requests/:id`), never the raw address.
+    const update = (state: typeof router.state) => setVitalsRoute(routePatternOf(state.matches.map((match) => match.route.path)))
+    update(router.state)
+    return router.subscribe(update)
+  }, [router])
   return (
     <MaintenanceProvider initial={meta.maintenance}>
       <AuthProvider>

@@ -8,6 +8,7 @@ import { queriesFor, renderPage } from '@/test/render'
 
 import { SystemHealthPage } from './SystemHealth.view'
 import { LOGS_AUTO_REFRESH_MS } from './system.hook'
+import { metrics } from './system.test-data'
 
 type SystemStatus = components['schemas']['SystemStatus']
 type LogEntry = components['schemas']['LogEntry']
@@ -50,7 +51,7 @@ const tail = (entries: LogEntry[] = ENTRIES, available = true) =>
   envelope({ available, file: available ? 'andromeda.log' : null, entries: available ? entries : [] })
 
 function renderSystem(logs: Parameters<typeof stubApi>[0][string] = tail(), at = '/') {
-  const fetchMock = stubApi({ '/api/v1/admin/system': envelope(status), [LOGS]: logs })
+  const fetchMock = stubApi({ '/api/v1/admin/system': envelope(status), '/api/v1/admin/metrics': envelope(metrics()), [LOGS]: logs })
   renderPage(<SystemHealthPage />, { role: 'SUPER_ADMIN' }, { at })
   return fetchMock
 }

@@ -76,6 +76,8 @@ class PlatformSettings(BaseSettings):
     # Per-client limit for API requests, per minute. Production refuses to start with it off.
     rate_limit_enabled: bool = True
     rate_limit_per_minute: int = Field(default=300, ge=1)
+    # Browser error and Web Vitals reports per client address (many users may share one proxy).
+    telemetry_rate_per_minute: int = Field(default=120, ge=1)
     # Public address users open, e.g. https://myapp.example.com; needed for emailed links.
     public_url: str | None = None
     # Requests slower than this are logged as warnings.

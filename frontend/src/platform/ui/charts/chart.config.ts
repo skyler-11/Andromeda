@@ -2,9 +2,14 @@ import type { ChartData, ChartOptions } from 'chart.js'
 
 import { prefersReducedMotion } from '@/platform/ui/motion'
 
-import { seriesColor, withAlpha, type ChartPalette } from './chart.theme'
+import { seriesColor, withAlpha, type ChartPalette, type SeriesTone } from './chart.theme'
 
-export type ChartSeries = { name: string; data: (number | null)[] }
+export type ChartSeries = {
+  name: string
+  data: (number | null)[]
+  /** Draw in a status colour instead of the next series colour, for series that mean a status (errors). */
+  tone?: SeriesTone
+}
 
 type Cartesian = { series: ChartSeries[]; categories: (string | number)[] }
 
@@ -28,14 +33,16 @@ function common(palette: ChartPalette) {
 function axes(palette: ChartPalette) {
   // Calm axes: hairline grid, no axis lines, muted labels.
   const axis = { grid: { color: palette.grid || undefined, drawTicks: false }, border: { display: false }, ticks: { color: palette.text || undefined, padding: 8 } }
-  return { x: { ...axis, grid: { display: false } }, y: { ...axis, beginAtZero: true } }
+  // Category labels stay horizontal and thin out to fit (time series have one per minute).
+  const xTicks = { ...axis.ticks, maxRotation: 0, autoSkip: true, autoSkipPadding: 16 }
+  return { x: { ...axis, grid: { display: false }, ticks: xTicks }, y: { ...axis, beginAtZero: true } }
 }
 
 export function lineData({ series, categories }: Cartesian, palette: ChartPalette, area: boolean): ChartData<'line'> {
   return {
     labels: categories,
     datasets: series.map((item, index) => {
-      const color = seriesColor(palette, index)
+      const color = seriesColor(palette, index, item.tone)
       return {
         label: item.name,
         data: item.data,
@@ -62,7 +69,7 @@ export function barData({ series, categories }: Cartesian, palette: ChartPalette
     datasets: series.map((item, index) => ({
       label: item.name,
       data: item.data,
-      backgroundColor: seriesColor(palette, index),
+      backgroundColor: seriesColor(palette, index, item.tone),
       borderRadius: 4,
     })),
   }

@@ -16,7 +16,7 @@ from app.platform.rate_limit import (
 )
 from app.platform.settings import PlatformSettings
 
-Bucket = Literal["login_client", "login_user", "sensitive"]
+Bucket = Literal["login_client", "login_user", "sensitive", "telemetry"]
 
 
 @dataclass
@@ -24,6 +24,8 @@ class AuthRateLimits:
     login_client: SlidingWindowLimiter
     login_user: SlidingWindowLimiter
     sensitive: SlidingWindowLimiter
+    # Browser error and Web Vitals reports: separate, so they never use up password changes.
+    telemetry: SlidingWindowLimiter
 
     @classmethod
     def from_settings(cls, settings: PlatformSettings) -> "AuthRateLimits | None":
@@ -34,6 +36,7 @@ class AuthRateLimits:
             login_client=SlidingWindowLimiter(auth.login_rate_per_minute),
             login_user=SlidingWindowLimiter(auth.login_user_rate_per_minute),
             sensitive=SlidingWindowLimiter(auth.sensitive_rate_per_minute),
+            telemetry=SlidingWindowLimiter(settings.telemetry_rate_per_minute),
         )
 
 

@@ -25,7 +25,8 @@ dependencies (`cd frontend && npm ci`).
   `$env:SCREENSHOTS_DIR = 'C:\temp\shots'; npx playwright test screenshots`.
 - The test server uses plain HTTP with `AUTH_COOKIE_SECURE=false`. Its email settings point at a
   closed local port with one attempt, so the retry path can be tested within seconds; no email is
-  ever sent.
+  ever sent. The monitor runs every 5 seconds, so that unreachable mail server opens a real
+  "dependency" alert for the System health tests.
 - Tests run one at a time against one shared server. Each test signs in itself and uses unique
   names, so it does not depend on earlier tests.
 - Find elements by role and accessible name, as users and screen readers do. A test that cannot

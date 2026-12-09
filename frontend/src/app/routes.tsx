@@ -10,6 +10,7 @@ import { DashboardPage } from '@/platform/dashboard/Dashboard.view'
 import { SetPasswordPage } from '@/platform/auth/SetPassword.view'
 import { SignInPage } from '@/platform/auth/SignIn.view'
 import { NotFoundPage } from '@/platform/errors/ErrorPage.view'
+import { PageErrorBoundary } from '@/platform/errors/PageErrorBoundary.view'
 import { AppShell } from '@/platform/layout/AppShell.view'
 import { PLATFORM_NAV } from '@/platform/layout/nav'
 import { PersonalizeMenu } from '@/platform/preferences/Personalize.view'
@@ -45,10 +46,25 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): 
     ...modules.map((module) => module.dashboardIcons ?? {}),
     FEATURE_DASHBOARD_ICONS,
   )
+  const retention = modules.flatMap((module) => (module.retention ? [{ name: module.name, Panel: module.retention }] : []))
   return [
-    { path: '/login', element: <SignInPage appName={meta.name} tiles={SIGN_IN_TILES} /> },
+    {
+      path: '/login',
+      element: (
+        <PageErrorBoundary standalone>
+          <SignInPage appName={meta.name} tiles={SIGN_IN_TILES} />
+        </PageErrorBoundary>
+      ),
+    },
     // Public and outside RequireAuth: reached from an emailed link, signed in or not.
-    { path: '/set-password', element: <SetPasswordPage appName={meta.name} /> },
+    {
+      path: '/set-password',
+      element: (
+        <PageErrorBoundary standalone>
+          <SetPasswordPage appName={meta.name} />
+        </PageErrorBoundary>
+      ),
+    },
     {
       path: '/',
       element: (
@@ -76,7 +92,7 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): 
           path: 'admin/system',
           element: (
             <RequireRole minRole="SUPER_ADMIN">
-              <SystemHealthRoute />
+              <SystemHealthRoute modules={meta.modules} retention={retention} />
             </RequireRole>
           ),
         },

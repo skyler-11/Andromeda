@@ -59,13 +59,14 @@ export function ForbiddenPage() {
   return <ErrorPage text={ERROR_PAGES.forbidden} icon={LockClosedIcon} actions={homeLink} />
 }
 
-export function ServerErrorPage({ onRetry, reference }: { onRetry?: () => void; reference?: string | null }) {
+export function ServerErrorPage({ onRetry, reference, standalone }: { onRetry?: () => void; reference?: string | null; standalone?: boolean }) {
   return (
     <ErrorPage
       text={ERROR_PAGES.serverError}
       icon={ExclamationTriangleIcon}
       tint="danger"
       reference={reference}
+      standalone={standalone}
       actions={
         <>
           {onRetry && (

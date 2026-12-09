@@ -40,6 +40,9 @@ UNWATCHED_PATHS = (
     "/client-metrics",
     "/health/",
 )
+# Open for minutes by design: their duration says nothing about speed, so they are left out of
+# the route timings and slow-request warnings too.
+STREAM_PATHS = ("/admin/logs/stream",)
 
 
 @dataclass(frozen=True)
@@ -160,6 +163,7 @@ class MetricsMiddleware:
         # Monitoring pages poll often and streams stay open; leaving them out of the golden
         # signals keeps watching the app from changing what is watched.
         self.unwatched = tuple(f"{api_prefix}{path}" for path in UNWATCHED_PATHS)
+        self.streams = tuple(f"{api_prefix}{path}" for path in STREAM_PATHS)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -195,10 +199,12 @@ class MetricsMiddleware:
     def _finish(self, scope: Scope, status: int, duration_ms: float) -> None:
         route = route_of(scope)
         method: Any = scope.get("method", "")
-        is_api = scope.get("path", "").startswith(self.api_prefix)
-        if is_api:
+        path: str = scope.get("path", "")
+        is_api = path.startswith(self.api_prefix)
+        stream = path.startswith(self.streams)
+        if is_api and not stream:
             self.metrics.record(method, route, status, duration_ms)
-        slow = duration_ms >= self.slow_request_ms
+        slow = duration_ms >= self.slow_request_ms and not stream
         if not (slow or (is_api and self.access_log)):
             return
         # The route template, not the URL: no IDs or query strings (which may hold search terms).

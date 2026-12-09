@@ -20,6 +20,8 @@ Component structure informed by the DIANA frontend (Apache-2.0); code rewritten 
 | `frontend/src/platform/help/`, `frontend/src/help/` | Help centre and search; the app's own help pages (Markdown). |
 | `frontend/src/platform/whatsnew/`, `frontend/src/platform/content/` | What's new (release notes) and the shared Markdown renderer. |
 | `frontend/src/platform/api/query.ts` | TanStack Query defaults and `remoteState()`. |
+| `frontend/src/platform/system/` | System health (SUPER_ADMIN): monitoring tabs, live log, exports and `PurgeFlow`. |
+| `frontend/src/platform/vitals/` | Web Vitals collection (`installWebVitals`, route patterns). |
 
 Files follow the repository layering: `*.view.tsx` render, `*.hook.ts` hold state and context,
 plain `*.ts` hold helpers and styles. Default component text is in `ui/ui.messages.ts`; error page
@@ -185,7 +187,9 @@ active entry gets the soft accent fill, an accent bar, accent text, a filled til
 button. The sidebar collapses to a 64px icon rail on desktop (remembered as
 `<short name>:sidebar-collapsed`); its list scrolls with a thin scrollbar and never scrolls
 sideways, so icons are never cut off. A skip link leads to `#main`. Each page renders inside an
-error boundary: a crash shows the 500 page in the shell, and navigating away clears it.
+error boundary: a crash shows the 500 page in the shell, and navigating away clears it. The
+sign-in and set-password pages, which have no shell, get the same boundary with the 500 page in the
+sign-in frame (`<PageErrorBoundary standalone>`).
 
 Modules and features add entries through their `nav` arrays (`FrontendModule.nav`, `FEATURE_NAV`).
 Each entry is `{ label, path, icon?, section?: 'main' | 'admin', minRole?: 'USER' | 'ADMIN' | 'SUPER_ADMIN', accent?: Tint, description? }`;
@@ -272,7 +276,7 @@ Each module folder has the same files:
 | `<Page>.view.tsx` | The screen, built only from `@/platform/ui` |
 | `<name>.messages.ts` | All user-facing text of the module |
 | `<Name>Route.view.tsx` | `RequireRole` around the lazily loaded page, so its code downloads on first visit |
-| `index.tsx` | The `FrontendModule`: `name` equal to the backend module name, `nav`, `routes` and `dashboardIcons` |
+| `index.tsx` | The `FrontendModule`: `name` equal to the backend module name, `nav`, `routes`, `dashboardIcons` and optionally `retention` |
 
 ```tsx
 export const auditModule: FrontendModule = {
@@ -280,8 +284,15 @@ export const auditModule: FrontendModule = {
   nav: [{ label: AUDIT_TEXT.nav, path: '/admin/audit', icon: ClipboardDocumentListIcon, section: 'admin', minRole: 'ADMIN' }],
   routes: [{ path: 'admin/audit', element: <AuditLogRoute /> }],
   dashboardIcons: { failed_sign_ins_24h: ShieldExclamationIcon },
+  retention: AuditRetentionPanel,
 }
 ```
+
+`retention` is a component shown in System health → **Retention** (SUPER_ADMIN) while the module
+is on, for cleaning up the module's stored data. Build it from the platform's `PurgeFlow`
+(below) and load it lazily (`AuditRetentionPanel` in `AuditRoute.view.tsx` wraps the lazy
+`AuditRetention.view.tsx` in `Suspense`), so the flow's code downloads only when the tab opens.
+Features cannot register one; their data housekeeping belongs in the app.
 
 Register the module in `frontend/src/modules/index.ts` (`MODULE_CATALOG`); it appears only when
 `/api/v1/meta` lists it. Test pages with `renderPage()` from `src/test/render.tsx` and the
@@ -389,13 +400,21 @@ Data display (`ui/data-display`)
 - `Breadcrumb` - `<Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Current' }]} />`.
 
 Charts (`ui/charts`)
-- `LineChart`, `AreaChart`, `BarChart` (`series`, `categories`) and `DonutChart` (`series`, `labels`), each with a required `title` (accessible name), `height` and optional `options` (typed Chart.js options for that chart type, merged at the top level over the themed defaults).
+- `LineChart`, `AreaChart`, `BarChart` (`series`, `categories`) and `DonutChart` (`series`, `labels`), each with a required `title` (accessible name), `height` and optional `options` (typed Chart.js options for that chart type, merged at the top level over the themed defaults). A series may set `tone: 'danger' | 'warning' | 'success'` to draw in that status colour (the text-grade status token, so lines and bars reach 3:1), e.g. server errors next to requests.
 - Built on Chart.js 4 and `react-chartjs-2` (both MIT). Chart.js loads on first chart render in its own chunk (about 205 kB, 71 kB gzip); a skeleton shows meanwhile. Only the controllers, elements, scales and plugins the wrappers use are registered, in `ChartCanvas.view.tsx`; another chart type must be registered there.
-- Colours come from the `--app-chart-1..6` tokens (the accent and neutrals: a calm palette that follows the user's accent; use status colours only for series that are statuses) and the text and hairline tokens, are re-read when the theme changes, and follow `brand.css`. Axes are quiet: no axis lines, hairline horizontal grid, no points until hovered. Animation is off under `prefers-reduced-motion`.
-- The canvas is exposed as one image named by `title`; put the key numbers in nearby text or a table when users need exact values.
+- Colours come from the `--app-chart-1..6` tokens (the accent and neutrals: a calm palette that follows the user's accent; use status colours only for series that are statuses) and the text and hairline tokens, are re-read when the theme changes, and follow `brand.css`. Axes are quiet: no axis lines, hairline horizontal grid, no points until hovered, category labels horizontal and thinned out to fit. Animation is off under `prefers-reduced-motion`; charts that redraw on a timer pass `options={{ animation: false }}`.
+- The canvas is exposed as one image named by `title`; put the key numbers in nearby text or a table when users need exact values. System health puts each chart in a `<figure>` with its name as the caption and a summary sentence beneath (totals, peak and when).
 
 Error pages (`platform/errors`)
-- `ErrorPage` layout (status icon tile, the code, one `<h1>`, the explanation, actions and an optional `reference`) plus `NotFoundPage` (catch-all route, inside the shell), `ForbiddenPage` (`RequireRole`), `ServerErrorPage` (page crashes; shows the crash report's reference), `ServiceUnavailablePage` and `SessionExpiredPage` (available; not routed yet). `standalone` pages, the startup error and the set-password and maintenance pages use the sign-in frame (`AuthLayout`).
+- `ErrorPage` layout (status icon tile, the code, one `<h1>`, the explanation, actions and an optional `reference`) plus `NotFoundPage` (catch-all route, inside the shell), `ForbiddenPage` (`RequireRole`), `ServerErrorPage` (page crashes; shows the crash report's reference; `standalone` outside the shell), `ServiceUnavailablePage` and `SessionExpiredPage` (available; not routed yet). `standalone` pages, the startup error and the set-password and maintenance pages use the sign-in frame (`AuthLayout`).
+- `PageErrorBoundary` (`resetKey`, `standalone`) - the shell wraps every page in one; `/login` and `/set-password` use `standalone`. A crash is reported once (`kind: render`) and the 500 page shows its reference and **Try again**.
+
+Deleting old data (`platform/system/PurgeFlow.view.tsx`)
+- `PurgeFlow` - `<PurgeFlow title description review={Review} exports={(before) => [{ label, url }]} purge={(before, confirm) => Promise<string>} />`: three numbered steps (`aria-current="step"`, focus moves to each new step). **1** a cut-off date (today or earlier; midnight at the start of that day in the user's time zone, sent as ISO-8601 UTC). **2** `review`, a component given `{ before, onReady }` that shows what will go and calls `onReady(true)` when something will (Continue stays disabled otherwise), plus optional "export first" downloads. **3** type `DELETE` (the Delete button stays disabled until the exact word is typed); the server checks the word too. The result text shows as a success notice; a refusal shows the server's message and reference and stays on step 3. Used for log files and, through `FrontendModule.retention`, the audit trail.
+
+Downloads (`platform/api/download.ts`)
+- `downloadFile(url)` - for endpoints that return a file (`Content-Disposition: attachment`), such as the log and audit exports: it first makes one call through the API client so an expired access cookie is refreshed (a plain link cannot do that), then clicks a temporary same-origin `<a download>`. The browser streams the file; nothing is held in memory. Check a range or other input in the form first: a link saves an error answer as a file.
+- `primeSession()` - the same refresh on its own, used before opening an `EventSource`.
 
 ## Browser error reports
 
@@ -416,25 +435,72 @@ Error pages (`platform/errors`)
   ID, which the server logs as the line's request ID, so the reference on screen finds the line in
   System health → Logs.
 
+## Web Vitals
+
+`platform/vitals/vitals.ts` measures LCP, INP, CLS, FCP and TTFB with Google's `web-vitals`
+library (Apache-2.0) and sends them to `POST /api/v1/client-metrics` (`CONTRACT.md` §6.6); System
+health → Performance shows the 75th percentile per page.
+
+- **Where:** `main.tsx` calls `installWebVitals()` once, so the sign-in page is measured too. It
+  does nothing in tests (`import.meta.env.MODE === 'test'`) unless called with `{ force: true }`.
+- **Pages are route patterns:** the app's router reports the matched pattern
+  (`setVitalsRoute(routePatternOf(...))` in `App.tsx`), so `/requests/42?tab=x` is sent as
+  `/requests/:id`; before the router starts, the bare path (never query or fragment). Each metric is
+  attributed to the route it last changed on; the server normalises IDs again.
+- **Sending:** the latest value of each metric is queued and sent when the page is hidden (tab
+  switch, close, navigation away; `visibilitychange` and `pagehide` on `window`, after
+  web-vitals' own listeners), in batches of at most 20, with `navigator.sendBeacon` and a
+  `fetch(..., { keepalive: true })` fallback. Values are clamped to 0–600,000. Nothing in it can
+  throw into the page. Same origin only, so the CSP's `connect-src 'self'` allows it.
+
 ## Operations pages and banners
 
 - **System health** (`/admin/system`, `platform/system`, SUPER_ADMIN only; nav item in
-  Administration with `minRole: 'SUPER_ADMIN'`, route behind `RequireRole`). Five tabs; the open
-  one is in the address (`?tab=logs&requestId=…`), so other screens can link to it. Headless UI
-  unmounts hidden panels, so each tab fetches only when it is opened and has its own Refresh button
-  and "Updated hh:mm:ss". Overview: version, uptime, environment, database, the maintenance switch
-  (confirmation before turning on; message up to 500 characters), jobs (OK / Failing / Running / Not
-  run yet) and the latest backup. Performance: per-route timings, busiest first, p95 ≥ 1 s flagged
-  "slow"; numbers reset when the server restarts. Errors: recent server errors; each request ID
-  links to Logs filtered to that request, and can be copied. Backups: list, "Back up now" (the
-  server's message, including `BACKUP_BUSY` and 429, is toasted and the button stays usable), and
-  the restore steps with a copy button and the warning that everyone must sign in again. Logs
-  (`GET /api/v1/admin/logs`): filters for the minimum level (default info), text (debounced),
-  request ID and number of lines; a table of time, level, event, request ID (click to filter by it)
-  and a summary of the key fields (for `http_request`: method, route, status and duration); each
-  row expands to every field, with tracebacks in a scrollable monospace block. Refresh, and
-  optional auto-refresh every 10 s while the tab is open. Without `APP_LOG_DIR` the tab explains
-  that the server logs to its console only. Lazy-loaded (`app/lazyPages.view.tsx`).
+  Administration with `minRole: 'SUPER_ADMIN'`, route behind `RequireRole`). Seven pill tabs with
+  icons: Overview, Alerts, Performance, Errors, Logs, Backups and Retention. The open one is in the
+  address (`?tab=alerts`, `?tab=logs&requestId=…`), so other screens and the alert email can link
+  to it. Headless UI unmounts hidden panels, so each tab fetches only when it is opened and has its
+  own Refresh button and "Updated hh:mm:ss".
+  - **Overview:** an open-alerts banner linking to Alerts; the last 5 minutes' golden signals
+    (requests per minute, error rate, p95 and Apdex rated Good above 0.85, Fair above 0.70, else
+    Poor, the alert rule's limits) with the last hour beneath; version, uptime, environment and
+    database; the maintenance switch (confirmation before turning on; message up to 500
+    characters); the latest backup; dependencies (up or down, critical or optional, latency, when
+    checked, **Check now**); jobs (OK / Failing / Running / Not run yet). Metrics (`GET
+    /admin/metrics`) are re-read every 15 s while the page is visible and at once when it becomes
+    visible again; a metrics failure keeps the rest of the tab.
+  - **Alerts:** open (default) or all alerts, paged; severity, rule and subject, message, value,
+    opened, last seen, status and who acknowledged; **Acknowledge** on open, unacknowledged
+    alerts. A note says who gets alert emails, or that `APP_ALERT_EMAILS` and the email module are
+    needed.
+  - **Performance:** traffic per minute for the last hour (requests and server errors as bars,
+    p50/p95 as lines), memory, CPU and connections/requests in progress from the monitor's
+    samples, runtime facts, per-route timings (busiest first, p95 ≥ 1 s flagged "slow") and Web
+    Vitals per page (p75 with a rating badge and the sample count; CLS to three decimals). Every
+    chart has a summary sentence beneath. Numbers reset when the server restarts.
+  - **Errors:** recent server errors; each request ID links to Logs filtered to that request, and
+    can be copied.
+  - **Logs** (`GET /api/v1/admin/logs`): filters for the minimum level (default info), text
+    (debounced), request ID and number of lines; a table of time, level, event, request ID (click to
+    filter by it) and a summary of the key fields (for `http_request`: method, route, status and
+    duration); each row expands to every field, with tracebacks in a scrollable monospace block.
+    Refresh, and optional auto-refresh every 10 s while the tab is open. **Live** follows the log
+    over Server-Sent Events (`liveLogs.hook.ts`, `EventSource` with the session cookie, after a
+    session refresh): new lines go on top (at most 500 kept; the tab's filters apply), **Pause**
+    holds them back and counts them, and the stream reconnects when the server ends it. With no
+    `ready` frame within 5 s (IIS ARR buffering) or after 3 failed connections it polls every 5 s
+    instead and says so calmly. **Export** downloads lines between two local times (sent as UTC)
+    at a minimum level as CSV or JSON Lines. Without `APP_LOG_DIR` the tab explains that the
+    server logs to its console only.
+  - **Backups:** list, "Back up now" (the server's message, including `BACKUP_BUSY` and 429, is
+    toasted and the button stays usable), and the restore steps with a copy button and the warning
+    that everyone must sign in again.
+  - **Retention:** the log files (active one marked), "Delete old log files" as a `PurgeFlow`
+    (rotated files last written before the cut-off; export first as CSV or JSON Lines), and each
+    enabled module's `retention` panel (the audit module's: count, export CSV or Excel up to the
+    cut-off, purge).
+
+  Lazy-loaded (`app/lazyPages.view.tsx`).
 - **Signed-in devices** (`/account/sessions`, `platform/sessions`, every user, from the account
   menu). `describeUserAgent()` turns the User-Agent into "Edge on Windows" style labels ("Unknown
   browser" as fallback). `SessionList`/`SessionRow` are shared with the Users screen's **Sessions**
@@ -460,7 +526,7 @@ HTTP layer (typed calls, CSRF, the single 401 refresh, maintenance and reconnect
 
 - **Keys** start with the feature: `['users', 'list', { page, search }]`, `['audit', 'events', …]`,
   `['email', 'outbox', …]`, `['dashboard']`, `['sessions', 'mine' | 'user', id]`,
-  `['system', 'status' | 'backups']`, `['system', 'logs', filters]` (auto-refresh with `refetchInterval`). Each hook exports its root key for invalidation.
+  `['system', 'status' | 'backups' | 'log-files']`, `['system', 'logs', filters]` (auto-refresh with `refetchInterval`), `['system', 'metrics']` (every 15 s, not while hidden), `['system', 'alerts', status, page]`. Each hook exports its root key for invalidation.
 - **Hooks** return `remoteState(query)` (`loading` / `error` / `ready` with `data` and `updatedAt`),
   so views keep one render shape. Paged lists use `placeholderData: keepPreviousData`: the current
   rows stay while the next page loads (`updating` is true meanwhile).
@@ -592,7 +658,10 @@ Frontend code must work under it:
 - **Self-host everything.** Fonts (`src/assets/fonts`, see Type), icons (inline SVG from
   `@heroicons/react`) and images ship in the build; no CDNs, web fonts or remote images. Images may
   also be `data:` URIs.
-- **Same-origin API only** (`connect-src 'self'`), through `platform/api/client.ts`.
+- **Same-origin API only** (`connect-src 'self'`), through `platform/api/client.ts`. The few
+  same-origin requests outside it are allowed by the same rule: browser error reports and Web
+  Vitals (`fetch`/`sendBeacon`), the live log (`EventSource`), and file downloads (a link, which is
+  a navigation rather than a fetch). The e2e suite exercises all of them under the policy.
 - **Tokens in fragments.** One-time links carry their token in the URL fragment
   (`/set-password#token=…`), which browsers never send to servers. The page reads it once, removes
   it with a history replace and sends it only in a POST body.

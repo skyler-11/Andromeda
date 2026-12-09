@@ -1,14 +1,19 @@
 import { CheckBadgeIcon } from '@heroicons/react/24/outline'
+import { useCallback } from 'react'
 import { Link } from 'react-router'
 
-import { Badge, Card, CopyButton, DataTable, EmptyState, type Column } from '@/platform/ui'
+import { FormError } from '@/platform/auth/form.view'
+import { Badge, Button, Card, CopyButton, DataTable, EmptyState, Skeleton, type Column } from '@/platform/ui'
 
+import { MONITORING_TEXT } from './monitoring.messages'
+import { RuntimeCharts, RuntimeFacts, TrafficCharts } from './PerformanceCharts.view'
 import { RemoteSection } from './RemoteSection.view'
 import { fetchSystemStatus, type RecentError, type RouteMetric } from './system.api'
 import { formatMs, SLOW_P95_MS } from './system.format'
-import { SYSTEM_STATUS_KEY, useRemote } from './system.hook'
+import { SYSTEM_STATUS_KEY, useMetrics, useRemote } from './system.hook'
 import { SYSTEM_TEXT } from './system.messages'
 import { systemTabSearch } from './system.tabs'
+import { WebVitals } from './WebVitals.view'
 
 const PERF = SYSTEM_TEXT.performance
 const ERRORS = SYSTEM_TEXT.errors
@@ -64,21 +69,62 @@ const ROUTE_COLUMNS: Column<RouteMetric>[] = [
   ms('maxMs', PERF.columns.max),
 ]
 
+/** Live charts and runtime facts; its own loading and error states, so route timings still show. */
+function LiveMetrics({ metrics }: { metrics: ReturnType<typeof useMetrics> }) {
+  const { state } = metrics
+  if (state.status === 'loading') return <Skeleton lines={6} label={MONITORING_TEXT.signals.loading} />
+  if (state.status === 'error') {
+    return (
+      <div className="space-y-2">
+        <FormError error={state.error} />
+        <Button variant="outline" size="sm" onClick={metrics.reload}>
+          {SYSTEM_TEXT.retry}
+        </Button>
+      </div>
+    )
+  }
+  const data = state.data
+  return (
+    <>
+      <TrafficCharts traffic={data.traffic} />
+      <RuntimeCharts history={data.runtimeHistory} />
+      <RuntimeFacts runtime={data.runtime} metrics={data} />
+    </>
+  )
+}
+
 export function PerformanceTab() {
   const remote = useRemote(SYSTEM_STATUS_KEY, fetchSystemStatus)
+  const metrics = useMetrics()
+  const { reload: reloadStatus } = remote
+  const { reload: reloadMetrics } = metrics
+  const reload = useCallback(() => {
+    reloadStatus()
+    reloadMetrics()
+  }, [reloadStatus, reloadMetrics])
+  const vitals = metrics.state.status === 'ready' ? metrics.state.data.vitals : undefined
   return (
-    <RemoteSection remote={remote}>
+    <RemoteSection remote={{ ...remote, reload }}>
       {(data) => (
-        <div className="space-y-3">
-          <p className="text-sm text-fg-muted">{PERF.note}</p>
-          <DataTable
-            caption={PERF.caption}
-            columns={ROUTE_COLUMNS}
-            rows={data.routes}
-            rowKey={(row) => `${row.method} ${row.route}`}
-            defaultSort={{ key: 'count', direction: 'descending' }}
-            empty={PERF.empty}
-          />
+        <div className="space-y-6">
+          <LiveMetrics metrics={metrics} />
+          <section aria-labelledby="timings-heading" className="space-y-3">
+            <div className="space-y-1">
+              <h2 id="timings-heading" className="text-section text-fg">
+                {PERF.title}
+              </h2>
+              <p className="text-sm text-fg-muted">{PERF.note}</p>
+            </div>
+            <DataTable
+              caption={PERF.caption}
+              columns={ROUTE_COLUMNS}
+              rows={data.routes}
+              rowKey={(row) => `${row.method} ${row.route}`}
+              defaultSort={{ key: 'count', direction: 'descending' }}
+              empty={PERF.empty}
+            />
+          </section>
+          {vitals && <WebVitals vitals={vitals} />}
         </div>
       )}
     </RemoteSection>

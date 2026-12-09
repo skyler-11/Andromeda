@@ -2,7 +2,7 @@ import { ClipboardDocumentListIcon, ShieldExclamationIcon } from '@heroicons/rea
 
 import type { FrontendModule } from '@/platform/registry/registry'
 
-import { AuditLogRoute } from './AuditRoute.view'
+import { AuditLogRoute, AuditRetentionPanel } from './AuditRoute.view'
 import { AUDIT_TEXT } from './audit.messages'
 
 /** Frontend half of the backend `audit` module. */
@@ -19,6 +19,7 @@ export const auditModule: FrontendModule = {
     },
   ],
   dashboardIcons: { failed_sign_ins_24h: ShieldExclamationIcon },
+  retention: AuditRetentionPanel,
   routes: [
     {
       path: 'admin/audit',

@@ -37,3 +37,17 @@ export const AUDIT_TEXT = {
 } as const
 
 export const AUDIT_ERROR_CODES = { invalidRange: 'AUDIT_INVALID_RANGE' } as const
+
+/** System health → Retention panel for the audit trail. */
+export const AUDIT_RETENTION_TEXT = {
+  title: 'Delete old audit events',
+  description:
+    'Deletes events that occurred before the cut-off. The deletion itself is recorded in the audit log, and the daily retention job keeps running.',
+  review: (count: number) => `${count.toLocaleString()} ${count === 1 ? 'event' : 'events'} will be deleted.`,
+  nothing: 'No audit events occurred before the cut-off. Choose a later date.',
+  loading: 'Counting events…',
+  exportCsv: 'Export CSV',
+  exportXlsx: 'Export Excel',
+  exportLimit: 'Exports hold at most 100,000 events; choose an earlier cut-off for more.',
+  result: (count: number) => (count === 0 ? 'No events needed deleting.' : `Deleted ${count.toLocaleString()} ${count === 1 ? 'event' : 'events'}.`),
+} as const

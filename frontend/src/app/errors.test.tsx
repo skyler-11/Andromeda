@@ -1,8 +1,11 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
+import { PageErrorBoundary } from '@/platform/errors/PageErrorBoundary.view'
 import type { FrontendModule } from '@/platform/registry/registry'
+import { UiProvider } from '@/platform/ui'
 import { envelope, HOME_HEADING, metaEnvelope, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
@@ -70,5 +73,47 @@ describe('error pages', () => {
     expect(await reports[0]?.clone().json()).toMatchObject({ kind: 'render', message: 'render failure', path: '/broken', appVersion: '0.0.0' })
     expect(screen.getByText(/^Reference:/).parentElement).toHaveTextContent(reference.slice(0, 8))
     expect(screen.getByRole('button', { name: `Copy reference ${reference}` })).toBeInTheDocument()
+  })
+
+  it('keeps the shell usable and recovers a passing crash with Try again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    let broken = true
+    function Flaky() {
+      if (broken) throw new Error('passing failure')
+      return <h1>Flaky page</h1>
+    }
+    window.history.pushState({}, '', '/flaky')
+    stubApi({ '/api/v1/meta': { body: metaEnvelope(['flaky']) }, '/api/v1/auth/me': envelope(testUser()) })
+    render(<App catalog={[{ name: 'flaky', nav: [{ label: 'Flaky', path: '/flaky' }], routes: [{ path: 'flaky', element: <Flaky /> }] }]} />)
+
+    expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument()
+    expect(within(sidebar()).getByRole('link', { name: 'Flaky' })).toBeInTheDocument()
+    broken = false
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('heading', { name: 'Flaky page' })).toBeInTheDocument()
+  })
+
+  it('contains a crash on a page outside the shell to the framed error page', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    stubApi({})
+    render(
+      <UiProvider>
+        <RouterProvider
+          router={createMemoryRouter([
+            {
+              path: '/login',
+              element: (
+                <PageErrorBoundary standalone>
+                  <Broken />
+                </PageErrorBoundary>
+              ),
+            },
+          ], { initialEntries: ['/login'] })}
+        />
+      </UiProvider>,
+    )
+    expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument()
+    expect(screen.getByText(/^Reference:/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 })

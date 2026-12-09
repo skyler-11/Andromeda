@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 
 import { ApiError } from '@/platform/api/client'
@@ -67,4 +67,22 @@ export function useAuditLog() {
     goToPage,
     reload,
   }
+}
+
+/** How many events a purge before `before` would delete (System health → Retention). */
+export function useAuditCountBefore(before: string) {
+  const query = useQuery({
+    queryKey: [...AUDIT_KEY, 'count-before', before],
+    queryFn: ({ signal }) => auditApi.countAuditEventsBefore(before, signal),
+  })
+  return remoteState(query)
+}
+
+/** Purge events before a cut-off, then re-read every audit query (the list now has an `audit.purged` event). */
+export function useAuditPurge() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ before, confirm }: { before: string; confirm: string }) => auditApi.purgeAuditEvents(before, confirm),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: AUDIT_KEY }),
+  })
 }
