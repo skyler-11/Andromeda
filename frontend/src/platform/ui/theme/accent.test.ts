@@ -106,7 +106,7 @@ describe('derived accents', () => {
     const navy = deriveAccent('#14143c')
     expect(navy?.adjusted).toBe(true)
     expect(navy?.light.action).toBe('#14143c')
-    expect(contrast(navy?.dark.action ?? '', '#0f172a')).toBeGreaterThanOrEqual(3)
+    expect(contrast(navy?.dark.action ?? '', '#111113')).toBeGreaterThanOrEqual(3)
   })
 
   it('rejects anything that is not #RRGGBB', () => {

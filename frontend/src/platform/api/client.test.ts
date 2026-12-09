@@ -35,7 +35,15 @@ describe('unwrap', () => {
     const error = await unwrap(api.GET('/api/v1/health/ready')).catch((e: unknown) => e)
 
     expect(error).toBeInstanceOf(ApiError)
-    expect(error).toMatchObject({ status: 503, errorCode: 'NOT_READY', message: 'Service is not ready' })
+    expect(error).toMatchObject({ status: 503, errorCode: 'NOT_READY', message: 'Service is not ready', requestId: 'abc' })
+  })
+
+  it('takes the request ID from X-Request-ID when the failure has no envelope', async () => {
+    stubApi({ '/api/v1/meta': { status: 502, body: 'Bad gateway', headers: { 'X-Request-ID': 'gw-123' } } })
+
+    const error = await unwrap(api.GET('/api/v1/meta')).catch((e: unknown) => e)
+
+    expect(error).toMatchObject({ status: 502, requestId: 'gw-123' })
   })
 
   it('throws ApiError without envelope for non-JSON-envelope failures', async () => {

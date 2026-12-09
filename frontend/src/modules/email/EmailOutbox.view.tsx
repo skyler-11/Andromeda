@@ -1,9 +1,8 @@
 import { ArrowPathIcon, PaperAirplaneIcon } from '@heroicons/react/20/solid'
-import { EnvelopeIcon } from '@heroicons/react/24/outline'
 import { useState } from 'react'
 
 import { useCurrentUser } from '@/platform/auth/auth.hook'
-import { errorMessage } from '@/platform/auth/form'
+import { toastFailure } from '@/platform/auth/form'
 import { FormError } from '@/platform/auth/form.view'
 import {
   Badge,
@@ -102,7 +101,7 @@ export function EmailOutboxPage() {
       await outbox.retry(item.id)
       toast.success(EMAIL_TEXT.retry.queued)
     } catch (caught) {
-      toast.error(errorMessage(caught))
+      toastFailure(toast, caught)
     } finally {
       setRetrying(null)
     }
@@ -113,8 +112,6 @@ export function EmailOutboxPage() {
       <PageHeader
         title={EMAIL_TEXT.title}
         description={EMAIL_TEXT.description}
-        icon={EnvelopeIcon}
-        tint="secondary"
         actions={
           <Button icon={PaperAirplaneIcon} onClick={() => setTestOpen(true)}>
             {EMAIL_TEXT.test.button}
@@ -134,7 +131,7 @@ export function EmailOutboxPage() {
       </Card>
       {list.status === 'error' ? (
         <div className="space-y-2">
-          <FormError message={errorMessage(list.error)} />
+          <FormError error={list.error} />
           <Button variant="outline" onClick={outbox.reload}>
             {EMAIL_TEXT.retryList}
           </Button>

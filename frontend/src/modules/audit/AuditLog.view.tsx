@@ -1,7 +1,5 @@
-import { ClipboardDocumentListIcon } from '@heroicons/react/24/outline'
 import { useState } from 'react'
 
-import { errorMessage } from '@/platform/auth/form'
 import { FormError } from '@/platform/auth/form.view'
 import {
   Badge,
@@ -77,7 +75,7 @@ export function AuditLogPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={AUDIT_TEXT.title} description={AUDIT_TEXT.description} icon={ClipboardDocumentListIcon} tint="secondary" />
+      <PageHeader title={AUDIT_TEXT.title} description={AUDIT_TEXT.description} />
       <Card>
         <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <Field label={AUDIT_TEXT.filters.action}>
@@ -128,7 +126,7 @@ export function AuditLogPage() {
       </Card>
       {listError !== undefined ? (
         <div className="space-y-2">
-          <FormError message={errorMessage(listError)} />
+          <FormError error={listError} />
           <Button variant="outline" onClick={audit.reload}>
             {AUDIT_TEXT.retry}
           </Button>

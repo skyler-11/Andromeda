@@ -27,24 +27,28 @@ text is in `errors/errors.messages.ts`.
 
 ## Visual language
 
-- **Depth over borders.** Cards are `rounded-2xl` with a layered shadow (`elevate-sm` to
-  `elevate-2xl`). Shadows are stronger in dark mode and carry a faint top highlight, and dark
-  surfaces step up in lightness: page (`canvas`) < card (`surface`) < menu and dialog
-  (`surface-raised`).
-- **Brand gradient.** The top bar, sign-in panel and brand mark use the navy-to-blue
-  `--app-header-from` / `--app-header-to` gradient with white text. The page carries a soft
-  wash of the brand colours in two corners (`--app-canvas-glow`).
-- **Tints.** Icons sit in rounded tiles tinted with an accent hue (`IconTile`); badges, stat
-  cards and navigation use the same seven tints: `primary`, `secondary`, `neutral`, `info`,
-  `success`, `warning`, `danger`.
-- **Motion, moderate and optional.** Pages fade and slide in on route change (`animate-page-in`);
-  menus, dialogs and tooltips scale in (`animate-pop-in`); toasts rise in; the drawer slides in;
-  interactive cards lift on hover; skeletons pulse; stat numbers count up once. Durations and
-  easings come from the motion tokens below. All of it is switched off under
-  `prefers-reduced-motion` (CSS rule in `base.css`; the count-up checks the media query).
+The agreed direction is [design-language.md](design-language.md): calm base, colour with purpose.
+In short:
+
+- **Hairlines, not shadows.** Workspace cards, tables and panels are neutral surfaces with a 1px
+  hairline (`border-border`) and the radius scale (`rounded-lg` cards, `rounded-md` table frames,
+  menus and tabs, `rounded-sm` buttons and inputs). Only floating layers (menus, dialogs, toasts,
+  the sign-in card) carry one soft shadow, `shadow-float`.
+- **Colour with purpose.** The accent marks the primary action, the active navigation item, focus
+  rings and links. Status colours mark status only. Icons in the workspace are monochrome.
+- **Gradients only in brand moments:** the sign-in page and the pages around it (`auth-glow`), and
+  the Home hero. The brand mark is solid.
+- **Dark mode** is neutral near-black (`#0A0A0B` page, `#111113` surface, `#18181B` raised), not
+  navy.
+- **Motion** comes from the motion tokens below; menus, dialogs, the drawer and toasts animate in
+  **and** out. All of it is switched off under `prefers-reduced-motion`.
+- **Frosted glass** (`surface-glass`, `surface-frost`, `backdrop-scrim`) only on the sticky top
+  bar, small floating layers, dialog backdrops and the sign-in card; under
+  `prefers-reduced-transparency` they use the solid surface.
 - **Type.** Inter (variable, SIL Open Font License 1.1) is self-hosted from
   `@fontsource-variable/inter`; only the latin file (about 48 kB) is bundled, declared in
-  `base.css`. Page titles are bold with tight tracking.
+  `base.css`. Roles: `text-hero` (sign-in and Home, 36-44px bold), `text-title` (page titles, 24px
+  650), `text-section` (16px 600), body 14px. Tables and `<time>` use tabular figures.
 
 ## Motion tokens
 
@@ -53,23 +57,28 @@ Three durations and one easing per direction, as CSS variables and Tailwind util
 | Use | Duration | Easing | Utilities |
 | --- | --- | --- | --- |
 | State changes (hover, colour, size) | `--motion-standard` 200 ms | `--ease-standard` | `transition`, `transition-colors` (default), `duration-standard`, `ease-standard` |
-| Something appears | `--motion-enter` 300 ms | `--ease-enter` (decelerate) | `duration-enter`, `ease-enter`; `animate-page-in`, `-pop-in`, `-toast-in`, `-fade-in`, `-drawer-in` |
-| Something leaves | `--motion-exit` 200 ms | `--ease-exit` (accelerate) | `duration-exit`, `ease-exit`, `animate-fade-out` |
+| Something appears | `--motion-enter` 300 ms | `--ease-enter` (decelerate) | `duration-enter`, `ease-enter`; `animate-page-in`, `-rise`, `-toast-in`, `-fade-in` |
+| Something leaves | `--motion-exit` 200 ms | `--ease-exit` (accelerate) | `duration-exit`, `ease-exit`, `animate-fade-out`, `animate-toast-out` |
+
+Headless UI layers animate in and out with its `transition` prop plus one utility:
+`motion-pop` (menus, popovers, dialog panels), `motion-fade` (backdrops) and `motion-drawer`.
+`animate-shake` is the sign-in form's wrong-password cue (use it as `motion-safe:animate-shake`).
 
 Do not write `duration-150` or `ease-out` in components; `transition` without a duration already
 uses the standard token. Under `prefers-reduced-motion` every animation and transition is cut to
 near zero.
 
-## Surfaces and spacing
+## Surfaces, spacing and density
 
-- **Page gutters:** `PAGE_GUTTERS` (`px-4 sm:px-6 lg:px-8`, from `@/platform/ui`) on the top bar,
-  the top navigation, banners and page content, so their edges line up.
-- **Quiet accent surface:** `surface-accent` (accent at about 8% on the surface, with a 20% hairline
-  border colour; add `border`) for callouts that belong to the accent, such as the selected
-  Personalize tile or the readability note.
-- **Glass surface:** `surface-glass` (surface at 95% with `backdrop-blur-sm`) for surfaces that
-  float over content: the sidebar, the top navigation bar and the Personalize panel.
-- Cards stay opaque `surface` with elevation; menus and dialogs use `surface-raised`.
+- **Content width:** one container (`max-w-7xl` with `PAGE_GUTTERS`, `px-4 sm:px-6 lg:px-8`) for
+  the page, its header, banners and, in the top layout, the top bar, so edges line up. Narrow forms
+  (change password, What's new) centre a narrower column in it.
+- **Density** (Personalize): `data-density="comfortable"` (default) or `"compact"` on `<html>`
+  sets `--density-row` (44px / 36px) and `--density-item` (12px / 8px). Use `h-row` on table rows
+  and `py-item` on list items. Menus, navigation and form controls keep one size.
+- **Quiet accent:** `bg-accent-quiet` (accent at 8% on the surface; 12% in dark mode) with
+  `border-accent-hairline`, for the active navigation row and selected tiles.
+- Cards are opaque `surface`; menus and dialogs use `surface-raised`.
 
 ## Colours and re-branding
 
@@ -82,36 +91,33 @@ Components use **semantic tokens**, which switch with the theme:
 
 | Utility suffix | Use |
 | --- | --- |
-| `canvas`, `surface`, `surface-muted` | Page background, cards and panels, subtle fills |
+| `canvas`, `surface`, `surface-muted`, `surface-raised`, `row-hover` | Page background, cards and panels, subtle fills, menus and dialogs, table row hover |
 | `fg`, `fg-muted` | Body text, secondary text |
-| `border`, `border-strong` | Dividers; control outlines (3:1) |
-| `ring`, `accent` | Focus ring; link and highlight text |
-| `action`, `on-action`, `action-edge` | Filled primary button: light-blue fill, navy text, darker edge |
+| `border`, `border-strong` | Decorative hairlines; control outlines (3:1) |
+| `ring`, `accent`, `accent-quiet`, `accent-hairline` | Focus ring; link and highlight text; the active row's tint and edge |
+| `action`, `on-action`, `action-edge` | Filled primary button: accent fill, readable label, 3:1 edge |
 | `action-alt`, `on-action-alt` | Secondary (navy) button |
-| `selected`, `on-selected` | Active navigation entry |
-| `danger-solid`, `{info,success,warning,danger}-soft[-fg/-border]` | Danger button; alerts and toasts |
-| `surface-raised` | Menus, dialogs, popovers (lighter than cards in dark mode) |
-| `on-header` and `--app-header-from/-to` | White text on the brand gradient; the gradient ends |
-| `table-head`, `row-hover` | Tinted table header row; row hover |
-| `--app-hero-from/-to`, `--app-canvas-glow[-alt]`, `--app-display-from/-to` | Home banner, page wash, large decorative numerals |
+| `danger-solid`, `{info,success,warning,danger}-soft[-fg/-border]` | Danger button; status text colours |
+| `{info,success,warning,danger}-wash`, `-line` | Notices: a 4% status wash and a hairline in the status colour |
+| `mark`, `on-mark` | The brand mark (logo monogram) |
+| `scrim` | Dialog and drawer backdrop |
+| `--app-hero-from/-to`, `--app-glow-1/-2` | Brand moments only: Home hero and the sign-in glow |
 
 **Tints.** Each `.tint-<name>` class (`primary`, `secondary`, `neutral`, `info`,
 `success`, `warning`, `danger`) sets five variables that components read with Tailwind's
-`bg-(--tint-tile)` syntax: `--tint-tile` (tinted fill), `--tint-fg` (icon/text on it),
-`--tint-soft` (lighter fill, e.g. the active nav row), `--tint-solid` and `--tint-on-solid`
-(filled tile of the active entry). Their values live in `--app-tint-<name>-*` per theme and are
-mixed with the surface colour (`color-mix`), so they stay opaque and testable.
+`bg-(--tint-tile)` syntax: `--tint-fg`, `--tint-tile`, `--tint-soft`, `--tint-solid` and
+`--tint-on-solid`. Badges and empty-state tiles use them; their values are mixed with the surface
+colour (`color-mix`), so they stay opaque and testable. Use a status tint only for a status.
 
-**Elevation.** Utilities `elevate-sm`, `-md`, `-lg`, `-xl`, `-2xl` apply
-`--app-shadow-*`. Cards use `md` (`xl` on hover when interactive), menus `xl`, dialogs `2xl`.
+**Depth.** `shadow-float` (one soft shadow) on floating layers only; the workspace uses hairlines.
 
 To re-brand an app, edit `src/app/brand.css`: replace both `primary` and `secondary` scales (all
 steps, light to dark). Filled buttons use `primary-400` with `secondary-700` text; links use
-`primary-700`; focus rings use `primary-600` (light) and `primary-400` (dark). Semantic variables
-(`--app-*`) may also be overridden there in `:root, .light` or `.dark` blocks, including the top-bar
-gradient ends `--app-header-from` and `--app-header-to`, which must keep white text at 4.5:1 (the
-light theme's end is `#2677c2` rather than the brighter `#75c0ff` for that reason). Then run `npm test`:
-`src/app/brand.test.ts` fails if the new colours break text or focus contrast.
+`primary-700`; focus rings use `primary-600` (light) and `primary-400` (dark); the brand mark uses
+`secondary-700` (`secondary-600` in dark mode) with white initials. Semantic variables (`--app-*`)
+may also be overridden there in `:root, .light` or `.dark` blocks. The sign-in tiles live next to
+it, in `src/app/brand.ts` (`SIGN_IN_TILES`: up to three `{ title, text, icon }`, or `[]`). Then run
+`npm test`: `src/app/brand.test.ts` fails if the new colours break text or focus contrast.
 
 ## Theme
 
@@ -130,25 +136,23 @@ light theme's end is `#2677c2` rather than the brighter `#75c0ff` for that reaso
 
 ## Layout and navigation
 
-The shell (`AppShell`) has a gradient top bar (menu button on small screens, brand mark and app
-name, the **Personalize** button, and the account menu with **Change password**, **Signed-in
-devices**, **What's new**, **Help** and **Sign out**) that gains a shadow once the page scrolls,
-and navigation with sections **Main** and **Administration**: a left sidebar by default, or a
-bar under the header when the user picks *Top bar* in Personalize (`TopNav`: Main entries as
-links, every other section as a menu; below `lg` both layouts use the drawer). Section
-headers fold their section away (remembered as `<short name>:sidebar-closed-sections`). Each entry
-shows its icon in a tile tinted with the section's accent (Main: `primary`, Administration:
-`secondary`); the active entry gets a tinted row, a filled tile, an accent bar and
-`aria-current="page"`. The sidebar footer shows the app version from `/meta` and the collapse
-button. The sidebar collapses to icons on desktop (remembered as
-`<short name>:sidebar-collapsed`) and becomes a drawer below the `lg` breakpoint. A skip link
-leads to `#main`. Each page renders inside an error boundary: a crash shows the 500 page in the
-shell, and navigating away clears it.
+The shell (`AppShell`) has one 56px top bar on a neutral, lightly frosted surface with a bottom
+hairline: the menu button on small screens, the brand mark and app name, then the navigation (top
+layout) or nothing (sidebar layout), then **Personalize** and the account menu (**Change
+password**, **Signed-in devices**, **What's new**, **Help** and **Sign out**). There is no second
+bar. Navigation has sections **Main** and **Administration**: a left sidebar by default, or links
+in the top bar when the user picks *Top bar* in Personalize (`TopNav`: Main entries as links, every
+other section as a menu); below `lg` both layouts use the drawer. Section headers fold their
+section away (remembered as `<short name>:sidebar-closed-sections`). Entries are neutral with
+monochrome icons; the active entry gets an accent tint, a 2px accent bar, an accent icon, bold text
+and `aria-current="page"`. The sidebar footer shows the app version from `/meta` and the collapse
+button. The sidebar collapses to a 64px icon rail on desktop (remembered as
+`<short name>:sidebar-collapsed`); its list scrolls with a thin scrollbar and never scrolls
+sideways, so icons are never cut off. A skip link leads to `#main`. Each page renders inside an
+error boundary: a crash shows the 500 page in the shell, and navigating away clears it.
 
 Modules and features add entries through their `nav` arrays (`FrontendModule.nav`, `FEATURE_NAV`).
-Each entry is `{ label, path, icon?, section?: 'main' | 'admin', minRole?: 'USER' | 'ADMIN' | 'SUPER_ADMIN', accent?, description? }`;
-`accent` (any tint) overrides the section's accent for that entry (`SECTION_ACCENTS` in
-`platform/layout/nav.ts` maps sections to accents; unknown sections fall back to `neutral`), and
+Each entry is `{ label, path, icon?, section?: 'main' | 'admin', minRole?: 'USER' | 'ADMIN' | 'SUPER_ADMIN', description? }`;
 `description` is the line shown on the entry's home-page quick-link card;
 `section` defaults to `'main'` and entries without `minRole` are visible to every signed-in user.
 Platform entries (Home; Users for ADMIN and above) use the same mechanism. Hiding an entry and
@@ -158,17 +162,18 @@ Disabled modules contribute nothing.
 ## Personalize: account preferences
 
 The swatch button in the top bar opens **Personalize** (`platform/preferences`): theme, accent
-(Brand, six curated palettes, or Custom with a colour picker and hex field) and navigation layout.
+(Brand, six curated palettes, or Custom with a colour picker and hex field), navigation layout and
+density (Comfortable or Compact).
 Preferences are saved on the account (`PUT /api/v1/auth/preferences`, `CONTRACT.md` section 7) and
 follow the user to other browsers:
 
 - Changes apply at once (optimistic) and roll back with a toast if saving fails. Rapid changes are
   merged; only the latest answer counts. The custom colour saves when typing pauses (400 ms).
-- `main.tsx` applies a local copy (`<short name>:accent`, and the theme key) before React renders,
-  only to avoid a flash; after `/auth/me` the account wins. Signing out removes the accent copy, so
-  the next person at the browser sees the brand.
+- `main.tsx` applies a local copy (`<short name>:accent`, `<short name>:density`, and the theme key)
+  before React renders, only to avoid a flash; after `/auth/me` the account wins. Signing out
+  removes the accent and density copies, so the next person at the browser sees the defaults.
 - `usePreferences()` gives `{ preferences, accent, update, saving }`; outside the provider it
-  returns the defaults (brand, sidebar).
+  returns the defaults (brand, sidebar, comfortable).
 
 **Accents** (`ui/theme/accent.ts`, maths in `ui/theme/color.ts`). An accent is derived from one
 colour: an 11-step scale at fixed OKLCH lightness with the colour's hue, then per-theme roles
@@ -178,9 +183,8 @@ near-black label at 4.5:1; text and rings likewise reach 4.5:1 and 3:1, includin
 When the fill differs from the chosen colour in either theme, Personalize says **Adjusted for
 readability** and shows the shades used. `applyAccent()` sets `--color-primary-*` and
 `--accent-*-light|dark` on `<html>` through the CSSOM (allowed by the CSP); `tokens.css` maps them
-onto `--app-action`, `--app-accent`, `--app-ring`, the primary tint and the end of the top-bar
-gradient (a dark shade, so white text keeps 4.5:1). The navy start and the secondary colours stay
-the brand's.
+onto `--app-action`, `--app-accent`, `--app-ring`, the primary tint and the chart series. The
+secondary colours and the brand mark stay the brand's.
 
 - Add or change curated palettes in `ACCENT_PALETTES` (an id and a base colour) and their names in
   `preferences.messages.ts`. The id is stored on the account; unknown ids fall back to the brand.
@@ -191,15 +195,18 @@ the brand's.
 
 `DashboardPage` (`platform/dashboard`) shows:
 
-- a greeting banner ("Good morning/afternoon/evening, {display name}" by the browser's local time),
-  the app name, today's date and the enabled modules;
+- a hero, one of the two brand moments: "Good morning/afternoon/evening, {display name}" in large
+  type (by the browser's local time) on a soft gradient of the brand colours, with the app name,
+  today's date and the enabled modules;
 - stat cards from `GET /api/v1/dashboard` (`data.cards[]`: `key`, `label`, `value`, `tone`,
-  `description?`, `href?`). The `tone` picks the tint, the `key` picks the icon, and a card with
-  `href` is a link. Numbers count up once; the exact value is in screen-reader text. Loading shows
-  skeletons, errors show an alert with **Try again**, and an empty list (users without
-  administrative cards) shows a "You're all set" panel;
-- quick links: a card for every navigation entry the user may open, except Home, with its
-  `description`.
+  `description?`, `href?`) in a bento grid (`bento.ts`: balanced rows of up to three, one card
+  wider, so every row is full). Cards are hairline cards with a monochrome icon picked by `key`;
+  a `warning` or `danger` card with a value above zero gets a status dot, and a card with `href` is
+  a link. Numbers count up once; the exact value is in screen-reader text. Loading shows
+  skeletons, errors show an alert with **Try again** and the reference, and an empty list (users
+  without administrative cards) shows a "You're all set" panel;
+- quick links: a hairline card with a monochrome icon for every navigation entry the user may open,
+  except Home, with its `description`.
 
 Icons come from `PLATFORM_DASHBOARD_ICONS` plus each enabled module's `dashboardIcons`
 (`FrontendModule.dashboardIcons: Record<cardKey, Icon>`) and the features' `FEATURE_DASHBOARD_ICONS`;
@@ -293,21 +300,22 @@ Registration points (the only places outside the folder):
 ## Components
 
 Core (`ui/core`)
-- `Button` - `<Button variant="primary|secondary|outline|ghost|danger|inverse" size="sm|md|lg" icon={PlusIcon} loading>Save</Button>`; `inverse` is for the brand gradient; keep the text meaningful while loading (e.g. "Saving…").
+- `Button` - `<Button variant="primary|secondary|outline|ghost|danger" size="sm|md|lg" icon={PlusIcon} loading>Save</Button>`; keep the text meaningful while loading (e.g. "Saving…").
 - `ButtonLink` - a router `Link` styled as a button, for navigation.
-- `IconButton` - `<IconButton icon={XMarkIcon} label="Close" />`; `label` is required and also shown as a styled tooltip (`tooltipPlacement`); `loading` swaps the icon for a spinner; `tooltip` (with `aria-disabled`) explains an unavailable action and is announced. Use for compact row actions.
-- `IconTile` - `<IconTile icon={UsersIcon} tint="secondary" size="sm|md|lg" solid />`; decorative icon in a tinted rounded tile.
-- `BrandMark` - `<BrandMark name={appName} variant="gradient|glass" />`; generated monogram of the app name (no image asset).
-- `Card`, `CardHeader`, `CardBody`, `CardFooter` - `<Card><CardHeader title="Details" actions={…} /><CardBody>…</CardBody></Card>`; `interactive` lifts it on hover; `cardClasses()` styles a link as a card.
+- `IconButton` - `<IconButton icon={XMarkIcon} label="Close" />`; `label` is required and also shown as a styled tooltip (`tooltipPlacement`); `loading` swaps the icon for a spinner; `tooltip` (with `aria-disabled`) explains an unavailable action and is announced.
+- `IconTile` - `<IconTile icon={InboxIcon} size="sm|md|lg" tint="success" />`; decorative icon in a soft tile, neutral unless it carries a status. For empty states and the sign-in tiles, not for navigation or cards.
+- `BrandMark` - `<BrandMark name={appName} size="sm|md|lg" />`; generated monogram of the app name in the brand colour (no image asset).
+- `Card`, `CardHeader`, `CardBody`, `CardFooter` - `<Card><CardHeader title="Details" actions={…} /><CardBody>…</CardBody><CardFooter>{buttons}</CardFooter></Card>`; hairline card; `interactive` strengthens the edge on hover; `cardClasses()` styles a link as a card.
 - `Badge` - `<Badge tone="success" dot>Active</Badge>`; pill in any tint.
-- `Alert` - `<Alert tone="danger" role="alert" title="Failed" onDismiss={…}>…</Alert>`; pass `role="alert"` or `role="status"` when it appears after an action.
-- `Modal` - `<Modal open onClose title description footer>…</Modal>`; focus trap, Escape and backdrop close.
-- `Tabs` - `<Tabs label="Sections" tabs={[{ id, label, content }]} />`; arrow-key navigation.
-- `Dropdown` - `<Dropdown trigger="Actions" items={[{ label, onSelect }, { label, to, badge: 'New' }, { separator: true }]} />`; `badge` is a short pill that is part of the item's name.
-- `Tooltip` - `<Tooltip content="More"><IconButton … /></Tooltip>`; supplementary text only.
+- `Alert` - `<Alert tone="danger" role="alert" title="Failed" reference={requestId} onDismiss={…}>…</Alert>`; a calm notice (4% wash, status hairline, icon); pass `role="alert"` or `role="status"` when it appears after an action; `reference` adds "Reference: …" with a copy button.
+- `ErrorReference` - `<ErrorReference value={requestId} />`; "Reference: 4f1c2a9e…" with a copy button; the full value is read out and copied.
+- `Modal` - `<Modal open onClose title description footer onSubmit busy>…</Modal>`; the centered focus card (16px corners, frosted backdrop): focus trap, Escape and backdrop close, focus returns to the trigger, animates in and out. With `onSubmit` the body and footer are one `<form>`, so a `type="submit"` footer button submits; `busy` keeps it open while saving. Put the primary action last in `footer` (it sits on the right). Create and edit forms belong in a Modal, not inline above a list.
+- `Tabs` - `<Tabs label="Sections" tabs={[{ id, label, content }]} />`; underlined, arrow-key navigation; never shows a scrollbar: on narrow screens it scrolls sideways with faded edges (`data-overflow` says which).
+- `Dropdown` - `<Dropdown trigger="Actions" items={[{ label, onSelect }, { label, to, badge: 'New' }, { label, description, disabled }, { separator: true }]} />`; `badge` is a short pill that is part of the item's name; `description` is a second line (e.g. why it is unavailable). `menuPanelClasses` and `menuItemClasses` style other Headless UI menus the same way.
+- `Tooltip` - `<Tooltip content="More"><IconButton … /></Tooltip>`; supplementary text only. Rendered in a portal on `<body>` and kept inside the viewport, so table frames and scroll areas never clip it.
 - `Spinner`, `Skeleton` - loading indicators announced as a status.
-- `EmptyState` - `<EmptyState icon={InboxIcon} title="No records" action={…} />`.
-- `PageHeader` - the page's single `<h1>` with `description`, `actions` and an optional `icon` tile.
+- `EmptyState` - `<EmptyState icon={InboxIcon} title="No records" description="One line why." action={…} />`; neutral tile unless `tint` says it is good or bad news.
+- `PageHeader` - the page's single `<h1>`: `title` and one-line `description` on the left, `actions` (the primary action) on the right, optional `eyebrow` (breadcrumb).
 - `CopyButton` - `<CopyButton value={requestId} label="Copy request ID" />`; icon button that copies to the clipboard and toasts "Copied" (or the failure).
 
 Formatting (`ui/format.ts`): `relativeTime(iso)` ("3 minutes ago", via `Intl.RelativeTimeFormat`) and
@@ -319,45 +327,76 @@ Forms (`ui/forms`)
 - `SearchInput` - controlled, `onSearch` debounced (300 ms), clear button.
 - `Checkbox`, `RadioGroup` (fieldset + legend, optional `error` described on the group), `Switch` (immediate on/off settings).
 - `OptionTiles` - native radios drawn as tiles with an icon or a `visual` (e.g. a colour swatch): `<OptionTiles legend="Theme" name="theme" value={v} onChange={set} options={[{ value, label, icon }]} columns={3} />`.
-- Existing forms keep `FormError` (`platform/auth/form.view.tsx`) for submit errors and `errorMessage()` for API errors.
+- `Input` takes an optional decorative `icon` shown inside the field, before the text (the sign-in form).
+- `FormError` (`platform/auth/form.view.tsx`) shows a submit or load failure as a danger notice: pass `error` (any caught error: its message and request ID), `failure` (from `failureOf(error)`, kept in state) or `message` (a check made in the browser).
 
 Rate limits and errors: `errorMessage()` (`platform/auth/form.ts`) turns any API error into user text.
 A 429 becomes "Too many requests. Try again in N seconds." from `Retry-After`; nothing is retried
-automatically. `errorCode()` gives the error code for mapping server errors to fields.
+automatically. `errorCode()` gives the error code for mapping server errors to fields, and
+`errorReference()` the request ID (`ApiError.requestId`: the envelope's `requestId`, else the
+`X-Request-ID` header). `toastFailure(toast, error)` shows an error toast with that reference.
+Wherever a request fails (error pages, toasts, form alerts) users see "Reference: abc123…" with a
+copy button, to quote to support.
 
 Feedback (`ui/feedback`)
-- `useToast()` - `toast.success('Saved.')`, `toast.error(…)`, `toast.info(…)`; success and info auto-dismiss after 5 s, errors stay until dismissed.
+- `useToast()` - `toast.success('Saved.')`, `toast.error(…, { reference })`, `toast.info(…)`; success and info auto-dismiss after 5 s, errors stay until dismissed; a dismissed toast animates out.
 - `useConfirm()` - `if (await confirm({ title: 'Delete?', tone: 'danger', confirmLabel: 'Delete' })) …`; focus starts on Cancel.
 - `ConfirmDialog` - the same dialog, controlled, for confirmations with a pending state.
 - `ErrorBoundary` - `<ErrorBoundary fallback={({ reset }) => …} resetKey={key}>`; pages already get one from the shell.
 - `SessionExpiryWarning` - `<SessionExpiryWarning open secondsLeft onStayIn onSignOut />`. Presentation only: it is **not wired**, because the backend does not expose session timing yet.
 
 Data display (`ui/data-display`)
-- `DataTable` - rounded card with a tinted header row (sticky when `maxHeight` makes the table scroll), zebra and hover rows; typed `columns` (`header`, `cell`, `sortable`, `sortValue`, `rowHeader`, `className`), `rows`, `rowKey`, `caption`, `loading`, `empty`, `actions` (right-aligned). Without `onSortChange` it sorts rows itself; with `sort` + `onSortChange` it leaves order to the server. Sorted headers carry `aria-sort`. With `maxHeight` the table scrolls inside a focusable, named region. `virtualize={{ rowHeight }}` (with `maxHeight`) renders only the rows in view for thousands of rows: rows have that fixed height (keep cells to one line), the table keeps `aria-rowcount`/`aria-rowindex` and announces the row count in its caption, and the virtualizer (`@tanstack/react-virtual`) loads only for such tables. The gallery shows 10,000 rows; no production list needs it yet (they are paged on the server).
+- `DataTable` - hairline frame with a plain sticky header and rows of the user's density (`h-row`: 44px Comfortable, 36px Compact), hover rows; typed `columns` (`header`, `cell`, `sortable`, `sortValue`, `rowHeader`, `className`; hide secondary columns on phones with `max-sm:hidden` and friends), `rows`, `rowKey`, `caption`, `loading`, `empty`. Row actions: `rowActions={(row) => [{ label, icon, onSelect, disabled?, loading?, unavailable?, tone? }]}` with `rowLabel={(row) => name}` renders right-aligned icon buttons, and folds them into one "More actions for {name}" menu when the table would be wider than its frame or the frame is under 640px, so actions never cause a horizontal scrollbar on desktop (`unavailable` is the button's tooltip or the menu item's second line). `actions={(row) => …}` remains for actions that are not icon buttons. Without `onSortChange` it sorts rows itself; with `sort` + `onSortChange` it leaves order to the server. Sorted headers carry `aria-sort`. With `maxHeight` the table scrolls inside a focusable, named region. `virtualize={{ rowHeight }}` (with `maxHeight`) renders only the rows in view for thousands of rows: rows have that fixed height (keep cells to one line), the table keeps `aria-rowcount`/`aria-rowindex` and announces the row count in its caption, and the virtualizer (`@tanstack/react-virtual`) loads only for such tables. The gallery shows 10,000 rows; no production list needs it yet (they are paged on the server).
 - `Pagination` - `<Pagination page totalPages total itemLabel={{ one: 'user', other: 'users' }} maxPage onPageChange />`, matching the API's page envelope.
 - `Breadcrumb` - `<Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Current' }]} />`.
 
 Charts (`ui/charts`)
 - `LineChart`, `AreaChart`, `BarChart` (`series`, `categories`) and `DonutChart` (`series`, `labels`), each with a required `title` (accessible name), `height` and optional `options` (typed Chart.js options for that chart type, merged at the top level over the themed defaults).
 - Built on Chart.js 4 and `react-chartjs-2` (both MIT). Chart.js loads on first chart render in its own chunk (about 205 kB, 71 kB gzip); a skeleton shows meanwhile. Only the controllers, elements, scales and plugins the wrappers use are registered, in `ChartCanvas.view.tsx`; another chart type must be registered there.
-- Colours come from the `--app-chart-1..6` tokens (and text/grid tokens), are re-read when the theme changes, and follow `brand.css`. Animation is off under `prefers-reduced-motion`.
+- Colours come from the `--app-chart-1..6` tokens (the accent and neutrals: a calm palette that follows the user's accent; use status colours only for series that are statuses) and the text and hairline tokens, are re-read when the theme changes, and follow `brand.css`. Axes are quiet: no axis lines, hairline horizontal grid, no points until hovered. Animation is off under `prefers-reduced-motion`.
 - The canvas is exposed as one image named by `title`; put the key numbers in nearby text or a table when users need exact values.
 
 Error pages (`platform/errors`)
-- `ErrorPage` layout (large gradient status numeral with a soft glow and a tinted icon tile) plus `NotFoundPage` (catch-all route, inside the shell), `ForbiddenPage` (`RequireRole`), `ServerErrorPage` (page crashes), `ServiceUnavailablePage` and `SessionExpiredPage` (available; not routed yet).
+- `ErrorPage` layout (status icon tile, the code, one `<h1>`, the explanation, actions and an optional `reference`) plus `NotFoundPage` (catch-all route, inside the shell), `ForbiddenPage` (`RequireRole`), `ServerErrorPage` (page crashes; shows the crash report's reference), `ServiceUnavailablePage` and `SessionExpiredPage` (available; not routed yet). `standalone` pages, the startup error and the set-password and maintenance pages use the sign-in frame (`AuthLayout`).
+
+## Browser error reports
+
+`platform/errors/reporting.ts` sends browser errors to `POST /api/v1/client-errors` (`CONTRACT.md`
+§6.4), where they are logged as `client_error` warnings:
+
+- **Sources:** `main.tsx` calls `installErrorReporting()` for uncaught errors (`kind: error`) and
+  unhandled promise rejections (`unhandledrejection`); the shell's page error boundary reports
+  crashes (`render`) and shows the report's reference on the 500 page.
+- **Content:** the message (500 characters at most), the stack (4,000), the page path **without
+  query or fragment** (so search text and one-time tokens never leave the browser) and `appVersion`
+  from `/meta`.
+- **Limits:** identical errors (same kind, message and top stack frame) are sent once and share a
+  reference; at most 5 reports per page load; an error raised while a report is being sent is never
+  reported; `ResizeObserver` loop warnings and cross-origin "Script error." are ignored.
+- **Transport:** plain `fetch` with `keepalive`, not the API client (no refresh, no reconnecting
+  banner, no CSRF: the route is public). The report's `X-Request-ID` is a browser-chosen `web-…`
+  ID, which the server logs as the line's request ID, so the reference on screen finds the line in
+  System health → Logs.
 
 ## Operations pages and banners
 
 - **System health** (`/admin/system`, `platform/system`, SUPER_ADMIN only; nav item in
-  Administration with `minRole: 'SUPER_ADMIN'`, route behind `RequireRole`). Four tabs; Headless UI
+  Administration with `minRole: 'SUPER_ADMIN'`, route behind `RequireRole`). Five tabs; the open
+  one is in the address (`?tab=logs&requestId=…`), so other screens can link to it. Headless UI
   unmounts hidden panels, so each tab fetches only when it is opened and has its own Refresh button
   and "Updated hh:mm:ss". Overview: version, uptime, environment, database, the maintenance switch
   (confirmation before turning on; message up to 500 characters), jobs (OK / Failing / Running / Not
   run yet) and the latest backup. Performance: per-route timings, busiest first, p95 ≥ 1 s flagged
-  "slow"; numbers reset when the server restarts. Errors: recent server errors with a copyable request
-  ID to search the server log. Backups: list, "Back up now" (the server's message, including
-  `BACKUP_BUSY` and 429, is toasted and the button stays usable), and the restore steps with a copy
-  button and the warning that everyone must sign in again. Lazy-loaded (`app/lazyPages.view.tsx`).
+  "slow"; numbers reset when the server restarts. Errors: recent server errors; each request ID
+  links to Logs filtered to that request, and can be copied. Backups: list, "Back up now" (the
+  server's message, including `BACKUP_BUSY` and 429, is toasted and the button stays usable), and
+  the restore steps with a copy button and the warning that everyone must sign in again. Logs
+  (`GET /api/v1/admin/logs`): filters for the minimum level (default info), text (debounced),
+  request ID and number of lines; a table of time, level, event, request ID (click to filter by it)
+  and a summary of the key fields (for `http_request`: method, route, status and duration); each
+  row expands to every field, with tracebacks in a scrollable monospace block. Refresh, and
+  optional auto-refresh every 10 s while the tab is open. Without `APP_LOG_DIR` the tab explains
+  that the server logs to its console only. Lazy-loaded (`app/lazyPages.view.tsx`).
 - **Signed-in devices** (`/account/sessions`, `platform/sessions`, every user, from the account
   menu). `describeUserAgent()` turns the User-Agent into "Edge on Windows" style labels ("Unknown
   browser" as fallback). `SessionList`/`SessionRow` are shared with the Users screen's **Sessions**
@@ -383,7 +422,7 @@ HTTP layer (typed calls, CSRF, the single 401 refresh, maintenance and reconnect
 
 - **Keys** start with the feature: `['users', 'list', { page, search }]`, `['audit', 'events', …]`,
   `['email', 'outbox', …]`, `['dashboard']`, `['sessions', 'mine' | 'user', id]`,
-  `['system', 'status' | 'backups']`. Each hook exports its root key for invalidation.
+  `['system', 'status' | 'backups']`, `['system', 'logs', filters]` (auto-refresh with `refetchInterval`). Each hook exports its root key for invalidation.
 - **Hooks** return `remoteState(query)` (`loading` / `error` / `ready` with `data` and `updatedAt`),
   so views keep one render shape. Paged lists use `placeholderData: keepPreviousData`: the current
   rows stay while the next page loads (`updating` is true meanwhile).
@@ -399,6 +438,21 @@ HTTP layer (typed calls, CSRF, the single 401 refresh, maintenance and reconnect
   and the set-password link check (its token is a secret and must not sit in a cache key).
 - **Tests**: `renderPage()` wraps pages in a fresh `createTestQueryClient()` (`retry: false`); app tests
   use the real provider.
+
+## Sign-in and the pages around it
+
+`AuthLayout` (`platform/auth`) is the frame of the sign-in page, set password, the maintenance page,
+the startup error and standalone error pages: a neutral full-screen background with a soft glow of
+the brand colours (`auth-glow`, gradients only), the theme menu, and one centered frosted card
+(16px corners) with the brand mark. `AuthHeading` gives the large title, the app line and short help.
+
+- **Sign-in:** "Welcome back", "Sign in to {app}", fields with leading icons and one strong button.
+  A 429 turns the button into a countdown ("Try again in 12 s") from `Retry-After`; a wrong
+  password shakes the form gently (`motion-safe` only) and selects the password to retype;
+  maintenance shows a calm notice. Errors carry their reference.
+- **Bento tiles:** up to three tiles under the card on screens from 768px, from `SIGN_IN_TILES` in
+  `src/app/brand.ts` (app-owned; passed down by `app/routes.tsx`, since the platform cannot import
+  the app). Hidden on phones.
 
 ## Signing in: return address
 
@@ -487,16 +541,23 @@ frontend bug; do not relax the policy.
 ## Accessibility rules
 
 - Contrast: text at least 4.5:1, focus rings and control boundaries at least 3:1, in both themes.
-  `platform/ui/theme/contrast.test.ts` and `app/brand.test.ts` compute the key pairs (124 per theme),
-  including white text on both gradient ends, every tint's text on its tile and soft fill, body
-  text on tinted rows, and the hero, table-header and page-wash backgrounds. `color-mix(in srgb …)`
-  tokens are resolved in the test, so keep mixes opaque (mix with a surface, not `transparent`). White text on
-  the brand light blue fails (about 2:1); use the navy `on-action` text.
-- Focus: every focusable element gets a 2 px ring in the `ring` colour (`base.css`); on the brand
-  gradient the ring turns white. Dialogs trap
+  `platform/ui/theme/contrast.test.ts` and `app/brand.test.ts` compute the key pairs (128 per theme):
+  text, links and focus rings on every surface (including the Home hero and the notice washes),
+  control outlines and button edges on every control surface, labels on filled buttons, status
+  text on its wash, the brand mark's initials, the chart series and every tint's text on its tile
+  and soft fill. `color-mix(in srgb …)` tokens are resolved in the test, so keep mixes that text
+  sits on opaque (mix with a surface, not `transparent`; only the decorative sign-in glows are
+  translucent). White text on the brand light blue fails (about 2:1); use the navy `on-action`
+  text.
+- Focus: every focusable element gets a 2 px ring in the `ring` colour (`base.css`). Dialogs trap
   focus, close on Escape and return focus to their trigger.
 - Labels: every control has a visible label (`Field`, `Checkbox`, `Switch`) or, for icon-only
   buttons, a `label`. Charts need a `title`. Tables need a `caption` (may be visually hidden).
 - Announcements: toasts use live regions that are always present; errors are assertive.
-- Motion: animations and transitions are reduced to near zero under `prefers-reduced-motion`.
-- Do not rely on colour alone: the active sidebar entry is also bold and `aria-current="page"`.
+- Motion: animations and transitions are reduced to near zero under `prefers-reduced-motion`;
+  the sign-in shake only runs with `motion-safe`. Under `prefers-reduced-transparency` frosted
+  layers use their solid surface.
+- Targets: buttons are at least 32px and small icon controls (copy, dismiss) 24px, in both
+  densities (WCAG 2.2).
+- Do not rely on colour alone: the active sidebar entry is also bold and `aria-current="page"`;
+  statuses are written in their pills.

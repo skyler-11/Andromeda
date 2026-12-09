@@ -1,5 +1,5 @@
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react'
-import { Bars3Icon, ChevronDoubleLeftIcon, ChevronDoubleRightIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import { Bars3Icon, ChevronDoubleLeftIcon, ChevronDoubleRightIcon, XMarkIcon } from '@heroicons/react/20/solid'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 
@@ -11,7 +11,7 @@ import { usePreferences } from '@/platform/preferences/preferences.hook'
 import type { NavItem } from '@/platform/registry/registry'
 import { BrandMark, cn, IconButton, PAGE_GUTTERS, ThemeToggle } from '@/platform/ui'
 
-import { useScrolled, useSidebarCollapsed } from './layout.hook'
+import { useSidebarCollapsed } from './layout.hook'
 import { LAYOUT_TEXT } from './layout.messages'
 import { navGroupsFor, type NavGroup } from './nav'
 import { SidebarNav } from './SidebarNav.view'
@@ -31,12 +31,21 @@ type AppShellProps = {
 // Matches Tailwind's `lg` breakpoint, where the drawer gives way to the fixed sidebar.
 const DESKTOP_QUERY = '(min-width: 64rem)'
 
-// White text and icons on the brand gradient; the focus ring turns white there too.
-const headerSurface = 'bg-linear-to-r from-(--app-header-from) to-(--app-header-to) text-on-header [--app-ring:var(--app-on-header)]'
+/** One content width for the page, its header and the top bar's navigation, so edges line up. */
+const CONTENT = cn('mx-auto w-full max-w-7xl', PAGE_GUTTERS)
 
 function Version({ version }: { version?: string }) {
   if (!version) return null
-  return <span className="truncate text-xs font-medium text-fg-muted">{LAYOUT_TEXT.version(version)}</span>
+  return <span className="truncate text-xs text-fg-muted tabular-nums">{LAYOUT_TEXT.version(version)}</span>
+}
+
+function HomeLink({ appName }: { appName: string }) {
+  return (
+    <Link to="/" className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-sm py-1 pr-1">
+      <BrandMark name={appName} size="sm" />
+      <span className="truncate text-sm font-semibold tracking-tight text-fg">{appName}</span>
+    </Link>
+  )
 }
 
 type DrawerProps = { appName: string; version?: string; groups: NavGroup[]; open: boolean; onClose: () => void }
@@ -53,14 +62,17 @@ function MobileDrawer({ appName, version, groups, open, onClose }: DrawerProps) 
 
   return (
     <Dialog open={open} onClose={onClose} className="relative z-50 lg:hidden">
-      <DialogBackdrop className="fixed inset-0 animate-fade-in bg-neutral-950/50 backdrop-blur-sm" />
-      <DialogPanel className="fixed inset-y-0 left-0 flex w-72 max-w-[85vw] animate-drawer-in flex-col bg-surface text-fg elevate-2xl">
-        <div className={cn('flex h-16 items-center justify-between gap-2 px-4', headerSurface)}>
-          <div className="flex min-w-0 items-center gap-3">
-            <BrandMark name={appName} size="sm" variant="glass" />
-            <DialogTitle className="truncate font-semibold">{appName}</DialogTitle>
+      <DialogBackdrop transition className="fixed inset-0 backdrop-scrim motion-fade" />
+      <DialogPanel
+        transition
+        className="fixed inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-border bg-surface text-fg shadow-float motion-drawer"
+      >
+        <div className="flex h-14 items-center justify-between gap-2 border-b border-border px-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <BrandMark name={appName} size="sm" />
+            <DialogTitle className="truncate text-sm font-semibold">{appName}</DialogTitle>
           </div>
-          <IconButton icon={XMarkIcon} label={LAYOUT_TEXT.closeNav} variant="inverse" tooltipPlacement="bottom" onClick={onClose} />
+          <IconButton icon={XMarkIcon} label={LAYOUT_TEXT.closeNav} size="sm" tooltipPlacement="bottom" onClick={onClose} />
         </div>
         <SidebarNav groups={groups} onNavigate={onClose} />
         <div className="border-t border-border px-5 py-3">
@@ -72,9 +84,9 @@ function MobileDrawer({ appName, version, groups, open, onClose }: DrawerProps) 
 }
 
 /**
- * Signed-in layout: gradient top bar and the page, with navigation as a collapsible left sidebar
- * (the default) or a bar under the header, as the user chose in Personalize. Small screens always
- * use a drawer.
+ * Signed-in layout: one 56px top bar on a neutral surface with a hairline (brand, the navigation
+ * when the user chose the top layout, then Personalize and the account menu), and the page in one
+ * content width. Navigation is a collapsible left sidebar by default; small screens use a drawer.
  */
 export function AppShell({ appName, nav, account, personalize, version }: AppShellProps) {
   const user = useCurrentUser()
@@ -85,82 +97,82 @@ export function AppShell({ appName, nav, account, personalize, version }: AppShe
   const [collapsed, toggleCollapsed] = useSidebarCollapsed()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
-  const scrolled = useScrolled()
 
   return (
     <div className="min-h-screen text-fg">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:elevate-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-sm focus:bg-surface-raised focus:px-3 focus:py-2 focus:shadow-float"
       >
         {LAYOUT_TEXT.skipToContent}
       </a>
-      <div className={cn('sticky top-0 z-30 transition-shadow', scrolled ? 'elevate-lg' : 'elevate-sm')}>
-        <header className={cn(PAGE_GUTTERS, headerSurface)}>
-          {/* With the top bar, header, navigation and page share one centred column. */}
-          <div className={cn('flex h-16 items-center gap-2', top && 'mx-auto max-w-7xl')}>
+      <header className="sticky top-0 z-30 border-b border-border surface-glass">
+        <div className={cn('flex h-14 items-center gap-2', top ? CONTENT : 'px-3 sm:px-4')}>
+          {/* The wrapper, not the button, is hidden: the tooltip's wrapper would otherwise keep a gap. */}
+          <div className="-ml-1 lg:hidden">
             <IconButton
               icon={Bars3Icon}
               label={LAYOUT_TEXT.openNav}
-              variant="inverse"
+              size="sm"
               tooltipPlacement="bottom"
               aria-expanded={drawerOpen}
               onClick={() => setDrawerOpen(true)}
-              className="-ml-2 lg:hidden"
             />
-            <Link to="/" className="flex min-w-0 items-center gap-3 rounded-lg px-1 py-1">
-              <BrandMark name={appName} size="sm" variant="glass" className="max-lg:hidden" />
-              <span className="truncate text-lg font-semibold tracking-tight">{appName}</span>
-            </Link>
-            <div className="ml-auto flex items-center gap-1 sm:gap-2">
-              {personalize ?? <ThemeToggle variant="inverse" />}
-              {account}
-            </div>
           </div>
-        </header>
-        {top && (
-          <div className={cn('hidden border-b border-border py-2 lg:block surface-glass', PAGE_GUTTERS)}>
-            <div className="mx-auto max-w-7xl">
+          <HomeLink appName={appName} />
+          {top && (
+            <div className="ml-4 hidden min-w-0 flex-1 lg:block">
               <TopNav groups={groups} />
             </div>
-          </div>
-        )}
-      </div>
-      {!top && (
-        <aside
-          className={cn(
-            'fixed top-16 bottom-0 left-0 z-20 hidden flex-col border-r border-border transition-[width] lg:flex surface-glass',
-            collapsed ? 'w-18' : 'w-64',
           )}
-        >
-          <SidebarNav groups={groups} collapsed={collapsed} />
-          <div className={cn('flex items-center gap-2 border-t border-border px-3 py-2', collapsed ? 'justify-center' : 'justify-between pl-5')}>
-            {!collapsed && <Version version={version} />}
-            <IconButton
-              icon={collapsed ? ChevronDoubleRightIcon : ChevronDoubleLeftIcon}
-              label={collapsed ? LAYOUT_TEXT.expandNav : LAYOUT_TEXT.collapseNav}
-              onClick={toggleCollapsed}
-              size="sm"
-            />
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {personalize ?? <ThemeToggle />}
+            {account}
           </div>
-        </aside>
-      )}
+        </div>
+      </header>
       <MobileDrawer appName={appName} version={version} groups={groups} open={drawerOpen} onClose={closeDrawer} />
-      <div className={cn('transition-[padding]', !top && (collapsed ? 'lg:pl-18' : 'lg:pl-64'))}>
-        <MaintenanceBanner linkToSystem={hasRole(user.role, 'SUPER_ADMIN')} />
-        <main id="main" tabIndex={-1} className={cn('mx-auto max-w-7xl py-8 focus-visible:outline-none', PAGE_GUTTERS)}>
-          {/* Keyed by path so each page fades and slides in when the route changes. */}
-          <div key={location.pathname} className="animate-page-in">
-            <PageErrorBoundary resetKey={location.pathname}>
-              <Outlet />
-            </PageErrorBoundary>
+      {/* The sidebar sits in the page's flow and sticks below the top bar at the window's full
+          height (it scrolls by itself), so it never stops short of the bottom on long pages. */}
+      <div className="lg:flex">
+        {!top && (
+          // The column stretches with the page (surface and hairline reach the bottom of any page);
+          // the panel inside sticks below the top bar at the window's height, with its own scroll
+          // and the footer pinned to the bottom.
+          <div className={cn('hidden shrink-0 border-r border-border bg-surface transition-[width] lg:block', collapsed ? 'w-16' : 'w-60')}>
+            <aside
+              data-sidebar=""
+              className="sticky top-14 z-20 flex h-[calc(100dvh-3.5rem)] flex-col"
+            >
+              <SidebarNav groups={groups} collapsed={collapsed} />
+              <div className={cn('flex h-12 shrink-0 items-center gap-2 border-t border-border', collapsed ? 'justify-center' : 'justify-between pr-2 pl-5')}>
+                {!collapsed && <Version version={version} />}
+                <IconButton
+                  icon={collapsed ? ChevronDoubleRightIcon : ChevronDoubleLeftIcon}
+                  label={collapsed ? LAYOUT_TEXT.expandNav : LAYOUT_TEXT.collapseNav}
+                  onClick={toggleCollapsed}
+                  size="sm"
+                />
+              </div>
+            </aside>
           </div>
-        </main>
-        {top && version && (
-          <footer className={cn('mx-auto max-w-7xl pb-6', PAGE_GUTTERS)}>
-            <Version version={version} />
-          </footer>
         )}
+        <div className="min-w-0 flex-1">
+          <MaintenanceBanner linkToSystem={hasRole(user.role, 'SUPER_ADMIN')} contentClassName={CONTENT} />
+          <main id="main" tabIndex={-1} className={cn(CONTENT, 'pt-8 pb-16 focus-visible:outline-none')}>
+            {/* Keyed by path so each page fades in when the route changes. */}
+            <div key={location.pathname} className="animate-page-in">
+              <PageErrorBoundary resetKey={location.pathname}>
+                <Outlet />
+              </PageErrorBoundary>
+            </div>
+          </main>
+          {top && version && (
+            <footer className={cn(CONTENT, 'pb-6')}>
+              <Version version={version} />
+            </footer>
+          )}
+        </div>
       </div>
     </div>
   )

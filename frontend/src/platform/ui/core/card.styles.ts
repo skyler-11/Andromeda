@@ -1,7 +1,8 @@
 import { cn } from '@/platform/ui/cn'
 
-const cardBase = 'rounded-2xl border border-border bg-surface text-fg elevate-md'
-const interactiveClasses = 'transition hover:-translate-y-0.5 hover:elevate-xl'
+const cardBase = 'rounded-lg border border-border bg-surface text-fg'
+// Hairlines, not shadows: an interactive card answers with a stronger edge and a quiet fill.
+const interactiveClasses = 'transition-colors hover:border-border-strong/60 hover:bg-row-hover'
 
 /** Card look for elements that are not a <section>, e.g. a card-shaped router link. */
 export function cardClasses({ interactive = false }: { interactive?: boolean } = {}): string {

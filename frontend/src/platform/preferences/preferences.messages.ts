@@ -27,7 +27,9 @@ export const PREFERENCES_TEXT = {
     `Shown as ${light} in light mode and ${dark} in dark mode, so labels and controls keep enough contrast.`,
   layout: 'Navigation',
   layouts: { sidebar: 'Sidebar', top: 'Top bar' },
-  layoutHints: { sidebar: 'Sections in a column on the left.', top: 'A bar under the header, with menus for sections.' },
+  layoutHints: { sidebar: 'Sections in a column on the left.', top: 'Links in the top bar, with menus for sections.' },
+  density: 'Density',
+  densities: { comfortable: 'Comfortable', compact: 'Compact' },
   saving: 'Saving…',
   saveFailed: (reason: string) => `Your preferences were not saved: ${reason}`,
 } as const

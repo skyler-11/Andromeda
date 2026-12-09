@@ -6,6 +6,7 @@ import { AuthProvider } from '@/platform/auth/AuthProvider.view'
 import { SessionQueryProvider } from '@/platform/auth/SessionQueryProvider.view'
 import { PreferencesProvider } from '@/platform/preferences/PreferencesProvider.view'
 import { ReconnectingBanner } from '@/platform/connection/ReconnectingBanner.view'
+import { setReportingAppVersion } from '@/platform/errors/reporting'
 import { MaintenanceProvider } from '@/platform/maintenance/MaintenanceProvider.view'
 import type { AppMeta } from '@/platform/meta/meta.api'
 import { useAppMeta } from '@/platform/meta/meta.hook'
@@ -20,6 +21,10 @@ function ReadyApp({ meta, catalog }: { meta: AppMeta; catalog: readonly Frontend
   useEffect(() => {
     document.title = meta.name
   }, [meta.name])
+  useEffect(() => {
+    // Browser error reports name the version they came from.
+    setReportingAppVersion(meta.version)
+  }, [meta.version])
   return (
     <MaintenanceProvider initial={meta.maintenance}>
       <AuthProvider>
@@ -37,7 +42,7 @@ function ReadyApp({ meta, catalog }: { meta: AppMeta; catalog: readonly Frontend
 function AppContent({ catalog }: { catalog: readonly FrontendModule[] }) {
   const state = useAppMeta()
   if (state.status === 'loading') return <Loading />
-  if (state.status === 'error') return <StartupError message={state.error.message} />
+  if (state.status === 'error') return <StartupError error={state.error} />
   return <ReadyApp meta={state.meta} catalog={catalog} />
 }
 

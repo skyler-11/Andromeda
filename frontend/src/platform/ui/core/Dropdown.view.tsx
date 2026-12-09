@@ -7,7 +7,8 @@ import { cn } from '@/platform/ui/cn'
 import type { IconComponent } from '@/platform/ui/icon'
 import { UI_TEXT } from '@/platform/ui/ui.messages'
 
-import { buttonClasses, iconButtonClasses, type ButtonVariant } from './button.styles'
+import { buttonClasses, iconButtonClasses, type ButtonSize, type ButtonVariant } from './button.styles'
+import { menuItemClasses, menuPanelClasses } from './menu.styles'
 
 type ItemBase = {
   label: string
@@ -17,6 +18,8 @@ type ItemBase = {
   disabled?: boolean
   /** Short pill after the label, e.g. "New"; part of the item's accessible name. */
   badge?: string
+  /** A second line, e.g. why the item is unavailable; announced as part of the item. */
+  description?: string
 }
 
 export type DropdownItem =
@@ -30,27 +33,24 @@ type DropdownProps = {
   ariaLabel?: string
   items: readonly DropdownItem[]
   variant?: ButtonVariant
+  size?: ButtonSize
   iconOnly?: boolean
   align?: 'start' | 'end'
   className?: string
 }
 
-const itemClass = (tone: ItemBase['tone']) =>
-  cn(
-    'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm data-disabled:opacity-50',
-    'data-focus:bg-(--tint-soft)',
-    tone === 'danger' ? 'text-danger-soft-fg' : 'text-fg',
-  )
-
 function ItemContent({ item }: { item: ItemBase }) {
   const Icon = item.icon
   return (
     <>
-      {Icon && <Icon className="size-4 shrink-0 opacity-80" />}
-      <span className="flex-1">{item.label}</span>
+      {Icon && <Icon aria-hidden="true" className="size-4 shrink-0 self-start text-fg-muted [&:not(:only-child)]:mt-0.5" />}
+      <span className="min-w-0 flex-1">
+        <span className="block">{item.label}</span>
+        {item.description && <span className="block text-xs text-fg-muted">{item.description}</span>}
+      </span>
       {item.badge && ' '}
       {item.badge && (
-        <span className="rounded-full bg-(--tint-solid) px-2 py-0.5 text-[0.7rem] font-semibold text-(--tint-on-solid)">{item.badge}</span>
+        <span className="tint-primary rounded-full bg-(--tint-solid) px-2 py-0.5 text-[0.7rem] font-semibold text-(--tint-on-solid)">{item.badge}</span>
       )}
       {item.selected && (
         <>
@@ -63,30 +63,26 @@ function ItemContent({ item }: { item: ItemBase }) {
 }
 
 /** Menu button: Enter/Space/arrows open it, arrows move, Escape closes and refocuses the trigger. */
-export function Dropdown({ trigger, ariaLabel, items, variant = 'ghost', iconOnly = false, align = 'end', className }: DropdownProps) {
+export function Dropdown({ trigger, ariaLabel, items, variant = 'ghost', size, iconOnly = false, align = 'end', className }: DropdownProps) {
   return (
     <Menu>
       <MenuButton
         aria-label={ariaLabel}
-        className={cn(iconOnly ? iconButtonClasses({ variant }) : buttonClasses({ variant }), className)}
+        className={cn(iconOnly ? iconButtonClasses({ variant, size }) : buttonClasses({ variant, size }), className)}
       >
         {trigger}
       </MenuButton>
-      <MenuItems
-        anchor={align === 'end' ? 'bottom end' : 'bottom start'}
-        // The panel takes focus while open; the active item shows the highlight instead of an outline.
-        className="tint-primary z-50 min-w-52 origin-top animate-pop-in rounded-xl border border-border bg-surface-raised p-1.5 elevate-xl [--anchor-gap:8px] focus:outline-none"
-      >
+      <MenuItems transition anchor={align === 'end' ? 'bottom end' : 'bottom start'} className={menuPanelClasses}>
         {items.map((item, index) => {
-          if ('separator' in item) return <MenuSeparator key={`separator-${index}`} className="my-1.5 h-px bg-border" />
+          if ('separator' in item) return <MenuSeparator key={`separator-${index}`} className="-mx-1 my-1 h-px bg-border" />
           return (
             <MenuItem key={item.label} disabled={item.disabled}>
               {item.to !== undefined ? (
-                <Link to={item.to} className={itemClass(item.tone)}>
+                <Link to={item.to} className={menuItemClasses(item.tone)}>
                   <ItemContent item={item} />
                 </Link>
               ) : (
-                <button type="button" onClick={item.onSelect} className={itemClass(item.tone)}>
+                <button type="button" onClick={item.onSelect} className={menuItemClasses(item.tone)}>
                   <ItemContent item={item} />
                 </button>
               )}

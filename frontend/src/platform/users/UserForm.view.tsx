@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import type { CurrentUser, Role } from '@/platform/auth/auth.api'
-import { errorMessage } from '@/platform/auth/form'
+import { failureOf, type Failure } from '@/platform/auth/form'
 import { FormError } from '@/platform/auth/form.view'
-import { Button, Card, CardBody, Checkbox, Field, Input, Select, useToast } from '@/platform/ui'
+import { Button, Checkbox, Field, Input, Modal, Select, useToast } from '@/platform/ui'
 
 import { PasswordDeliveryChoice } from './PasswordDeliveryChoice.view'
 import type { CreateUserRequest, ManagedUser, SavedUser, UpdateUserRequest } from './users.api'
@@ -16,14 +16,18 @@ import {
 } from './users.errors'
 import { USERS_TEXT, type PasswordDelivery } from './users.messages'
 
+const TEXT = USERS_TEXT.form
+
 type Props = {
+  open: boolean
   actor: CurrentUser
+  /** The account to edit; without it the dialog adds a user. */
   user?: ManagedUser
   /** From `/meta`: whether emailed links can be sent. Without them only a temporary password is offered. */
   passwordLinks: boolean
   create: (body: CreateUserRequest) => Promise<SavedUser>
   update: (userId: number, body: UpdateUserRequest) => Promise<SavedUser>
-  onCancel: () => void
+  onClose: () => void
   onSaved: (message: string) => void
 }
 
@@ -42,12 +46,7 @@ function NewAccountCredentials({ passwordLinks, delivery, onDelivery, password, 
     <>
       {passwordLinks && <PasswordDeliveryChoice purpose="create" value={delivery} onChange={onDelivery} error={errors.delivery} />}
       {delivery === 'password' && (
-        <Field
-          label="Temporary password"
-          id="user-temporary-password"
-          hint="The user must change this password at their next sign-in."
-          error={errors.password}
-        >
+        <Field label={TEXT.temporaryPassword} id="user-temporary-password" hint={TEXT.temporaryPasswordHint} error={errors.password}>
           <Input
             type="password"
             autoComplete="new-password"
@@ -62,7 +61,11 @@ function NewAccountCredentials({ passwordLinks, delivery, onDelivery, password, 
   )
 }
 
-export function UserForm({ actor, user, passwordLinks, create, update, onCancel, onSaved }: Props) {
+/**
+ * Add or edit an account in a centered dialog: labels above the fields, help below, Cancel and
+ * the primary action on the right. Server errors land on the field they concern.
+ */
+export function UserFormDialog({ open, actor, user, passwordLinks, create, update, onClose, onSaved }: Props) {
   const toast = useToast()
   const [username, setUsername] = useState(user?.username ?? '')
   const [displayName, setDisplayName] = useState(user?.displayName ?? '')
@@ -72,16 +75,12 @@ export function UserForm({ actor, user, passwordLinks, create, update, onCancel,
   const [delivery, setDelivery] = useState<PasswordDelivery>(passwordLinks ? 'link' : 'password')
   const [password, setPassword] = useState('')
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string>()
+  const [failure, setFailure] = useState<Failure>()
   const [fieldErrors, setFieldErrors] = useState<UserFieldErrors>({})
-  const titleRef = useRef<HTMLHeadingElement>(null)
+  const firstField = useRef<HTMLInputElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const allowedRoles: Role[] = actor.role === 'SUPER_ADMIN' ? ['USER', 'ADMIN', 'SUPER_ADMIN'] : ['USER']
   const byLink = !user && delivery === 'link'
-
-  useEffect(() => {
-    titleRef.current?.focus()
-  }, [])
 
   useEffect(() => {
     if (Object.keys(fieldErrors).length > 0) focusFirstInvalid(formRef.current)
@@ -94,112 +93,108 @@ export function UserForm({ actor, user, passwordLinks, create, update, onCancel,
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setError(undefined)
+    setFailure(undefined)
     setFieldErrors({})
-    if (!user && !username.trim()) {
-      setError('Enter a username.')
-      return
-    }
-    if (!displayName.trim()) {
-      setError('Enter a display name.')
-      return
-    }
-    if (byLink && !email.trim()) {
-      setFieldErrors({ email: USERS_TEXT.emailRequiredForLink })
-      return
-    }
+    if (!user && !username.trim()) return setFieldErrors({ username: TEXT.usernameRequired })
+    if (!displayName.trim()) return setFieldErrors({ displayName: TEXT.displayNameRequired })
+    if (byLink && !email.trim()) return setFieldErrors({ email: USERS_TEXT.emailRequiredForLink })
     setPending(true)
     try {
       if (user) {
         const { user: saved } = await update(user.id, { displayName: displayName.trim(), email: email.trim() || null, role, isActive })
-        onSaved(`Updated ${saved.username}.`)
+        onSaved(USERS_TEXT.updated(saved.username))
         return
       }
       const result = await create(newAccount())
       if (byLink) toast.success(result.message)
-      onSaved(`Created ${result.user.username}.`)
+      onSaved(USERS_TEXT.created(result.user.username))
     } catch (caught) {
       const inline = controlCharacterErrors(caught) ?? (user ? undefined : passwordFieldErrors(caught))
       if (inline) setFieldErrors(inline)
-      else setError(errorMessage(caught))
+      else setFailure(failureOf(caught))
     } finally {
       setPending(false)
     }
   }
 
   return (
-    <Card aria-labelledby="user-form-heading">
-      <CardBody>
-        <h2 id="user-form-heading" ref={titleRef} tabIndex={-1} className="text-lg font-semibold">
-          {user ? `Edit ${user.username}` : 'Add user'}
-        </h2>
-        <form ref={formRef} onSubmit={submit} className="mt-4 max-w-md space-y-4">
-          <FormError message={error} />
-          <fieldset disabled={pending} className="space-y-4">
-            {!user && (
-              <Field label="Username" id="user-username" error={fieldErrors.username}>
-                <Input value={username} onChange={(event) => setUsername(event.target.value)} maxLength={150} required />
-              </Field>
-            )}
-            <Field label="Display name" id="user-display-name" error={fieldErrors.displayName}>
-              <Input value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={200} required />
+    <Modal
+      open={open}
+      onClose={onClose}
+      busy={pending}
+      title={user ? TEXT.editTitle(user.username) : TEXT.createTitle}
+      description={user ? TEXT.editDescription : TEXT.createDescription}
+      initialFocus={firstField}
+      onSubmit={submit}
+      formRef={formRef}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={pending}>
+            {TEXT.cancel}
+          </Button>
+          <Button type="submit" loading={pending}>
+            {pending ? TEXT.saving : user ? TEXT.save : TEXT.create}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <FormError failure={failure} />
+        <fieldset disabled={pending} className="space-y-4">
+          {!user && (
+            <Field label={TEXT.username} id="user-username" hint={TEXT.usernameHint} error={fieldErrors.username}>
+              <Input ref={firstField} value={username} onChange={(event) => setUsername(event.target.value)} maxLength={150} autoComplete="off" required />
             </Field>
-            <Field label={byLink ? 'Email' : 'Email (optional)'} id="user-email" required={byLink} error={fieldErrors.email}>
-              <Input
-                type="text"
-                inputMode="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                maxLength={320}
+          )}
+          <Field label={TEXT.displayName} id="user-display-name" error={fieldErrors.displayName}>
+            <Input
+              ref={user ? firstField : undefined}
+              value={displayName}
+              onChange={(event) => setDisplayName(event.target.value)}
+              maxLength={200}
+              required
+            />
+          </Field>
+          <Field label={byLink ? TEXT.email : TEXT.emailOptional} id="user-email" required={byLink} error={fieldErrors.email}>
+            <Input
+              type="text"
+              inputMode="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              maxLength={320}
+            />
+          </Field>
+          {actor.role === 'SUPER_ADMIN' && (
+            <Field label={TEXT.role} id="user-role" hint={TEXT.roleHint}>
+              <Select
+                value={role}
+                options={allowedRoles.map((option) => ({ value: option, label: USERS_TEXT.roles[option] }))}
+                onChange={(event) => {
+                  const selected = allowedRoles.find((candidate) => candidate === event.target.value)
+                  if (selected) setRole(selected)
+                  else setFailure({ message: TEXT.invalidRole })
+                }}
               />
             </Field>
-            {actor.role === 'SUPER_ADMIN' && (
-              <Field label="Role" id="user-role">
-                <Select
-                  value={role}
-                  options={allowedRoles.map((option) => ({ value: option, label: option }))}
-                  onChange={(event) => {
-                    const selected = allowedRoles.find((candidate) => candidate === event.target.value)
-                    if (selected) setRole(selected)
-                    else setError('Select a valid role.')
-                  }}
-                />
-              </Field>
-            )}
-            {user ? (
-              <div className="space-y-1">
-                <Checkbox
-                  label="Account active"
-                  description="Deactivating an account signs out all of its sessions."
-                  checked={isActive}
-                  onChange={(event) => setIsActive(event.target.checked)}
-                />
-                {user.id === actor.id && (
-                  <p className="text-sm text-fg-muted">Changes to your role or status take effect immediately.</p>
-                )}
-              </div>
-            ) : (
-              <NewAccountCredentials
-                passwordLinks={passwordLinks}
-                delivery={delivery}
-                onDelivery={setDelivery}
-                password={password}
-                onPassword={setPassword}
-                errors={fieldErrors}
-              />
-            )}
-            <div className="flex flex-wrap gap-3">
-              <Button type="submit" loading={pending}>
-                {pending ? 'Saving…' : user ? 'Save changes' : 'Create user'}
-              </Button>
-              <Button variant="outline" onClick={onCancel}>
-                Cancel
-              </Button>
+          )}
+          {user ? (
+            <div className="space-y-1">
+              <Checkbox label={TEXT.active} description={TEXT.activeHint} checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
+              {user.id === actor.id && <p className="text-xs text-fg-muted">{TEXT.selfChange}</p>}
             </div>
-          </fieldset>
-        </form>
-      </CardBody>
-    </Card>
+          ) : (
+            <NewAccountCredentials
+              passwordLinks={passwordLinks}
+              delivery={delivery}
+              onDelivery={setDelivery}
+              password={password}
+              onPassword={setPassword}
+              errors={fieldErrors}
+            />
+          )}
+        </fieldset>
+      </div>
+    </Modal>
   )
 }

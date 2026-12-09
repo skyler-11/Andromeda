@@ -3,15 +3,22 @@ import { createRoot } from 'react-dom/client'
 
 import { App } from '@/app/App'
 import { applyAccent, captureBrandColours, resolveAccent } from '@/platform/ui/theme/accent'
+import { applyDensity, readStoredDensity } from '@/platform/ui/theme/density'
 import { applyTheme, readStoredAccent, readThemeMode, resolveTheme } from '@/platform/ui/theme/theme'
+import { installErrorReporting } from '@/platform/errors/reporting'
 import './index.css'
 
-// Set the theme class and the user's accent before React renders so a dark-mode user never sees a light flash.
-// Done here rather than in an inline <script> so a strict Content-Security-Policy stays possible.
+// Report browser errors to the server log from the start, so crashes before sign-in are seen too.
+installErrorReporting()
+
+// Set the theme class, the user's accent and density before React renders, so a dark-mode user
+// never sees a light flash. Done here rather than in an inline <script> so a strict
+// Content-Security-Policy stays possible.
 applyTheme(resolveTheme(readThemeMode()))
 captureBrandColours()
 const stored = readStoredAccent()
 applyAccent(resolveAccent(stored.accent, stored.customAccent))
+applyDensity(readStoredDensity())
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')

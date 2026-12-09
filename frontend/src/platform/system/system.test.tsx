@@ -143,7 +143,7 @@ describe('System Health', () => {
     expect(row).toHaveTextContent('req-42')
     await user.click(within(row).getByRole('button', { name: 'Copy request ID req-42' }))
     expect(await navigator.clipboard.readText()).toBe('req-42')
-    expect(screen.getByText(/Search the server log for the request ID/)).toBeInTheDocument()
+    expect(screen.getByText(/Open the request ID to see its lines in Logs/)).toBeInTheDocument()
   })
 
   it('shows a friendly empty state when there are no errors', async () => {

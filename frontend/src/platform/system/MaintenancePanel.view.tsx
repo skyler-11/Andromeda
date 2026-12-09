@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { errorMessage } from '@/platform/auth/form'
+import { toastFailure } from '@/platform/auth/form'
 import { useMaintenance } from '@/platform/maintenance/maintenance.hook'
 import { Button, Card, CardBody, CardHeader, Field, Switch, Textarea, useConfirm, useToast } from '@/platform/ui'
 
@@ -38,7 +38,7 @@ export function MaintenancePanel({ initial }: { initial: MaintenanceAdminInfo })
       maintenance.set({ enabled: result.data.enabled, message: result.data.message, since: result.data.since })
       toast.success(result.message)
     } catch (caught) {
-      toast.error(errorMessage(caught))
+      toastFailure(toast, caught)
     }
   }
 

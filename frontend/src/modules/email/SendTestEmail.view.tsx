@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/platform/api/client'
-import { errorMessage } from '@/platform/auth/form'
+import { toastFailure } from '@/platform/auth/form'
 import { Button, Field, Input, Modal, useToast } from '@/platform/ui'
 
 import { EMAIL_ERROR_CODES, EMAIL_TEXT } from './email.messages'
@@ -42,7 +42,7 @@ export function SendTestEmail({ open, defaultAddress, onClose, send }: Props) {
     } catch (caught) {
       const inline = addressError(caught)
       if (inline) setFieldError(inline)
-      else toast.error(errorMessage(caught))
+      else toastFailure(toast, caught)
     } finally {
       setPending(false)
     }

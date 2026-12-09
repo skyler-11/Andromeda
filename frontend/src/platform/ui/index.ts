@@ -22,7 +22,9 @@ export { Card, CardBody, CardFooter, CardHeader } from './core/Card.view'
 export { CopyButton } from './core/CopyButton.view'
 export { cardClasses } from './core/card.styles'
 export { Dropdown, type DropdownItem } from './core/Dropdown.view'
+export { menuItemClasses, menuPanelClasses } from './core/menu.styles'
 export { EmptyState } from './core/EmptyState.view'
+export { ErrorReference } from './core/ErrorReference.view'
 export { IconTile } from './core/IconTile.view'
 export { Modal, type ModalProps } from './core/Modal.view'
 export { PageHeader } from './core/PageHeader.view'
@@ -30,7 +32,7 @@ export { Skeleton } from './core/Skeleton.view'
 export { Spinner } from './core/Spinner.view'
 export { Tabs, type TabItem } from './core/Tabs.view'
 export { Tooltip } from './core/Tooltip.view'
-export { tintClass, type Tint, type Tone } from './core/tone'
+export { tintClass, noticeClasses, type Tint, type Tone } from './core/tone'
 
 export { Checkbox, RadioGroup, type CheckboxProps, type RadioOption } from './forms/Choice.view'
 export { Field } from './forms/Field.view'
@@ -49,6 +51,7 @@ export { useToast, type ToastApi, type ToastOptions, type ToastTone } from './fe
 
 export { Breadcrumb, type BreadcrumbItem } from './data-display/Breadcrumb.view'
 export { DataTable, type Column, type DataTableProps, type SortDirection, type SortState } from './data-display/DataTable.view'
+export type { RowAction } from './data-display/RowActions.view'
 export { Pagination } from './data-display/Pagination.view'
 
 export {

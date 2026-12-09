@@ -132,7 +132,7 @@ describe('set-password links when resetting a password', () => {
 
     expect(await screen.findByText('A set-password link was emailed to the user')).toBeInTheDocument()
     expect(body).toEqual({ sendLink: true })
-    expect(screen.queryByRole('heading', { name: 'Reset password for alex' })).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Reset password for alex' })).not.toBeInTheDocument())
   })
 
   it('shows a missing email address on the link choice', async () => {

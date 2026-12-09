@@ -5,23 +5,18 @@ import { initials } from './initials'
 type BrandMarkProps = {
   name: string
   size?: 'sm' | 'md' | 'lg'
-  /** "glass" for placement on the gradient top bar; "gradient" on ordinary surfaces. */
-  variant?: 'gradient' | 'glass'
   className?: string
 }
 
-const sizes = { sm: 'size-8 rounded-lg text-sm', md: 'size-10 rounded-xl text-base', lg: 'size-16 rounded-2xl text-2xl' }
+const sizes = { sm: 'size-7 rounded-md text-xs', md: 'size-10 rounded-lg text-sm', lg: 'size-14 rounded-xl text-lg' }
 
-/** Generated monogram of the app name; decorative, as the name is always written next to it. */
-export function BrandMark({ name, size = 'md', variant = 'gradient', className }: BrandMarkProps) {
+/** Generated monogram of the app name in the brand colour; decorative, as the name is always written next to it. */
+export function BrandMark({ name, size = 'md', className }: BrandMarkProps) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        'inline-flex shrink-0 items-center justify-center font-bold tracking-tight text-on-header select-none',
-        variant === 'gradient'
-          ? 'bg-linear-135 from-(--app-header-from) to-(--app-header-to) elevate-md'
-          : 'bg-white/15 ring-1 ring-white/25 ring-inset backdrop-blur-sm',
+        'inline-flex shrink-0 items-center justify-center bg-mark font-semibold tracking-tight text-on-mark select-none',
         sizes[size],
         className,
       )}

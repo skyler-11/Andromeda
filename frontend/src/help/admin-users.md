@@ -17,7 +17,10 @@ how the person gets their password:
 ## Editing a user
 
 Use the pencil button to change the display name, email address, role, or whether the account is
-active. Making an account inactive stops it signing in.
+active. Making an account inactive stops it signing in. Adding, editing and resetting open in a
+dialog; **Cancel** or Escape closes it without saving.
+
+On a narrow screen the row buttons are gathered in a **More actions** menu (the ⋯ button).
 
 ## Resetting a password
 

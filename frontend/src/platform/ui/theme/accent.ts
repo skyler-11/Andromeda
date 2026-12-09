@@ -24,8 +24,6 @@ export type AccentPaletteId = (typeof ACCENT_PALETTES)[number]['id']
 export const CUSTOM_ACCENT = 'custom'
 
 type Roles = {
-  /** End of the top-bar gradient, under white text. */
-  header: string
   action: string
   actionHover: string
   onAction: string
@@ -49,9 +47,11 @@ const CHROMA: Record<Step, number> = { 50: 0.12, 100: 0.25, 200: 0.45, 300: 0.7,
 
 // Platform surfaces (tokens.css). The secondary hue is the default brand's: an app that changes
 // it is still covered by the margins below and by src/app/brand.test.ts.
-const NEUTRAL = { white: '#ffffff', 50: '#f8fafc', 100: '#f1f5f9', 800: '#1e293b', 900: '#0f172a', 950: '#020617' } as const
+const LIGHT = { surface: '#ffffff', canvas: '#f8fafc', muted: '#f1f5f9' } as const
+const DARK = { canvas: '#0a0a0b', surface: '#111113', raised: '#18181b', muted: '#1d1d20', rowHover: '#16161a' } as const
+const NEAR_BLACK = '#020617'
 const SECONDARY_400 = '#7b7fd2'
-const LABELS = ['#ffffff', NEUTRAL[950]] as const
+const LABELS = ['#ffffff', NEAR_BLACK] as const
 
 // A little above the WCAG minimums, so rounding in color-mix() never tips a pair below them.
 const TEXT_MIN = 4.6
@@ -62,30 +62,29 @@ function backgrounds(theme: 'light' | 'dark', tone400: string): { surfaces: stri
   if (theme === 'light') {
     return {
       surfaces: [
-        NEUTRAL.white,
-        NEUTRAL[50],
-        NEUTRAL[100],
-        mix(tone400, NEUTRAL[50], 0.14),
-        mix(tone400, NEUTRAL.white, 0.24),
-        mix(tone400, NEUTRAL.white, 0.2),
-        mix(SECONDARY_400, NEUTRAL[50], 0.08),
-        mix(SECONDARY_400, NEUTRAL.white, 0.16),
+        LIGHT.surface,
+        LIGHT.canvas,
+        LIGHT.muted,
+        // Active navigation row, Home hero ends.
+        mix(tone400, LIGHT.surface, 0.08),
+        mix(tone400, LIGHT.surface, 0.22),
+        mix(SECONDARY_400, LIGHT.surface, 0.14),
       ],
-      tiles: [mix(tone400, NEUTRAL.white, 0.16), mix(tone400, NEUTRAL.white, 0.1)],
+      tiles: [mix(tone400, LIGHT.surface, 0.16), mix(tone400, LIGHT.surface, 0.1)],
     }
   }
   return {
     surfaces: [
-      NEUTRAL[950],
-      NEUTRAL[900],
-      NEUTRAL[800],
-      mix(tone400, NEUTRAL[950], 0.09),
-      mix(tone400, NEUTRAL[900], 0.24),
-      mix(tone400, NEUTRAL[900], 0.28),
-      mix(SECONDARY_400, NEUTRAL[950], 0.09),
-      mix(SECONDARY_400, NEUTRAL[900], 0.3),
+      DARK.canvas,
+      DARK.surface,
+      DARK.raised,
+      DARK.muted,
+      DARK.rowHover,
+      mix(tone400, DARK.surface, 0.12),
+      mix(tone400, DARK.surface, 0.16),
+      mix(SECONDARY_400, DARK.surface, 0.22),
     ],
-    tiles: [mix(tone400, NEUTRAL[900], 0.22), mix(tone400, NEUTRAL[900], 0.14)],
+    tiles: [mix(tone400, DARK.surface, 0.22), mix(tone400, DARK.surface, 0.14)],
   }
 }
 
@@ -111,7 +110,7 @@ function nearestPassing(start: string, ok: (hex: string) => boolean): string {
       if (ok(candidate)) return candidate
     }
   }
-  return bestLabel(start) === LABELS[0] ? NEUTRAL[950] : NEUTRAL.white
+  return bestLabel(start) === LABELS[0] ? NEAR_BLACK : LIGHT.surface
 }
 
 /** A shade for hover: further from the label, so the label's contrast only grows. */
@@ -127,8 +126,7 @@ function rolesFor(theme: 'light' | 'dark', base: string, scale: Record<Step, str
   const onAction = bestLabel(action)
   const text = nearestPassing(theme === 'light' ? scale[700] : scale[300], (hex) => meets(hex, [...surfaces, ...tiles], TEXT_MIN))
   const ring = nearestPassing(theme === 'light' ? scale[600] : scale[400], (hex) => meets(hex, surfaces, UI_MIN))
-  const header = nearestPassing(theme === 'light' ? scale[700] : scale[800], (hex) => contrast('#ffffff', hex) >= TEXT_MIN)
-  return { header, action, actionHover: hoverOf(action, onAction), onAction, text, ring }
+  return { action, actionHover: hoverOf(action, onAction), onAction, text, ring }
 }
 
 /** Shades 50-950 sharing the base colour's hue, at fixed perceptual lightness. */
@@ -155,7 +153,6 @@ export function resolveAccent(accent: string | null | undefined, customAccent: s
 }
 
 const ROLE_NAMES: Record<keyof Roles, string> = {
-  header: 'header',
   action: 'action',
   actionHover: 'action-hover',
   onAction: 'on-action',

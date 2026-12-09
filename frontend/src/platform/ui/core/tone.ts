@@ -1,6 +1,6 @@
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
 
-/** Accent hues for icon tiles, badges and navigation; each maps to a `.tint-*` class in tokens.css. */
+/** Hues for badges and empty-state tiles; each maps to a `.tint-*` class in tokens.css. */
 export type Tint = 'primary' | 'secondary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
 
 export const tintClass: Record<Tint, string> = {
@@ -13,11 +13,20 @@ export const tintClass: Record<Tint, string> = {
   info: 'tint-info',
 }
 
-/** Soft background, readable text and a subtle border for each tone; all switch with the theme. */
-export const toneClasses: Record<Tone, string> = {
-  neutral: 'border-border bg-surface-muted text-fg',
-  info: 'border-info-soft-border bg-info-soft text-info-soft-fg',
-  success: 'border-success-soft-border bg-success-soft text-success-soft-fg',
-  warning: 'border-warning-soft-border bg-warning-soft text-warning-soft-fg',
-  danger: 'border-danger-soft-border bg-danger-soft text-danger-soft-fg',
+type StatusTone = Exclude<Tone, 'neutral'>
+
+/** Inline notices: a 4% status wash with a hairline in the status colour. */
+export const noticeClasses: Record<StatusTone, string> = {
+  info: 'border-info-line bg-info-wash',
+  success: 'border-success-line bg-success-wash',
+  warning: 'border-warning-line bg-warning-wash',
+  danger: 'border-danger-line bg-danger-wash',
+}
+
+/** The status colour of a notice's or toast's icon; meets 4.5:1 on the wash and on raised surfaces. */
+export const noticeIconClasses: Record<StatusTone, string> = {
+  info: 'text-info-soft-fg',
+  success: 'text-success-soft-fg',
+  warning: 'text-warning-soft-fg',
+  danger: 'text-danger-soft-fg',
 }

@@ -73,21 +73,25 @@ export function contrastRatio(foreground: string, background: string): number {
 const TEXT = 4.5
 const UI = 3
 
-const SURFACES = [
+/** Surfaces that carry controls (inputs, buttons, focus rings). */
+const CONTROL_SURFACES = [
   '--app-canvas',
   '--app-surface',
   '--app-surface-muted',
   '--app-surface-raised',
-  '--app-canvas-glow',
-  '--app-canvas-glow-alt',
-  '--app-hero-from',
-  '--app-hero-to',
-  '--app-table-head',
   '--app-row-hover',
   '--app-accent-quiet',
 ]
 
-/** Tint hues used by icon tiles, badges, stat cards and navigation accents. */
+/** Every surface text sits on, including the brand-moment hero and the notice washes. */
+const SURFACES = [
+  ...CONTROL_SURFACES,
+  '--app-hero-from',
+  '--app-hero-to',
+  ...['info', 'success', 'warning', 'danger'].map((tone) => `--app-${tone}-wash`),
+]
+
+/** Tint hues used by badges and empty-state tiles. */
 export const TINTS = ['primary', 'secondary', 'neutral', 'success', 'warning', 'danger', 'info']
 
 /** Key foreground/background pairs every theme must satisfy, with the WCAG minimum for each. */
@@ -97,9 +101,11 @@ export const CONTRAST_PAIRS: { fg: string; bg: string; min: number }[] = [
     { fg: '--app-fg-muted', bg, min: TEXT },
     { fg: '--app-accent', bg, min: TEXT },
     { fg: '--app-ring', bg, min: UI },
+    { fg: '--app-danger-soft-fg', bg, min: TEXT },
+  ]),
+  ...CONTROL_SURFACES.flatMap((bg) => [
     { fg: '--app-border-strong', bg, min: UI },
     { fg: '--app-action-edge', bg, min: UI },
-    { fg: '--app-danger-soft-fg', bg, min: TEXT },
   ]),
   { fg: '--app-on-action', bg: '--app-action', min: TEXT },
   { fg: '--app-on-action', bg: '--app-action-hover', min: TEXT },
@@ -107,23 +113,21 @@ export const CONTRAST_PAIRS: { fg: string; bg: string; min: number }[] = [
   { fg: '--app-on-action-alt', bg: '--app-action-alt-hover', min: TEXT },
   { fg: '--app-on-danger-solid', bg: '--app-danger-solid', min: TEXT },
   { fg: '--app-on-danger-solid', bg: '--app-danger-solid-hover', min: TEXT },
-  { fg: '--app-on-selected', bg: '--app-selected', min: TEXT },
-  ...['info', 'success', 'warning', 'danger'].map((tone) => ({
-    fg: `--app-${tone}-soft-fg`,
-    bg: `--app-${tone}-soft`,
-    min: TEXT,
-  })),
+  ...['info', 'success', 'warning', 'danger'].flatMap((tone) => [
+    { fg: `--app-${tone}-soft-fg`, bg: `--app-${tone}-soft`, min: TEXT },
+    // Notice title and icon on its wash.
+    { fg: `--app-${tone}-soft-fg`, bg: `--app-${tone}-wash`, min: TEXT },
+  ]),
   ...[1, 2, 3, 4, 5, 6].map((index) => ({ fg: `--app-chart-${index}`, bg: '--app-surface', min: UI })),
-  // Top bar: white text and the focus ring on both ends of the gradient.
-  { fg: '--app-on-header', bg: '--app-header-from', min: TEXT },
-  { fg: '--app-on-header', bg: '--app-header-to', min: TEXT },
+  // The brand mark: white initials on the brand colour.
+  { fg: '--app-on-mark', bg: '--app-mark', min: TEXT },
   ...TINTS.flatMap((tint) => [
-    // Icon on its tile; badge text on its tile; active nav text on the tinted row.
+    // Icon on its tile; badge text on its tile.
     { fg: `--app-tint-${tint}-fg`, bg: `--app-tint-${tint}-tile`, min: TEXT },
     { fg: `--app-tint-${tint}-fg`, bg: `--app-tint-${tint}-soft`, min: TEXT },
     { fg: '--app-fg', bg: `--app-tint-${tint}-soft`, min: TEXT },
     { fg: `--app-tint-${tint}-fg`, bg: '--app-surface', min: UI },
-    // Icon on the filled tile of the active entry.
+    // Text on the filled tint, e.g. a "New" pill.
     { fg: `--app-tint-${tint}-on-solid`, bg: `--app-tint-${tint}-solid`, min: TEXT },
   ]),
 ]

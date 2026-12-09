@@ -1,23 +1,24 @@
-import { KeyIcon } from '@heroicons/react/24/outline'
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 
-import { Alert, Button, Card, Field, Input, PageHeader } from '@/platform/ui'
+import { SESSIONS_TEXT } from '@/platform/sessions/sessions.messages'
+import { Alert, Button, Card, CardBody, CardFooter, CardHeader, Field, Input, PageHeader } from '@/platform/ui'
 
 import { useAuth } from './auth.hook'
-import { AuthLayout } from './AuthLayout.view'
-import { errorMessage } from './form'
+import { CHANGE_PASSWORD_TEXT as TEXT, SET_PASSWORD_TEXT } from './auth.messages'
+import { AuthHeading, AuthLayout } from './AuthLayout.view'
+import { failureOf, type Failure } from './form'
 import { FormError } from './form.view'
 
 const FIELDS = [
-  { name: 'currentPassword', label: 'Current password', autoComplete: 'current-password' },
-  { name: 'newPassword', label: 'New password', autoComplete: 'new-password' },
-  { name: 'confirmPassword', label: 'Repeat new password', autoComplete: 'new-password' },
+  { name: 'currentPassword', label: TEXT.current, autoComplete: 'current-password', hint: undefined },
+  { name: 'newPassword', label: TEXT.newPassword, autoComplete: 'new-password', hint: SET_PASSWORD_TEXT.newPasswordHint },
+  { name: 'confirmPassword', label: TEXT.repeat, autoComplete: 'new-password', hint: undefined },
 ] as const
 
-/** `forced` renders the standalone page shown while the server requires a password change. */
-export function ChangePasswordPage({ forced = false, appName }: { forced?: boolean; appName?: string }) {
-  const { changePassword, signOut } = useAuth()
-  const [error, setError] = useState<string>()
+function useChangePassword() {
+  const { changePassword } = useAuth()
+  const [failure, setFailure] = useState<Failure>()
   const [done, setDone] = useState(false)
   const [pending, setPending] = useState(false)
 
@@ -25,10 +26,10 @@ export function ChangePasswordPage({ forced = false, appName }: { forced?: boole
     event.preventDefault()
     const formElement = event.currentTarget
     const form = new FormData(formElement)
-    setError(undefined)
+    setFailure(undefined)
     setDone(false)
     if (form.get('newPassword') !== form.get('confirmPassword')) {
-      setError('The new passwords do not match.')
+      setFailure({ message: TEXT.mismatch })
       return
     }
     setPending(true)
@@ -37,50 +38,77 @@ export function ChangePasswordPage({ forced = false, appName }: { forced?: boole
       formElement.reset()
       setDone(true)
     } catch (caught) {
-      setError(errorMessage(caught))
+      setFailure(failureOf(caught))
     } finally {
       setPending(false)
     }
   }
 
-  const form = (
-    <form onSubmit={submit} className="w-full max-w-sm space-y-4">
-      <FormError message={error} />
+  return { failure, done, pending, submit }
+}
+
+function PasswordFields({ failure, done }: { failure?: Failure; done: boolean }) {
+  return (
+    <div className="space-y-4">
+      <FormError failure={failure} />
       {done && (
         <Alert tone="success" role="status">
-          Password changed. Other devices have been signed out.
+          {TEXT.done}
         </Alert>
       )}
       {FIELDS.map((field) => (
-        <Field key={field.name} label={field.label} id={field.name}>
+        <Field key={field.name} label={field.label} id={field.name} hint={field.hint}>
           <Input name={field.name} type="password" autoComplete={field.autoComplete} required />
         </Field>
       ))}
-      <Button type="submit" fullWidth loading={pending}>
-        {pending ? 'Saving…' : 'Change password'}
-      </Button>
-      {forced && (
-        <Button variant="ghost" fullWidth onClick={() => void signOut()}>
-          Sign out
-        </Button>
-      )}
-    </form>
+    </div>
+  )
+}
+
+/** `forced` renders the standalone page shown while the server requires a password change. */
+export function ChangePasswordPage({ forced = false, appName }: { forced?: boolean; appName?: string }) {
+  const { signOut } = useAuth()
+  const { failure, done, pending, submit } = useChangePassword()
+  const submitButton = (
+    <Button type="submit" loading={pending} fullWidth={forced} size={forced ? 'lg' : 'md'}>
+      {pending ? TEXT.submitting : TEXT.submit}
+    </Button>
   )
 
-  if (!forced) {
+  if (forced) {
     return (
-      <div className="space-y-6">
-        <PageHeader title="Change password" description="Other devices are signed out when you change it." icon={KeyIcon} />
-        <Card className="max-w-lg p-6 sm:p-8">{form}</Card>
-      </div>
+      <AuthLayout appName={appName}>
+        <AuthHeading title={TEXT.title} help={TEXT.forcedDescription} />
+        <form onSubmit={submit} className="space-y-5">
+          <PasswordFields failure={failure} done={done} />
+          {submitButton}
+          <Button variant="ghost" fullWidth onClick={() => void signOut()}>
+            {TEXT.signOut}
+          </Button>
+        </form>
+      </AuthLayout>
     )
   }
+
+  // A narrow form centred in the content width (Stripe): header, one card, and where to go next.
   return (
-    <AuthLayout appName={appName}>
-      <div className="space-y-5">
-        <PageHeader title="Change password" description="You must choose a new password before continuing." />
-        {form}
-      </div>
-    </AuthLayout>
+    <div className="mx-auto w-full max-w-xl space-y-6">
+      <PageHeader title={TEXT.title} description={TEXT.description} />
+      <Card>
+        <form onSubmit={submit}>
+          <CardHeader title={TEXT.cardTitle} description={TEXT.cardDescription} />
+          <CardBody>
+            <PasswordFields failure={failure} done={done} />
+          </CardBody>
+          <CardFooter>{submitButton}</CardFooter>
+        </form>
+      </Card>
+      <p className="text-sm text-fg-muted">
+        {SESSIONS_TEXT.reviewHint}{' '}
+        <Link to="/account/sessions" className="font-medium text-accent underline-offset-2 hover:underline">
+          {SESSIONS_TEXT.menuItem}
+        </Link>
+      </p>
+    </div>
   )
 }

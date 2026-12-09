@@ -77,19 +77,18 @@ export function CoreSamples() {
           The request failed.
         </Alert>
       </GallerySection>
-      <GallerySection title="Brand mark, icon tiles and inverse buttons">
+      <GallerySection title="Brand mark and icon tiles">
         <div className="flex flex-wrap items-center gap-3">
+          <BrandMark name="Sample App" size="sm" />
           <BrandMark name="Sample App" />
+          <BrandMark name="Sample App" size="lg" />
           {TINTS.map((tint) => (
-            <IconTile key={tint} icon={Cog6ToothIcon} tint={tint} />
+            <IconTile key={tint} icon={tint === 'neutral' ? InboxIcon : Cog6ToothIcon} tint={tint} />
           ))}
-          <IconTile icon={InboxIcon} tint="primary" solid />
         </div>
-        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-linear-to-r from-(--app-header-from) to-(--app-header-to) p-3">
-          <BrandMark name="Sample App" size="sm" variant="glass" />
-          <Button variant="inverse">Inverse</Button>
-          <IconButton icon={Cog6ToothIcon} label="Settings" variant="inverse" tooltipPlacement="bottom" />
-        </div>
+        <Alert tone="danger" reference="4f1c2a9e7d3b4c51a0e2">
+          The request failed. Quote the reference when you contact support.
+        </Alert>
       </GallerySection>
       <GallerySection title="Card, tabs and menu">
         <Card>
@@ -226,7 +225,11 @@ export function DataSamples() {
         rows={SAMPLE_ROWS}
         rowKey={(row) => row.id}
         defaultSort={{ key: 'name', direction: 'ascending' }}
-        actions={(row) => <IconButton icon={PencilSquareIcon} size="sm" label={`Edit ${row.name}`} />}
+        rowLabel={(row) => row.name}
+        rowActions={(row) => [
+          { label: `Edit ${row.name}`, icon: PencilSquareIcon, onSelect: () => undefined },
+          { label: `Delete ${row.name}`, icon: TrashIcon, tone: 'danger', onSelect: () => undefined },
+        ]}
       />
       <DataTable caption="Loading table" columns={SAMPLE_COLUMNS} rows={[]} rowKey={(row) => row.id} loading />
       <DataTable caption="Empty table" columns={SAMPLE_COLUMNS} rows={[]} rowKey={(row) => row.id} empty="No requests match." />

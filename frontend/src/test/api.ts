@@ -66,10 +66,13 @@ export function testUser(overrides: Record<string, unknown> = {}) {
     email: null,
     role: 'USER',
     mustChangePassword: false,
-    preferences: { theme: 'system', accent: null, customAccent: null, layout: 'sidebar' },
+    preferences: { theme: 'system', accent: null, customAccent: null, layout: 'sidebar', density: 'comfortable' },
     ...overrides,
   }
 }
+
+/** The sign-in page's heading; the app's name is on the line below it. */
+export const SIGN_IN_HEADING = 'Welcome back'
 
 /** The home page's heading for testUser(): a greeting that depends on the time of day. */
 export const HOME_HEADING = /^Good (morning|afternoon|evening), Alice Doe$/

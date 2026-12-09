@@ -18,6 +18,7 @@ import { Loading } from '@/platform/pages/pages.view'
 import { selectEnabledModules, type FrontendModule } from '@/platform/registry/registry'
 
 import { DevicesRoute, HelpPagesRoute, SystemHealthRoute, UsersRoute, WhatsNewPageRoute } from './lazyPages.view'
+import { SIGN_IN_TILES } from './brand'
 
 // Development-only component gallery. The condition is a build-time constant, so production
 // builds drop this block and the gallery chunk entirely.
@@ -45,7 +46,7 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): 
     FEATURE_DASHBOARD_ICONS,
   )
   return [
-    { path: '/login', element: <SignInPage appName={meta.name} /> },
+    { path: '/login', element: <SignInPage appName={meta.name} tiles={SIGN_IN_TILES} /> },
     // Public and outside RequireAuth: reached from an emailed link, signed in or not.
     { path: '/set-password', element: <SetPasswordPage appName={meta.name} /> },
     {

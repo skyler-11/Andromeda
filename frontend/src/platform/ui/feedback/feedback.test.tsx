@@ -7,7 +7,7 @@ import { ConfirmProvider } from './ConfirmDialog.view'
 import { useConfirm } from './confirm.hook'
 import { ErrorBoundary } from './ErrorBoundary.view'
 import { ToastProvider } from './ToastProvider.view'
-import { useToast } from './toast.hook'
+import { TOAST_EXIT_MS, useToast } from './toast.hook'
 
 function ToastButtons() {
   const toast = useToast()
@@ -43,8 +43,33 @@ describe('toasts', () => {
     expect(screen.getByText('Failed.')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Dismiss notification' }))
+    // It plays its exit animation, then leaves.
+    expect(screen.getByText('Failed.').closest('.animate-toast-out')).not.toBeNull()
+    act(() => vi.advanceTimersByTime(TOAST_EXIT_MS))
     expect(screen.queryByText('Failed.')).not.toBeInTheDocument()
     vi.useRealTimers()
+  })
+
+  it('shows the reference of a failed request with a copy button', async () => {
+    const user = userEvent.setup()
+    function Failing() {
+      const toast = useToast()
+      return (
+        <button type="button" onClick={() => toast.error('Could not save.', { reference: '4f1c2a9e7d3b4c51' })}>
+          Fail with reference
+        </button>
+      )
+    }
+    render(
+      <ToastProvider>
+        <Failing />
+      </ToastProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Fail with reference' }))
+    const toast = screen.getByText('Could not save.').closest('[aria-live]') as HTMLElement
+    expect(toast).toHaveTextContent(/Reference:\s*4f1c2a9e…/)
+    await user.click(screen.getByRole('button', { name: 'Copy reference 4f1c2a9e7d3b4c51' }))
+    expect(await navigator.clipboard.readText()).toBe('4f1c2a9e7d3b4c51')
   })
 })
 

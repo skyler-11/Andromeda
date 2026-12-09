@@ -43,9 +43,9 @@ export function OptionTiles({ legend, name, options, value, onChange, columns = 
               key={option.value}
               htmlFor={id}
               className={cn(
-                'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border border-border bg-surface px-2 py-2.5 text-center text-xs font-medium text-fg-muted transition',
+                'flex cursor-pointer flex-col items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-2.5 text-center text-xs font-medium text-fg-muted transition',
                 'hover:border-border-strong hover:text-fg',
-                'has-checked:border-action-edge has-checked:bg-(--app-accent-quiet) has-checked:text-fg has-checked:elevate-sm',
+                'has-checked:border-action-edge has-checked:bg-accent-quiet has-checked:text-fg',
                 'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--app-ring)',
                 'has-disabled:cursor-not-allowed has-disabled:opacity-60',
               )}

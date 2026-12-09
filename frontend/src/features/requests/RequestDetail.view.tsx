@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { useLocation, useParams } from 'react-router'
 
 import { useCurrentUser } from '@/platform/auth/auth.hook'
-import { errorCode, errorMessage } from '@/platform/auth/form'
+import { errorCode, errorMessage, toastFailure } from '@/platform/auth/form'
 import { FormError } from '@/platform/auth/form.view'
 import { ErrorPage } from '@/platform/errors/ErrorPage.view'
 import { Alert, Breadcrumb, Button, ButtonLink, Card, CardBody, CardHeader, PageHeader, Spinner, useConfirm, useToast } from '@/platform/ui'
@@ -94,7 +94,7 @@ function RequestDetail({ requestId, backTo }: { requestId: number; backTo: strin
     if (errorCode(state.error) === REQUESTS_ERROR_CODES.notFound) return <NotFound backTo={backTo} />
     return (
       <div className="space-y-2">
-        <FormError message={errorMessage(state.error)} />
+        <FormError error={state.error} />
         <Button variant="outline" onClick={detail.reload}>
           {TEXT.retry}
         </Button>
@@ -113,7 +113,7 @@ function RequestDetail({ requestId, backTo }: { requestId: number; backTo: strin
   function failed(error: unknown): { close: boolean } {
     const code = errorCode(error)
     if (code === REQUESTS_ERROR_CODES.notPending) toast.info(errorMessage(error))
-    else toast.error(errorMessage(error))
+    else toastFailure(toast, error)
     return { close: isStaleRequestError(error) }
   }
 

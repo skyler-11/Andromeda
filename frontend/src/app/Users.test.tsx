@@ -1,11 +1,11 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { Role } from '@/platform/auth/auth.api'
 import type { ManagedUser } from '@/platform/users/users.api'
 import { signOutFromAccountMenu } from '@/test/account'
-import { envelope, errorResponse, HOME_HEADING, metaEnvelope, stubApi, testUser } from '@/test/api'
+import { envelope, errorResponse, HOME_HEADING, metaEnvelope, SIGN_IN_HEADING, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
 
@@ -62,7 +62,7 @@ describe('User management navigation', () => {
   it('redirects signed-out visitors to sign in', async () => {
     renderUsers({ '/api/v1/auth/me': errorResponse(401, 'NOT_AUTHENTICATED') })
 
-    expect(await screen.findByRole('heading', { name: 'Sign in to Test App' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: SIGN_IN_HEADING })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/login')
   })
 })
@@ -105,7 +105,10 @@ describe('User management list', () => {
       },
     })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Service is not ready')
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Service is not ready')
+    // The failed request's ID, for support.
+    expect(alert).toHaveTextContent(/Reference:\s*test/)
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findByText('No users found.')).toBeInTheDocument()
   })
@@ -175,13 +178,13 @@ describe('User management list', () => {
     await screen.findByRole('button', { name: 'Alice Doe' })
     await waitFor(() => expect(meRequests).toBe(2))
     await signOutFromAccountMenu()
-    expect(await screen.findByRole('heading', { name: 'Sign in to Test App' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: SIGN_IN_HEADING })).toBeInTheDocument()
 
     await act(async () => {
       finishRefresh(envelope(testUser({ role: 'ADMIN' })))
       await pending
     })
-    expect(screen.getByRole('heading', { name: 'Sign in to Test App' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: SIGN_IN_HEADING })).toBeInTheDocument()
   })
 
   it('does not sign out a new session when an old identity refresh fails late', async () => {
@@ -237,8 +240,10 @@ describe('User management actions', () => {
 
     await screen.findByRole('row', { name: /Alex Example/ })
     await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
-    expect(screen.getByRole('heading', { name: 'Add user' })).toHaveFocus()
-    expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled()
+    const dialog = await screen.findByRole('dialog', { name: 'Add user' })
+    await waitFor(() => expect(within(dialog).getByLabelText('Username')).toHaveFocus())
+    // A modal dialog: the page behind it (search included) cannot be used meanwhile.
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
     expect(screen.queryByLabelText('Role')).not.toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Username'), 'bea')
     await userEvent.type(screen.getByLabelText('Display name'), 'Bea Example')
@@ -257,7 +262,8 @@ describe('User management actions', () => {
       temporaryPassword: 'temporary password',
     })
     expect(csrfHeader).toBe('test-token')
-    expect(screen.queryByLabelText('Temporary password')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByLabelText('Temporary password')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled()
   })
 
   it('shows a create error without discarding the entered values', async () => {
@@ -278,13 +284,16 @@ describe('User management actions', () => {
     await userEvent.type(screen.getByLabelText('Temporary password'), 'temporary password')
     await userEvent.click(screen.getByRole('button', { name: 'Create user' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('That username is already in use')
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('That username is already in use')
+    expect(within(alert).getByRole('button', { name: 'Copy reference test' })).toBeInTheDocument()
     expect(screen.getByLabelText('Username')).toHaveValue('alex')
     expect(screen.getByLabelText('Role')).toHaveValue('ADMIN')
     expect(screen.getByLabelText('Temporary password')).toHaveValue('temporary password')
     expect(body).toMatchObject({ role: 'ADMIN' })
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.getByRole('button', { name: 'Add user' })).toHaveFocus()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add user' })).toHaveFocus())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('prevents changes or repeat submissions while a user is being created', async () => {
@@ -432,7 +441,7 @@ describe('User management actions', () => {
     await userEvent.type(screen.getByLabelText('Temporary password'), 'new temporary password')
     await userEvent.click(screen.getByRole('button', { name: 'Reset password' }))
 
-    expect(await screen.findByRole('heading', { name: 'Sign in to Test App' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: SIGN_IN_HEADING })).toBeInTheDocument()
     await waitFor(() => expect(window.location.pathname).toBe('/login'))
   })
 })

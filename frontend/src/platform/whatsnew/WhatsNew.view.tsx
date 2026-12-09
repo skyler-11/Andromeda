@@ -14,15 +14,18 @@ export function WhatsNewPage({ changelog, version }: { changelog: string; versio
   const { markSeen } = useWhatsNew(version)
   useEffect(() => markSeen(), [markSeen])
 
+  // A reading column (Apple): large type and generous padding, centred in the content width.
   return (
-    <div className="space-y-6">
-      <PageHeader title={TEXT.title} description={TEXT.description(version)} icon={SparklesIcon} />
+    <div className="mx-auto w-full max-w-3xl space-y-8">
+      <PageHeader title={TEXT.title} description={TEXT.description(version)} />
       {notes ? (
-        <div className={cn(cardClasses(), 'px-6 py-6 sm:px-8')}>
+        <div className={cn(cardClasses(), 'px-6 py-8 sm:px-10 sm:py-10')}>
           <MarkdownContent>{notes}</MarkdownContent>
         </div>
       ) : (
-        <EmptyState icon={SparklesIcon} title={TEXT.emptyTitle} description={TEXT.emptyMessage} />
+        <div className={cardClasses()}>
+          <EmptyState icon={SparklesIcon} title={TEXT.emptyTitle} description={TEXT.emptyMessage} />
+        </div>
       )}
     </div>
   )

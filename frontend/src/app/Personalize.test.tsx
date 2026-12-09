@@ -2,13 +2,14 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { DENSITY_STORAGE_KEY } from '@/platform/ui/theme/density'
 import { ACCENT_STORAGE_KEY } from '@/platform/ui/theme/theme'
-import { envelope, errorResponse, HOME_HEADING, metaEnvelope, stubApi, testUser } from '@/test/api'
+import { envelope, errorResponse, HOME_HEADING, metaEnvelope, SIGN_IN_HEADING, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
 
-type Preferences = { theme: string; accent: string | null; customAccent: string | null; layout: string }
-const DEFAULTS: Preferences = { theme: 'system', accent: null, customAccent: null, layout: 'sidebar' }
+type Preferences = { theme: string; accent: string | null; customAccent: string | null; layout: string; density: string }
+const DEFAULTS: Preferences = { theme: 'system', accent: null, customAccent: null, layout: 'sidebar', density: 'comfortable' }
 const PREFERENCES = '/api/v1/auth/preferences'
 
 const root = document.documentElement
@@ -128,15 +129,54 @@ describe('personal preferences', () => {
     expect(await screen.findByRole('heading', { name: 'User management' })).toBeInTheDocument()
   })
 
-  it('forgets the accent on sign-out, so the sign-in page shows the brand', async () => {
-    openApp({ accent: 'violet' })
+  it('forgets the accent and density on sign-out, so the sign-in page shows the defaults', async () => {
+    openApp({ accent: 'violet', density: 'compact' })
     await screen.findByRole('heading', { name: HOME_HEADING })
     expect(accentAction()).toBe('#7c3aed')
+    expect(root).toHaveAttribute('data-density', 'compact')
 
     await userEvent.click(screen.getByRole('button', { name: 'Alice Doe' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
-    await screen.findByRole('heading', { name: 'Sign in to Test App' })
+    await screen.findByRole('heading', { name: SIGN_IN_HEADING })
     expect(accentAction()).toBe('')
     expect(window.localStorage.getItem(ACCENT_STORAGE_KEY)).toBeNull()
+    expect(root).toHaveAttribute('data-density', 'comfortable')
+    expect(window.localStorage.getItem(DENSITY_STORAGE_KEY)).toBeNull()
+  })
+})
+
+describe('density', () => {
+  it('applies the density saved on the account and keeps a local copy for the next first paint', async () => {
+    openApp({ density: 'compact' })
+    await screen.findByRole('heading', { name: HOME_HEADING })
+    expect(root).toHaveAttribute('data-density', 'compact')
+    expect(window.localStorage.getItem(DENSITY_STORAGE_KEY)).toBe('compact')
+  })
+
+  it('switches between Comfortable and Compact at once and saves the choice', async () => {
+    const { bodies } = openApp()
+    await openPersonalize()
+    const group = screen.getByRole('group', { name: 'Density' })
+    expect(within(group).getByRole('radio', { name: 'Comfortable' })).toBeChecked()
+    expect(root).toHaveAttribute('data-density', 'comfortable')
+
+    await userEvent.click(within(group).getByRole('radio', { name: 'Compact' }))
+    // Optimistic: the rows tighten before the server answers.
+    expect(root).toHaveAttribute('data-density', 'compact')
+    await waitFor(() => expect(bodies.at(-1)).toEqual({ ...DEFAULTS, density: 'compact' }))
+    await waitFor(() => expect(window.localStorage.getItem(DENSITY_STORAGE_KEY)).toBe('compact'))
+
+    await userEvent.click(within(group).getByRole('radio', { name: 'Comfortable' }))
+    expect(root).toHaveAttribute('data-density', 'comfortable')
+    await waitFor(() => expect(bodies.at(-1)).toEqual(DEFAULTS))
+  })
+
+  it('rolls the density back when saving fails', async () => {
+    openApp({}, () => errorResponse(500, 'INTERNAL_ERROR', 'Server error'))
+    await openPersonalize()
+    await userEvent.click(screen.getByRole('radio', { name: 'Compact' }))
+    expect(await screen.findByText(/Your preferences were not saved/)).toBeInTheDocument()
+    expect(root).toHaveAttribute('data-density', 'comfortable')
+    expect(screen.getByRole('radio', { name: 'Comfortable' })).toBeChecked()
   })
 })

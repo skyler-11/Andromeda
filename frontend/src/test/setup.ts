@@ -3,6 +3,8 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
+import { resetErrorReporting } from '@/platform/errors/reporting'
+
 // jsdom has no ResizeObserver; Headless UI uses it to track menu anchors. Every supported browser has it.
 class NoopResizeObserver {
   observe() {}
@@ -10,6 +12,10 @@ class NoopResizeObserver {
   disconnect() {}
 }
 globalThis.ResizeObserver ??= NoopResizeObserver
+
+// jsdom has no Web Animations API. Headless UI waits for CSS transitions through it (menus and
+// dialogs animate in and out); with none running, transitions finish on the next frames.
+Element.prototype.getAnimations ??= () => []
 
 // Most pages are lazy route chunks: the first import of one in a busy parallel run can take longer
 // than the 1 s default of findBy/waitFor. Waiting longer changes no assertion.
@@ -23,4 +29,6 @@ afterEach(() => {
   window.localStorage.clear()
   document.documentElement.className = ''
   document.documentElement.removeAttribute('style')
+  document.documentElement.removeAttribute('data-density')
+  resetErrorReporting()
 })

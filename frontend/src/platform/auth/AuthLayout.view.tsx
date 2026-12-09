@@ -1,49 +1,86 @@
 import type { ReactNode } from 'react'
 
-import { BrandMark, cn, ThemeToggle } from '@/platform/ui'
+import { BrandMark, cn, IconTile, ThemeToggle } from '@/platform/ui'
+import type { IconComponent } from '@/platform/ui/icon'
 
 import { AUTH_LAYOUT_TEXT } from './auth.messages'
 
-const brandPanel = 'bg-linear-135 from-(--app-header-from) to-(--app-header-to) text-on-header [--app-ring:var(--app-on-header)]'
+/** A small bento tile under the sign-in card: configured per app in `src/app/brand.ts`. */
+export type AuthTile = { title: string; text: string; icon: IconComponent }
 
-/** Decorative rings in the brand panel; kept to the corners, away from the text. */
-function Rings() {
+type AuthLayoutProps = {
+  /** Optional because the forced password change can render before the app name is passed down. */
+  appName?: string
+  children: ReactNode
+  /** Up to three tiles, shown on wide screens only. */
+  tiles?: readonly AuthTile[]
+  /** Wider card for pages with more to say (e.g. maintenance). */
+  size?: 'sm' | 'md'
+  className?: string
+}
+
+const widths = { sm: 'max-w-[26rem]', md: 'max-w-lg' }
+
+function Tiles({ tiles }: { tiles: readonly AuthTile[] }) {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="absolute -top-24 -right-24 size-80 rounded-full border-[40px] border-white/8" />
-      <div className="absolute -bottom-32 -left-20 size-96 rounded-full border-[56px] border-white/6" />
-    </div>
+    <ul aria-label={AUTH_LAYOUT_TEXT.tilesLabel} className="hidden w-full max-w-3xl gap-3 md:grid md:grid-cols-3">
+      {tiles.slice(0, 3).map((tile, index) => (
+        <li
+          key={tile.title}
+          // Staggered entrance; the tiles are visible as soon as the animation (or reduced motion) allows.
+          style={{ animationDelay: `${120 + index * 80}ms` }}
+          className="flex gap-3 rounded-2xl border border-border p-4 surface-frost motion-safe:animate-rise"
+        >
+          <IconTile icon={tile.icon} size="sm" />
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-sm font-semibold text-fg">{tile.title}</p>
+            <p className="text-xs text-fg-muted">{tile.text}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
   )
 }
 
 /**
- * Signed-out and pre-app pages: brand panel beside the form on wide screens, a brand band above
- * it on small ones. `appName` is optional because the forced password change can render before
- * the app name is passed down.
+ * The frame of sign-in and the pages around it (set password, maintenance, standalone errors):
+ * a neutral full-screen background with a soft glow of the brand colours, and one centered frosted
+ * card with the brand mark. Optional bento tiles sit under it on wide screens.
  */
-export function AuthLayout({ appName, children }: { appName?: string; children: ReactNode }) {
+export function AuthLayout({ appName, children, tiles, size = 'sm', className }: AuthLayoutProps) {
   return (
-    <main className="relative grid min-h-screen bg-canvas text-fg lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <section className={cn('relative flex items-center overflow-hidden px-6 py-10 lg:px-14', brandPanel)}>
-        <Rings />
-        <div className="absolute top-3 right-3 lg:hidden">
-          <ThemeToggle variant="inverse" />
-        </div>
-        <div className="relative space-y-5">
-          {appName && <BrandMark name={appName} size="lg" variant="glass" />}
-          {appName && <p className="text-3xl font-bold tracking-tight lg:text-4xl">{appName}</p>}
-          <p className="max-w-sm text-base font-medium lg:text-lg">{AUTH_LAYOUT_TEXT.tagline}</p>
-          <p className="max-w-sm text-sm max-lg:hidden">{AUTH_LAYOUT_TEXT.secure}</p>
-        </div>
-      </section>
-      <section className="relative flex items-start justify-center px-4 pb-12 lg:items-center lg:py-12">
-        <div className="absolute top-3 right-3 max-lg:hidden">
-          <ThemeToggle />
-        </div>
-        <div className="-mt-6 w-full max-w-md animate-page-in rounded-3xl border border-border bg-surface p-7 elevate-2xl sm:p-9 lg:mt-0">
+    <div className="relative isolate flex min-h-screen flex-col overflow-hidden text-fg auth-glow">
+      <div className="absolute top-3 right-3 z-10">
+        <ThemeToggle />
+      </div>
+      <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-16 sm:py-20">
+        <div
+          className={cn(
+            'w-full rounded-xl border border-border p-7 shadow-float surface-frost motion-safe:animate-rise sm:p-9',
+            widths[size],
+            className,
+          )}
+        >
+          {appName && (
+            <div className="mb-6 flex justify-center">
+              <BrandMark name={appName} size="lg" />
+            </div>
+          )}
           {children}
         </div>
-      </section>
-    </main>
+        {tiles && tiles.length > 0 && <Tiles tiles={tiles} />}
+      </main>
+    </div>
+  )
+}
+
+/** The large title block of an auth card: hero title, the app line and short help text. */
+export function AuthHeading({ title, subtitle, help }: { title: ReactNode; subtitle?: ReactNode; help?: ReactNode }) {
+  return (
+    <div className="mb-7 space-y-2 text-center">
+      <h1 className="text-hero text-fg">{title}</h1>
+      {subtitle && <p className="text-base font-medium text-fg">{subtitle}</p>}
+      {help && <p className="text-sm text-fg-muted">{help}</p>}
+    </div>
   )
 }

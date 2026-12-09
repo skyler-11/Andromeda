@@ -213,6 +213,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **Breaking (frontend kit), redesign to `docs/design-language.md`:**
+  - **Look:** calm neutral surfaces with hairlines, a near-black dark mode, a 6/8/12/16/24px
+    radius scale, and one floating shadow.
+  - **Shell:** a single 56px top bar and a monochrome sidebar.
+  - **Pages:**
+    - sign-in redesigned as a centered frosted card with bento tiles from `src/app/brand.ts`;
+    - user forms in centered dialogs;
+    - row actions that fold into "More";
+    - tabs without scrollbars;
+    - a "Comfortable"/"Compact" density setting (`preferences.density`).
+  - **Removed props:** `Button` `inverse`, `BrandMark` `variant`, `IconTile` `solid`,
+    `PageHeader` `icon`/`tint`, `IconButton` `tooltipAlign` and `NavItem` `accent`. Apps using
+    them drop the prop. Section colours are gone by design.
+- Logging and observability (frontend):
+  - **Error references:** failed requests show their request ID with a copy button.
+  - **Browser errors:** reported to `POST /client-errors`, de-duplicated and capped, with the path
+    stripped of query and fragment.
+  - **Logs tab:** System Health shows the server log, filtered by level, text or request ID, and
+    the Errors tab links to it.
 - Housekeeping before the template is adopted:
   - the app's `CHANGELOG.md` is back to an empty `[Unreleased]`, as `docs/RELEASING.md`
     requires; "What's new" shows its empty state until an app records its own changes;

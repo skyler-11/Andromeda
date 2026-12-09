@@ -24,18 +24,18 @@ export function AccountMenu({ version }: { version?: string }) {
   const { unseen } = useWhatsNew(version)
   return (
     <Dropdown
-      variant="inverse"
-      className="px-1.5 sm:pr-3"
+      variant="ghost"
+      className="gap-2 px-1.5 text-fg sm:pr-2.5"
       trigger={
         <>
           <span
             aria-hidden="true"
-            className="relative flex size-8 items-center justify-center rounded-full bg-white/20 text-xs font-semibold ring-1 ring-white/30"
+            className="relative flex size-7 items-center justify-center rounded-full border border-border bg-surface-muted text-[0.7rem] font-semibold text-fg"
           >
             {initials(user.displayName)}
-            {unseen && <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-warning-400 ring-2 ring-(--app-header-to)" />}
+            {unseen && <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-action-edge ring-2 ring-surface" />}
           </span>
-          <span className="sr-only max-w-48 truncate sm:not-sr-only">{user.displayName}</span>
+          <span className="sr-only max-w-48 truncate text-sm font-medium sm:not-sr-only">{user.displayName}</span>
         </>
       }
       items={[

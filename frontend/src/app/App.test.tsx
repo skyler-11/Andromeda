@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { FrontendModule } from '@/platform/registry/registry'
 import { signOutFromAccountMenu } from '@/test/account'
-import { envelope, errorResponse, HOME_HEADING, metaEnvelope, stubApi, testUser } from '@/test/api'
+import { envelope, errorResponse, HOME_HEADING, metaEnvelope, SIGN_IN_HEADING, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
 
@@ -133,6 +133,7 @@ describe('Authentication', () => {
     render(<App />)
     await signOutFromAccountMenu()
 
-    expect(await screen.findByRole('heading', { name: 'Sign in to Test App' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: SIGN_IN_HEADING })).toBeInTheDocument()
+    expect(screen.getByText('Sign in to Test App')).toBeInTheDocument()
   })
 })

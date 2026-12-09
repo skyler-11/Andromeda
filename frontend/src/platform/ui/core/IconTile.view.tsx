@@ -5,27 +5,20 @@ import { tintClass, type Tint } from './tone'
 
 type IconTileProps = {
   icon: IconComponent
+  /** Neutral by default; use a status tint only when the tile carries that status. */
   tint?: Tint
   size?: 'sm' | 'md' | 'lg'
-  /** Filled with the tint's solid colour, e.g. for the active navigation entry. */
-  solid?: boolean
   className?: string
 }
 
-const sizes = { sm: 'size-8 rounded-lg [&>svg]:size-4', md: 'size-10 rounded-xl [&>svg]:size-5', lg: 'size-12 rounded-2xl [&>svg]:size-6' }
+const sizes = { sm: 'size-8 rounded-md [&>svg]:size-4', md: 'size-10 rounded-lg [&>svg]:size-5', lg: 'size-12 rounded-lg [&>svg]:size-6' }
 
-/** A decorative icon in a rounded, tinted square. Icons meet 4.5:1 on their tile in both themes. */
-export function IconTile({ icon: Icon, tint = 'primary', size = 'md', solid = false, className }: IconTileProps) {
+/** A decorative icon in a soft tile (empty states, sign-in tiles). Icons meet 4.5:1 on their tile. */
+export function IconTile({ icon: Icon, tint = 'neutral', size = 'md', className }: IconTileProps) {
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center transition-colors',
-        solid ? 'bg-(--tint-solid) text-(--tint-on-solid) elevate-sm' : 'bg-(--tint-tile) text-(--tint-fg)',
-        tintClass[tint],
-        sizes[size],
-        className,
-      )}
+      className={cn('inline-flex shrink-0 items-center justify-center bg-(--tint-tile) text-(--tint-fg)', tintClass[tint], sizes[size], className)}
     >
       <Icon />
     </span>

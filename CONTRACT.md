@@ -231,7 +231,7 @@ providers (Keycloak, LDAP) are planned as optional modules.
 Usernames are trimmed and case-insensitive. The current user is
 `{id, username, displayName, email, role, mustChangePassword, preferences}`.
 
-`preferences` is `{theme, accent, customAccent, layout}`, saved on the account so it follows the
+`preferences` is `{theme, accent, customAccent, layout, density}`, saved on the account so it follows the
 user to other devices. `PUT /api/v1/auth/preferences` (signed in + CSRF) replaces it and returns
 the current user.
 - `theme`: `light`, `dark` or `system` (the default).
@@ -239,6 +239,7 @@ the current user.
   the brand colour. The frontend falls back to the brand colour for names it does not know.
 - `customAccent`: `#RRGGBB`, used when `accent` is `custom`; the frontend adjusts it for contrast.
 - `layout`: `sidebar` (the default) or `top`.
+- `density`: `comfortable` (the default) or `compact`, the row height and spacing of lists.
 
 Stored values that no longer validate read back as the defaults.
 

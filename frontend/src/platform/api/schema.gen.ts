@@ -1594,6 +1594,12 @@ export interface components {
             /** Customaccent */
             customAccent?: string | null;
             /**
+             * Density
+             * @default comfortable
+             * @enum {string}
+             */
+            density: "comfortable" | "compact";
+            /**
              * Layout
              * @default sidebar
              * @enum {string}

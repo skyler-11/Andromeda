@@ -1,5 +1,5 @@
 import { ClipboardDocumentListIcon } from '@heroicons/react/24/outline'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -18,7 +18,7 @@ const NAV: NavItem[] = [
   ...PLATFORM_NAV,
   { label: 'Reports', path: '/reports' },
   { label: 'Audit log', path: '/admin/audit', icon: ClipboardDocumentListIcon, section: 'admin', minRole: 'ADMIN' },
-  { label: 'System settings', path: '/admin/settings', section: 'admin', minRole: 'SUPER_ADMIN', accent: 'warning' },
+  { label: 'System settings', path: '/admin/settings', section: 'admin', minRole: 'SUPER_ADMIN' },
 ]
 
 function renderShell(role: Role = 'USER') {
@@ -103,12 +103,13 @@ describe('sidebar', () => {
     const drawer = await screen.findByRole('dialog', { name: 'Test App' })
     expect(within(drawer).getByRole('link', { name: 'Reports' })).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // The drawer slides out, then leaves.
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
     await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('link', { name: 'Reports' }))
     expect(await screen.findByRole('heading', { name: 'Reports page' })).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('offers a skip link to the main content', () => {
@@ -116,12 +117,17 @@ describe('sidebar', () => {
     expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#main')
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main')
   })
-  it('gives each section its accent, which an entry may override', () => {
+  it('marks only the active entry with the accent, in any section', async () => {
     renderShell('SUPER_ADMIN')
-    const accent = (name: string) => screen.getByRole('link', { name }).closest('li')?.getAttribute('data-accent')
-    expect(accent('Home')).toBe('primary')
-    expect(accent('Users')).toBe('secondary')
-    expect(accent('System settings')).toBe('warning')
+    const accented = () =>
+      within(screen.getByRole('navigation', { name: 'Main' }))
+        .getAllByRole('link')
+        .filter((link) => link.className.includes('bg-accent-quiet'))
+        .map((link) => link.getAttribute('href'))
+    expect(accented()).toEqual(['/'])
+    await userEvent.click(screen.getByRole('link', { name: 'Reports' }))
+    expect(await screen.findByRole('heading', { name: 'Reports page' })).toBeInTheDocument()
+    expect(accented()).toEqual(['/reports'])
   })
 
   it('folds a section away, remembers it, and unfolds it again', async () => {
@@ -145,5 +151,25 @@ describe('sidebar', () => {
   it('shows the app version in the sidebar footer', () => {
     renderShell()
     expect(screen.getByText('Version 1.2.3')).toBeInTheDocument()
+  })
+
+  it('keeps the sidebar at the window\u2019s full height below the top bar, with its own scroll and a pinned footer', () => {
+    renderShell('ADMIN')
+    const sidebar = screen.getByRole('complementary')
+    // Sticky in the page's flow (not fixed beside it), 56px from the top, the window's height minus the bar.
+    for (const name of ['sticky', 'top-14', 'h-[calc(100dvh-3.5rem)]', 'flex', 'flex-col']) expect(sidebar.className.split(' ')).toContain(name)
+    expect(sidebar.className).not.toMatch(/(^|\s)fixed(\s|$)/)
+    // Its column carries the surface and hairline, and stretches with the page (no fixed height).
+    const column = sidebar.parentElement as HTMLElement
+    expect(column.className.split(' ')).toEqual(expect.arrayContaining(['bg-surface', 'border-r', 'shrink-0', 'lg:block']))
+    expect(column.className).not.toMatch(/(^|\s)(h-|self-start|sticky|fixed)/)
+    expect(column.parentElement?.className.split(' ')).toContain('lg:flex')
+    // The list scrolls by itself; the footer (version, collapse) stays at the bottom.
+    const nav = within(sidebar).getByRole('navigation', { name: 'Main' })
+    expect(nav.className.split(' ')).toEqual(expect.arrayContaining(['flex-1', 'overflow-y-auto']))
+    const footer = within(sidebar).getByRole('button', { name: 'Collapse sidebar' }).closest('div.border-t') as HTMLElement
+    expect(footer.className.split(' ')).toContain('shrink-0')
+    expect(footer).toHaveTextContent('Version 1.2.3')
+    expect(sidebar.lastElementChild).toBe(footer)
   })
 })

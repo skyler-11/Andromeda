@@ -22,7 +22,7 @@ export function RequireAuth({ children, appName }: { children: ReactNode; appNam
   const { info: maintenance } = useMaintenance()
   const location = useLocation()
   if (state.status === 'loading') return <Loading />
-  if (state.status === 'error') return <StartupError message={state.error.message} />
+  if (state.status === 'error') return <StartupError error={state.error} />
   if (state.status === 'signedOut') {
     // After a deliberate sign-out the next person starts at Home; otherwise remember the page
     // and whose it was, so only that user returns to it (see SignInPage).

@@ -26,15 +26,19 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* A soft wash of the brand colours in two corners keeps large empty areas from looking flat. */
+  /* Calm base: a plain neutral page. Gradients belong to the sign-in page and the Home hero only. */
   body {
     min-height: 100vh;
     color: var(--app-fg);
-    background:
-      radial-gradient(60rem 36rem at 100% -10%, var(--app-canvas-glow), transparent 70%),
-      radial-gradient(48rem 30rem at -10% 110%, var(--app-canvas-glow-alt), transparent 70%),
-      var(--app-canvas);
-    background-attachment: fixed;
+    background: var(--app-canvas);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  /* Figures line up in tables, metrics and times. */
+  table,
+  time {
+    font-variant-numeric: tabular-nums;
   }
 
   /* One visible focus style for every focusable element, in the brand's ring colour. */

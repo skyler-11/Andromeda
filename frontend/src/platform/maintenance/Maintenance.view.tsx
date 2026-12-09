@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 
 import { useAuth } from '@/platform/auth/auth.hook'
 import { AuthLayout } from '@/platform/auth/AuthLayout.view'
-import { Alert, Button, cn, IconTile, PAGE_GUTTERS } from '@/platform/ui'
+import { Alert, Button, cn, IconTile } from '@/platform/ui'
 
 import { useMaintenance } from './maintenance.hook'
 import { MAINTENANCE_TEXT as TEXT } from './maintenance.messages'
@@ -23,16 +23,16 @@ export function MaintenancePage({ appName }: { appName: string }) {
   }
 
   return (
-    <AuthLayout appName={appName}>
+    <AuthLayout appName={appName} size="md">
       <div className="flex flex-col items-center gap-3 text-center">
         <IconTile icon={WrenchScrewdriverIcon} tint="warning" size="lg" />
-        <h1 className="text-2xl font-bold tracking-tight">{TEXT.pageTitle}</h1>
-        <p role="status" className="whitespace-pre-line text-fg">
+        <h1 className="text-title text-fg">{TEXT.pageTitle}</h1>
+        <p role="status" className="text-base whitespace-pre-line text-fg">
           {info.message || TEXT.defaultMessage}
         </p>
         {info.since && <p className="text-sm text-fg-muted">{TEXT.since(new Date(info.since).toLocaleString())}</p>}
         <p className="text-sm text-fg-muted">{TEXT.autoCheck}</p>
-        <div className="mt-2 flex flex-wrap justify-center gap-3">
+        <div className="mt-3 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
           <Button icon={ArrowPathIcon} loading={checking} onClick={() => void checkNow()}>
             {TEXT.checkNow}
           </Button>
@@ -45,17 +45,17 @@ export function MaintenancePage({ appName }: { appName: string }) {
   )
 }
 
-/** Slim warning for administrators, who keep working during maintenance. */
-export function MaintenanceBanner({ linkToSystem }: { linkToSystem: boolean }) {
+/** Slim notice for administrators, who keep working during maintenance. */
+export function MaintenanceBanner({ linkToSystem, contentClassName }: { linkToSystem: boolean; contentClassName?: string }) {
   const { info } = useMaintenance()
   if (!info.enabled) return null
   return (
-    <div role="status" className={cn('border-b border-warning-soft-border bg-warning-soft py-2 text-sm text-warning-soft-fg', PAGE_GUTTERS)}>
-      <p className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1">
-        <ExclamationTriangleIcon aria-hidden="true" className="size-4 shrink-0" />
-        <span className="font-semibold">{TEXT.banner}</span>
+    <div role="status" className="border-b border-warning-line bg-warning-wash py-2 text-sm text-fg">
+      <p className={cn('flex flex-wrap items-center gap-x-3 gap-y-1', contentClassName)}>
+        <ExclamationTriangleIcon aria-hidden="true" className="size-4 shrink-0 text-warning-soft-fg" />
+        <span className="font-medium">{TEXT.banner}</span>
         {linkToSystem && (
-          <Link to="/admin/system" className="underline underline-offset-2">
+          <Link to="/admin/system" className="font-medium text-accent underline underline-offset-2">
             {TEXT.bannerLink}
           </Link>
         )}
@@ -64,7 +64,7 @@ export function MaintenanceBanner({ linkToSystem }: { linkToSystem: boolean }) {
   )
 }
 
-/** Notice on the sign-in page; the server refuses non-administrators until maintenance ends. */
+/** Calm notice on the sign-in page; the server refuses non-administrators until maintenance ends. */
 export function MaintenanceSignInNotice({ showMessage = true }: { showMessage?: boolean }) {
   const { info } = useMaintenance()
   if (!info.enabled) return null

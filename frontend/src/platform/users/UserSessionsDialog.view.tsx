@@ -2,7 +2,7 @@ import { ArrowRightStartOnRectangleIcon } from '@heroicons/react/20/solid'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 
-import { errorMessage } from '@/platform/auth/form'
+import { toastFailure } from '@/platform/auth/form'
 import { listUserSessions, revokeUserSessions } from '@/platform/sessions/sessions.api'
 import { SESSIONS_KEY, useSessionList } from '@/platform/sessions/sessions.hook'
 import { SESSIONS_TEXT as TEXT } from '@/platform/sessions/sessions.messages'
@@ -36,7 +36,7 @@ function UserSessions({ user, onClose }: Props) {
     try {
       toast.success((await revoke.mutateAsync()).message)
     } catch (caught) {
-      toast.error(errorMessage(caught))
+      toastFailure(toast, caught)
     }
   }
 

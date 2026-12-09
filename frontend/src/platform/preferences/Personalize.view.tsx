@@ -1,5 +1,7 @@
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react'
 import {
+  Bars3BottomLeftIcon,
+  Bars4Icon,
   ComputerDesktopIcon,
   MoonIcon,
   SparklesIcon,
@@ -16,7 +18,7 @@ import { OptionTiles } from '@/platform/ui/forms/OptionTiles.view'
 import { normalizeHex } from '@/platform/ui/theme/color'
 import { ACCENT_PALETTES, brandColours, CUSTOM_ACCENT } from '@/platform/ui/theme/accent'
 
-import type { LayoutMode, Preferences } from './preferences.api'
+import type { DensityMode, LayoutMode, Preferences } from './preferences.api'
 import { usePreferences } from './preferences.hook'
 import { PREFERENCES_TEXT as TEXT } from './preferences.messages'
 
@@ -56,7 +58,7 @@ function CustomAccent({ saved, onSave }: { saved: string; onSave: (hex: string) 
         aria-label={TEXT.pickColour}
         value={valid ?? saved}
         onChange={(event) => setDraft(event.target.value)}
-        className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-border-strong bg-surface p-1"
+        className="h-9 w-12 shrink-0 cursor-pointer rounded-sm border border-border-strong bg-surface p-1"
       />
       <Field label={TEXT.customColour} hint={TEXT.customHint} error={valid ? undefined : TEXT.invalidColour} className="flex-1">
         <Input value={draft} maxLength={7} spellCheck={false} autoComplete="off" onChange={(event) => setDraft(event.target.value)} />
@@ -67,7 +69,7 @@ function CustomAccent({ saved, onSave }: { saved: string; onSave: (hex: string) 
 
 function AdjustedNote({ light, dark }: { light: string; dark: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border px-3 py-2.5 text-sm surface-accent">
+    <div className="flex items-start gap-3 rounded-md border border-accent-hairline bg-accent-quiet px-3 py-2.5 text-sm">
       <SparklesIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent" />
       <div>
         <p className="font-semibold text-fg">{TEXT.adjusted}</p>
@@ -81,7 +83,7 @@ function AdjustedNote({ light, dark }: { light: string; dark: string }) {
   )
 }
 
-/** Theme, accent and navigation layout; every change applies at once and saves to the account. */
+/** Theme, accent, navigation layout and density; every change applies at once and saves to the account. */
 export function PersonalizeForm() {
   const { preferences, accent, update, saving } = usePreferences()
   const selectedAccent = preferences.accent === CUSTOM_ACCENT || ACCENT_PALETTES.some((p) => p.id === preferences.accent) ? (preferences.accent ?? BRAND) : BRAND
@@ -148,6 +150,17 @@ export function PersonalizeForm() {
           { value: 'top', label: TEXT.layouts.top, icon: WindowIcon },
         ]}
       />
+      <OptionTiles
+        legend={TEXT.density}
+        name="density"
+        columns={2}
+        value={preferences.density}
+        onChange={(density) => update({ density: density as DensityMode })}
+        options={[
+          { value: 'comfortable', label: TEXT.densities.comfortable, icon: Bars4Icon },
+          { value: 'compact', label: TEXT.densities.compact, icon: Bars3BottomLeftIcon },
+        ]}
+      />
       <p role="status" className="min-h-5 text-xs text-fg-muted">
         {saving ? TEXT.saving : ''}
       </p>
@@ -163,14 +176,15 @@ export function PersonalizeMenu() {
         <>
           {/* The hint is hidden while the panel is open; it would peek out behind it. */}
           <Tooltip content={TEXT.open} placement="bottom" decorative className={open ? 'hidden' : undefined}>
-            <PopoverButton aria-label={TEXT.open} className={iconButtonClasses({ variant: 'inverse' })}>
+            <PopoverButton aria-label={TEXT.open} className={iconButtonClasses({ variant: 'ghost', size: 'sm' })}>
               <SwatchIcon aria-hidden="true" className="size-5" />
             </PopoverButton>
           </Tooltip>
           <PopoverPanel
+            transition
             anchor="bottom end"
             aria-label={TEXT.title}
-            className="z-50 w-[23rem] max-w-[calc(100vw-1rem)] animate-pop-in rounded-2xl border border-border p-5 text-fg surface-glass elevate-xl [--anchor-gap:8px] focus:outline-none"
+            className="z-50 max-h-[calc(100dvh-5rem)] w-[23rem] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-border p-5 text-fg shadow-float surface-glass motion-pop [--anchor-gap:8px] focus:outline-none"
           >
             <PersonalizeForm />
           </PopoverPanel>

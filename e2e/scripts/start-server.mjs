@@ -1,4 +1,5 @@
-// Starts the backend serving a fresh frontend build on a new SQLite database, for Playwright.
+// Starts the backend serving a fresh frontend build on a new SQLite database, with its log file in
+// the same temporary folder, for Playwright.
 // Synthetic credentials only.
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
@@ -44,6 +45,8 @@ const env = {
   APP_STATIC_DIR: dist,
   APP_MODULES: 'audit,email',
   APP_LOG_JSON: 'false',
+  // The log file System health → Logs reads (always JSON lines), in the run's temporary folder.
+  APP_LOG_DIR: join(workDir, 'logs'),
   AUTH_SECRET_KEY: 'e2e-secret-key-that-is-long-enough-0123456789',
   // Plain HTTP on loopback in tests; real deployments keep secure cookies behind HTTPS.
   AUTH_COOKIE_SECURE: 'false',

@@ -1,9 +1,8 @@
 import { ArrowRightStartOnRectangleIcon } from '@heroicons/react/20/solid'
-import { ComputerDesktopIcon } from '@heroicons/react/24/outline'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { errorCode, errorMessage } from '@/platform/auth/form'
+import { errorCode, toastFailure } from '@/platform/auth/form'
 import { Button, PageHeader, useConfirm, useToast } from '@/platform/ui'
 import { relativeTime } from '@/platform/ui/format'
 
@@ -35,7 +34,7 @@ export function DevicesPage() {
     } catch (caught) {
       // The list was out of date (session already ended, or it is this one): show the truth.
       if (STALE_CODES.includes(errorCode(caught))) toast.info(TEXT.listChanged)
-      else toast.error(errorMessage(caught))
+      else toastFailure(toast, caught)
     } finally {
       setPending(null)
     }
@@ -71,7 +70,6 @@ export function DevicesPage() {
       <PageHeader
         title={TEXT.title}
         description={TEXT.description}
-        icon={ComputerDesktopIcon}
         actions={
           <Button
             variant="danger"

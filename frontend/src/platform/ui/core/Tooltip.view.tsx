@@ -1,4 +1,5 @@
 import { cloneElement, useEffect, useId, useState, type ReactElement, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 import { cn } from '@/platform/ui/cn'
 
@@ -16,53 +17,79 @@ type TooltipProps = {
    * from assistive technology, so the name is not read twice.
    */
   decorative?: boolean
-  /** `end` lines the tooltip up with the target's right edge, for targets near the right of a scroll area. */
-  align?: 'center' | 'end'
   className?: string
 }
 
-const placements = { top: 'bottom-full mb-2', bottom: 'top-full mt-2' }
+const GAP = 6
+const EDGE = 8
 
-/** Supplementary text on hover and keyboard focus; Escape hides it. Never put essential text here. */
-export function Tooltip({ content, children, placement = 'top', decorative = false, align = 'center', className }: TooltipProps) {
+/**
+ * Position the tooltip next to the anchor, inside the viewport: flipped below when there is no
+ * room above (and the other way round), and slid sideways instead of being cut off at an edge.
+ * Set through the CSSOM, which the Content-Security-Policy allows.
+ */
+function place(tip: HTMLElement | null, anchor: DOMRect, placement: TooltipPlacement) {
+  if (!tip) return
+  const width = tip.offsetWidth
+  const height = tip.offsetHeight
+  const roomAbove = anchor.top - GAP - height >= EDGE
+  const roomBelow = anchor.bottom + GAP + height <= window.innerHeight - EDGE
+  const above = placement === 'top' ? roomAbove || !roomBelow : !roomBelow && roomAbove
+  const centre = anchor.left + anchor.width / 2 - width / 2
+  const left = Math.max(EDGE, Math.min(centre, window.innerWidth - width - EDGE))
+  tip.style.left = `${Math.round(left)}px`
+  tip.style.top = `${Math.round(above ? anchor.top - GAP - height : anchor.bottom + GAP)}px`
+}
+
+/**
+ * Supplementary text on hover and keyboard focus; Escape hides it. Rendered in a portal on
+ * <body>, so scroll containers and table frames never clip it. Never put essential text here.
+ */
+export function Tooltip({ content, children, placement = 'top', decorative = false, className }: TooltipProps) {
   const id = useId()
-  const [open, setOpen] = useState(false)
+  const [anchor, setAnchor] = useState<DOMRect | null>(null)
+  const open = anchor !== null
 
   useEffect(() => {
     if (!open) return
+    const close = () => setAnchor(null)
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') close()
     }
+    // The tooltip is fixed to the viewport: hide it rather than let it drift when the page moves.
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
   }, [open])
 
+  const show = (event: { currentTarget: HTMLElement }) => setAnchor(event.currentTarget.getBoundingClientRect())
+  const hide = () => setAnchor(null)
   const describedBy = [children.props['aria-describedby'], open && !decorative ? id : undefined].filter(Boolean).join(' ')
   return (
-    <span
-      className="relative inline-flex"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
-      onBlur={() => setOpen(false)}
-    >
+    <span className="inline-flex" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
       {cloneElement(children, { 'aria-describedby': describedBy || undefined })}
-      {open && (
-        <span
-          id={decorative ? undefined : id}
-          role={decorative ? undefined : 'tooltip'}
-          aria-hidden={decorative || undefined}
-          className={cn(
-            'pointer-events-none absolute z-50 w-max max-w-64 rounded-lg',
-            align === 'end' ? 'right-0' : 'left-1/2 -translate-x-1/2',
-            'animate-pop-in bg-neutral-900 px-2.5 py-1.5 text-xs font-medium text-white elevate-lg dark:bg-neutral-700',
-            placements[placement],
-            className,
-          )}
-        >
-          {content}
-        </span>
-      )}
+      {anchor &&
+        createPortal(
+          <span
+            ref={(tip) => place(tip, anchor, placement)}
+            id={decorative ? undefined : id}
+            role={decorative ? undefined : 'tooltip'}
+            aria-hidden={decorative || undefined}
+            className={cn(
+              'pointer-events-none fixed top-0 left-0 z-[80] w-max max-w-72 animate-fade-in rounded-sm px-2 py-1 text-xs font-medium',
+              'bg-neutral-900 text-white shadow-float dark:bg-[#2a2a2e]',
+              className,
+            )}
+          >
+            {content}
+          </span>,
+          document.body,
+        )}
     </span>
   )
 }

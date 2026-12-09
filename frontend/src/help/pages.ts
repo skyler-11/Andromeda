@@ -15,7 +15,7 @@ const ENTRIES: Entry[] = [
   { slug: 'getting-started', summary: 'Signing in, finding your way around and signing out.' },
   { slug: 'passwords', summary: 'Changing your password, set-password links and locked accounts.' },
   { slug: 'devices', summary: 'See where you are signed in and sign out other devices.' },
-  { slug: 'personalize', summary: 'Theme, accent colour and navigation layout.' },
+  { slug: 'personalize', summary: 'Theme, accent colour, navigation layout and density.' },
   { slug: 'admin-users', summary: 'Add users, reset passwords, unlock accounts and end sessions.', minRole: 'ADMIN' },
   { slug: 'audit-log', summary: 'Find sign-ins and administrator changes.', minRole: 'ADMIN', module: 'audit' },
   { slug: 'email', summary: 'Watch the outbox, retry failures and test delivery.', minRole: 'ADMIN', module: 'email' },

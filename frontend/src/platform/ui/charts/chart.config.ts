@@ -14,20 +14,21 @@ export type ChartSpec =
   | (Cartesian & { kind: 'bar'; options?: ChartOptions<'bar'> })
   | { kind: 'donut'; series: number[]; labels: string[]; options?: ChartOptions<'doughnut'> }
 
-const AREA_FILL_ALPHA = 0.2
+const AREA_FILL_ALPHA = 0.12
 
 function common(palette: ChartPalette) {
   return {
     responsive: true,
     maintainAspectRatio: false,
     animation: prefersReducedMotion() ? (false as const) : undefined,
-    plugins: { legend: { labels: { color: palette.text || undefined } } },
+    plugins: { legend: { labels: { color: palette.text || undefined, boxWidth: 10, boxHeight: 10, usePointStyle: true } } },
   }
 }
 
 function axes(palette: ChartPalette) {
-  const axis = { grid: { color: palette.grid || undefined }, ticks: { color: palette.text || undefined } }
-  return { x: axis, y: { ...axis, beginAtZero: true } }
+  // Calm axes: hairline grid, no axis lines, muted labels.
+  const axis = { grid: { color: palette.grid || undefined, drawTicks: false }, border: { display: false }, ticks: { color: palette.text || undefined, padding: 8 } }
+  return { x: { ...axis, grid: { display: false } }, y: { ...axis, beginAtZero: true } }
 }
 
 export function lineData({ series, categories }: Cartesian, palette: ChartPalette, area: boolean): ChartData<'line'> {
@@ -39,10 +40,13 @@ export function lineData({ series, categories }: Cartesian, palette: ChartPalett
         label: item.name,
         data: item.data,
         borderColor: color,
+        borderWidth: 2,
         backgroundColor: area ? withAlpha(color, AREA_FILL_ALPHA) : color,
         pointBackgroundColor: color,
+        pointRadius: 0,
+        pointHoverRadius: 4,
         fill: area,
-        tension: 0.3,
+        tension: 0.35,
       }
     }),
   }

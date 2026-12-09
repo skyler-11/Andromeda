@@ -9,7 +9,7 @@ import { useTheme } from './theme.hook'
 
 const icons = { light: SunIcon, dark: MoonIcon, system: ComputerDesktopIcon }
 
-/** `variant="inverse"` on dark brand surfaces such as the top bar. */
+/** Signed-out pages' theme menu; signed in, the theme is part of Personalize. */
 export function ThemeToggle({ variant = 'ghost' }: { variant?: ButtonVariant }) {
   const { mode, resolved, setMode } = useTheme()
   const Current = icons[mode === 'system' ? 'system' : resolved]
@@ -18,7 +18,7 @@ export function ThemeToggle({ variant = 'ghost' }: { variant?: ButtonVariant }) 
       iconOnly
       variant={variant}
       ariaLabel={`${UI_TEXT.theme}: ${UI_TEXT.themeModes[mode]}`}
-      trigger={<Current className="size-5" />}
+      trigger={<Current aria-hidden="true" className="size-5" />}
       items={THEME_MODES.map((option) => ({
         label: UI_TEXT.themeModes[option],
         icon: icons[option],

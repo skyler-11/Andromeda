@@ -1,6 +1,8 @@
-/** Shared look of text-like controls; the border meets 3:1 against the surface in both themes. */
+/**
+ * Shared look of text-like controls. The outline uses the strong hairline, which keeps 3:1 against
+ * every control surface in both themes (WCAG 1.4.11).
+ */
 export const controlClasses =
-  'block w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm text-fg elevate-sm transition-colors ' +
-  'hover:border-fg-muted ' +
-  'placeholder:text-fg-muted disabled:cursor-not-allowed disabled:opacity-60 ' +
+  'block min-h-9 w-full rounded-sm border border-border-strong bg-surface px-3 py-1.5 text-sm text-fg transition-colors ' +
+  'hover:border-fg-muted placeholder:text-fg-muted disabled:cursor-not-allowed disabled:opacity-60 ' +
   'aria-invalid:border-danger-solid aria-invalid:ring-1 aria-invalid:ring-danger-solid'

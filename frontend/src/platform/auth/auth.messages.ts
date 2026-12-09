@@ -1,6 +1,38 @@
 export const AUTH_LAYOUT_TEXT = {
-  tagline: 'Your workspace for everyday business tasks.',
-  secure: 'Sessions are protected and expire automatically when unused.',
+  tilesLabel: 'About this app',
+} as const
+
+export const SIGN_IN_TEXT = {
+  title: 'Welcome back',
+  subtitle: (appName: string) => `Sign in to ${appName}`,
+  help: 'Use the account your administrator gave you.',
+  username: 'Username',
+  password: 'Password',
+  submit: 'Sign in',
+  submitting: 'Signing in…',
+  /** The button while a rate limit lasts; the alert above says why. */
+  waiting: (seconds: number) => `Try again in ${seconds} s`,
+} as const
+
+/** Sign-in refusals that the page treats specially. */
+export const SIGN_IN_ERROR_CODES = {
+  invalid: 'INVALID_CREDENTIALS',
+} as const
+
+export const CHANGE_PASSWORD_TEXT = {
+  title: 'Change password',
+  description: 'Other devices are signed out when you change it.',
+  forcedDescription: 'You must choose a new password before continuing.',
+  cardTitle: 'Choose a new password',
+  cardDescription: 'Use a long passphrase you do not use anywhere else.',
+  current: 'Current password',
+  newPassword: 'New password',
+  repeat: 'Repeat new password',
+  mismatch: 'The new passwords do not match.',
+  submit: 'Change password',
+  submitting: 'Saving…',
+  done: 'Password changed. Other devices have been signed out.',
+  signOut: 'Sign out',
 } as const
 
 // The server's minimum (AUTH_PASSWORD_MIN_LENGTH, default 12) is the authority; this only saves a

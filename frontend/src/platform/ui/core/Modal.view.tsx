@@ -1,6 +1,6 @@
 import { Description, Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react'
-import { XMarkIcon } from '@heroicons/react/24/outline'
-import type { ReactNode, RefObject } from 'react'
+import { XMarkIcon } from '@heroicons/react/20/solid'
+import type { FormEvent, ReactNode, Ref, RefObject } from 'react'
 
 import { cn } from '@/platform/ui/cn'
 import { UI_TEXT } from '@/platform/ui/ui.messages'
@@ -14,6 +14,7 @@ export type ModalProps = {
   title: ReactNode
   description?: ReactNode
   children?: ReactNode
+  /** Buttons on the right of the footer; put the primary action last. */
   footer?: ReactNode
   size?: 'sm' | 'md' | 'lg'
   /** Hide the close button when the footer offers the only ways out. */
@@ -21,12 +22,25 @@ export type ModalProps = {
   initialFocus?: RefObject<HTMLElement | null>
   /** "alertdialog" for confirmations that interrupt the user. */
   role?: 'dialog' | 'alertdialog'
+  /**
+   * Makes the body and footer one <form>, so a submit button in the footer submits it and Enter
+   * in a field does too.
+   */
+  onSubmit?: (event: FormEvent<HTMLFormElement>) => void
+  formRef?: Ref<HTMLFormElement>
+  noValidate?: boolean
+  /** While true, Escape and the backdrop do not close the dialog (e.g. a save is running). */
+  busy?: boolean
   className?: string
 }
 
 const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-3xl' }
 
-/** Accessible dialog: focus is trapped inside, Escape closes, focus returns to the trigger. */
+/**
+ * Centered focus card (Raycast style): frosted backdrop, 16px corners, title and description,
+ * body, and a footer with the actions on the right. Focus is trapped inside, Escape closes, and
+ * focus returns to the trigger. It animates in and out.
+ */
 export function Modal({
   open,
   onClose,
@@ -38,28 +52,48 @@ export function Modal({
   hideCloseButton = false,
   initialFocus,
   role = 'dialog',
+  onSubmit,
+  formRef,
+  noValidate,
+  busy = false,
   className,
 }: ModalProps) {
+  const close = busy ? () => undefined : onClose
+  const content = (
+    <>
+      {children && <div className="px-6 pb-2">{children}</div>}
+      {footer && <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border px-6 py-4">{footer}</div>}
+    </>
+  )
   return (
-    <Dialog open={open} onClose={onClose} role={role} initialFocus={initialFocus} className="relative z-50">
-      <DialogBackdrop className="fixed inset-0 animate-fade-in bg-neutral-950/50 backdrop-blur-sm" />
-      <div className="fixed inset-0 flex items-end justify-center overflow-y-auto p-4 sm:items-center">
+    <Dialog open={open} onClose={close} role={role} initialFocus={initialFocus} className="relative z-50">
+      <DialogBackdrop transition className="fixed inset-0 backdrop-scrim motion-fade" />
+      <div className="fixed inset-0 flex items-end justify-center overflow-y-auto p-3 sm:items-center sm:p-6">
         <DialogPanel
+          transition
           className={cn(
-            'w-full animate-pop-in rounded-2xl border border-border bg-surface-raised p-6 text-fg elevate-2xl',
+            'w-full rounded-xl border border-border bg-surface-raised text-fg shadow-float motion-pop',
+            !footer && 'pb-4',
             widths[size],
             className,
           )}
         >
-          <div className="flex items-start justify-between gap-4">
-            <DialogTitle className="text-lg font-semibold tracking-tight">{title}</DialogTitle>
+          <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4">
+            <div className="min-w-0 space-y-1">
+              <DialogTitle className="text-section text-fg">{title}</DialogTitle>
+              {description && <Description className="text-sm text-fg-muted">{description}</Description>}
+            </div>
             {!hideCloseButton && (
-              <IconButton icon={XMarkIcon} label={UI_TEXT.close} size="sm" tooltipPlacement="bottom" onClick={onClose} className="-mt-1 -mr-2" />
+              <IconButton icon={XMarkIcon} label={UI_TEXT.close} size="sm" tooltipPlacement="bottom" onClick={close} className="-mt-1 -mr-2" />
             )}
           </div>
-          {description && <Description className="mt-2 text-sm text-fg-muted">{description}</Description>}
-          {children && <div className="mt-4">{children}</div>}
-          {footer && <div className="mt-6 flex flex-wrap justify-end gap-3">{footer}</div>}
+          {onSubmit ? (
+            <form ref={formRef} onSubmit={onSubmit} noValidate={noValidate}>
+              {content}
+            </form>
+          ) : (
+            content
+          )}
         </DialogPanel>
       </div>
     </Dialog>

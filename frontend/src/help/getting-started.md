@@ -27,7 +27,10 @@ are done. Sessions also end by themselves after a period without activity.
 ## When something goes wrong
 
 - *Too many requests. Try again in N seconds* means you tried something many times in a short
-  time. Wait the number of seconds shown, then try again.
+  time. Wait the number of seconds shown, then try again. On the sign-in page the button counts
+  down until you can.
+- A **Reference** under an error message identifies what went wrong for support. Copy it with the
+  button beside it and include it when you report the problem.
 - A **Reconnecting…** notice at the top means the server is not answering, for example while it
   restarts. It disappears by itself; then repeat your last action.
 - A **Down for maintenance** page means an administrator is maintaining the app. It returns to the

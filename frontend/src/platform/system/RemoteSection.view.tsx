@@ -1,16 +1,15 @@
 import { ArrowPathIcon } from '@heroicons/react/20/solid'
 import type { ReactNode } from 'react'
 
-import { errorMessage } from '@/platform/auth/form'
 import { FormError } from '@/platform/auth/form.view'
+import type { RemoteState } from '@/platform/api/query'
 import { Button, Skeleton } from '@/platform/ui'
 
-import type { useRemote } from './system.hook'
 import { SYSTEM_TEXT as TEXT } from './system.messages'
 
 type RemoteSectionProps<T> = {
-  remote: ReturnType<typeof useRemote<T>>
-  /** Extra buttons next to Refresh, e.g. "Back up now". */
+  remote: { state: RemoteState<T>; reload: () => void; refreshing: boolean }
+  /** Extra controls next to Refresh, e.g. "Back up now". */
   actions?: ReactNode
   children: (data: T) => ReactNode
 }
@@ -19,10 +18,10 @@ type RemoteSectionProps<T> = {
 export function RemoteSection<T>({ remote, actions, children }: RemoteSectionProps<T>) {
   const { state, reload, refreshing } = remote
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-end gap-3">
         {state.status === 'ready' && (
-          <p role="status" className="mr-auto text-sm text-fg-muted">
+          <p role="status" className="mr-auto text-xs text-fg-muted tabular-nums">
             {TEXT.updated(state.updatedAt.toLocaleTimeString())}
           </p>
         )}
@@ -34,7 +33,7 @@ export function RemoteSection<T>({ remote, actions, children }: RemoteSectionPro
       {state.status === 'loading' && <Skeleton lines={4} label={TEXT.loading} />}
       {state.status === 'error' && (
         <div className="space-y-2">
-          <FormError message={errorMessage(state.error)} />
+          <FormError error={state.error} />
           <Button variant="outline" onClick={reload}>
             {TEXT.retry}
           </Button>

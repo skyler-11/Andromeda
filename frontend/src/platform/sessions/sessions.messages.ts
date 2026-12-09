@@ -2,6 +2,7 @@ export const SESSIONS_TEXT = {
   title: 'Signed-in devices',
   description: 'Where your account is signed in. Sign out anything you do not recognise.',
   menuItem: 'Signed-in devices',
+  reviewHint: 'Not sure where else you are signed in?',
   caption: 'Active sessions',
   loading: 'Loading sessions…',
   empty: 'No active sessions.',

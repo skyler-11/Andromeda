@@ -3,12 +3,9 @@ import { InboxStackIcon } from '@heroicons/react/24/outline'
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
-import { errorMessage } from '@/platform/auth/form'
 import { FormError } from '@/platform/auth/form.view'
 import {
   Button,
-  Card,
-  CardBody,
   DataTable,
   EmptyState,
   Field,
@@ -52,18 +49,18 @@ function columnsFor(scope: RequestScope, backTo: BackToList): Column<RequestItem
         </Link>
       ),
     },
-    { key: 'category', header: TEXT.columns.category, cell: (item) => TEXT.categories[item.category] },
-    { key: 'status', header: TEXT.columns.status, cell: (item) => <RequestStatusBadge status={item.status} /> },
+    { key: 'category', header: TEXT.columns.category, className: 'max-sm:hidden', cell: (item) => TEXT.categories[item.category] },
+    { key: 'status', header: TEXT.columns.status, className: 'whitespace-nowrap', cell: (item) => <RequestStatusBadge status={item.status} /> },
     scope === 'all' && {
       key: 'requester',
       header: TEXT.columns.requester,
-      className: 'whitespace-nowrap',
+      className: 'whitespace-nowrap max-lg:hidden',
       cell: (item) => item.requester.displayName,
     },
     {
       key: 'submitted',
       header: TEXT.columns.submitted,
-      className: 'whitespace-nowrap',
+      className: 'whitespace-nowrap max-md:hidden',
       cell: (item) => <time dateTime={item.createdAt}>{formatDateTime(item.createdAt)}</time>,
     },
   ]
@@ -103,31 +100,29 @@ function RequestList({ params, onNew }: ListProps) {
 
   return (
     <div className="space-y-4">
-      <Card>
-        <CardBody className="grid gap-4 sm:grid-cols-2 lg:max-w-3xl">
-          <Field label={TEXT.statusFilter}>
-            <Select
-              value={query.status ?? ''}
-              onChange={(event) => params.filterStatus(REQUEST_STATUSES.find((status) => status === event.target.value))}
-              options={STATUS_OPTIONS}
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,22rem)]">
+        <Field label={TEXT.statusFilter}>
+          <Select
+            value={query.status ?? ''}
+            onChange={(event) => params.filterStatus(REQUEST_STATUSES.find((status) => status === event.target.value))}
+            options={STATUS_OPTIONS}
+          />
+        </Field>
+        {review && (
+          <Field label={TEXT.search}>
+            <SearchInput
+              value={searchText}
+              onChange={setSearchText}
+              onSearch={params.search}
+              placeholder={TEXT.searchPlaceholder}
+              maxLength={REQUEST_LIMITS.search}
             />
           </Field>
-          {review && (
-            <Field label={TEXT.search}>
-              <SearchInput
-                value={searchText}
-                onChange={setSearchText}
-                onSearch={params.search}
-                placeholder={TEXT.searchPlaceholder}
-                maxLength={REQUEST_LIMITS.search}
-              />
-            </Field>
-          )}
-        </CardBody>
-      </Card>
+        )}
+      </div>
       {list.status === 'error' ? (
         <div className="space-y-2">
-          <FormError message={errorMessage(list.error)} />
+          <FormError error={list.error} />
           <Button variant="outline" onClick={reload}>
             {TEXT.retry}
           </Button>
@@ -181,7 +176,6 @@ export function RequestsPage() {
       <PageHeader
         title={TEXT.title}
         description={TEXT.description}
-        icon={InboxStackIcon}
         actions={
           <Button icon={PlusIcon} onClick={() => setFormOpen(true)}>
             {TEXT.newRequest}

@@ -5,7 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 
 import { Highlighted } from '@/platform/content/Highlighted.view'
 import { MarkdownContent } from '@/platform/content/Markdown.view'
-import { Breadcrumb, cardClasses, cn, EmptyState, IconTile, PageHeader, SearchInput } from '@/platform/ui'
+import { Breadcrumb, cardClasses, cn, EmptyState, PageHeader, SearchInput } from '@/platform/ui'
 
 import { HELP_TEXT as TEXT } from './help.messages'
 import { searchHelp, searchTerms, type HelpPage } from './help.search'
@@ -27,14 +27,15 @@ function useResultKeys(listRef: RefObject<HTMLUListElement | null>, inputRef: Re
 }
 
 function TopicCard({ page, query }: { page: HelpPage; query: string }) {
+  const Icon = page.minRole ? ShieldCheckIcon : LifebuoyIcon
   return (
-    <Link to={pageLink(page.slug, query)} className={cn(cardClasses({ interactive: true }), 'group flex items-start gap-4 p-5')}>
-      <IconTile icon={page.minRole ? ShieldCheckIcon : LifebuoyIcon} tint={page.minRole ? 'secondary' : 'primary'} />
+    <Link to={pageLink(page.slug, query)} className={cn(cardClasses({ interactive: true }), 'group flex items-start gap-3 p-4')}>
+      <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-fg-muted transition-colors group-hover:text-accent" />
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-fg">{page.title}</span>
-        <span className="mt-1 block text-sm text-fg-muted">{page.summary}</span>
+        <span className="block font-medium text-fg">{page.title}</span>
+        <span className="mt-0.5 block text-sm text-fg-muted">{page.summary}</span>
       </span>
-      <ArrowRightIcon aria-hidden="true" className="mt-1 size-4 shrink-0 text-fg-muted transition-transform group-hover:translate-x-0.5" />
+      <ArrowRightIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-fg-muted transition-transform group-hover:translate-x-0.5" />
     </Link>
   )
 }
@@ -68,7 +69,7 @@ function HelpIndex({ pages }: { pages: readonly HelpPage[] }) {
 
   return (
     <div className="space-y-8">
-      <PageHeader title={TEXT.title} description={TEXT.description} icon={LifebuoyIcon} />
+      <PageHeader title={TEXT.title} description={TEXT.description} />
       <div className="max-w-2xl space-y-2">
         <label htmlFor="help-search" className="text-sm font-medium text-fg">
           {TEXT.searchLabel}
@@ -125,8 +126,8 @@ function HelpIndex({ pages }: { pages: readonly HelpPage[] }) {
             .filter((group) => group.items.length > 0)
             .map((group) => (
               <section key={group.label} className="space-y-3">
-                <h2 className="text-lg font-semibold tracking-tight">{group.label}</h2>
-                <ul className="grid gap-4 md:grid-cols-2">
+                <h2 className="text-section text-fg">{group.label}</h2>
+                <ul className="grid gap-3 md:grid-cols-2">
                   {group.items.map((page) => (
                     <li key={page.slug}>
                       <TopicCard page={page} query="" />
@@ -155,8 +156,6 @@ function HelpArticle({ page }: { page: HelpPage }) {
         }
         title={page.title}
         description={page.summary}
-        icon={page.minRole ? ShieldCheckIcon : LifebuoyIcon}
-        tint={page.minRole ? 'secondary' : 'primary'}
       />
       <div className={cn(cardClasses(), 'px-6 py-6 sm:px-8')}>
         <MarkdownContent highlight={terms}>{page.body}</MarkdownContent>

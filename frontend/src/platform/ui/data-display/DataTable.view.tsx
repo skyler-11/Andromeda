@@ -1,9 +1,12 @@
 import { ChevronDownIcon, ChevronUpDownIcon, ChevronUpIcon } from '@heroicons/react/20/solid'
-import { lazy, Suspense, useId, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useId, useMemo, useState, type ReactNode } from 'react'
 
 import { cn } from '@/platform/ui/cn'
 import { Spinner } from '@/platform/ui/core/Spinner.view'
 import { UI_TEXT } from '@/platform/ui/ui.messages'
+
+import { RowActions, type RowAction } from './RowActions.view'
+import { useCompactActions } from './rowActions.hook'
 
 export type SortDirection = 'ascending' | 'descending'
 export type SortState = { key: string; direction: SortDirection }
@@ -30,7 +33,15 @@ export type DataTableProps<T> = {
   loading?: boolean
   loadingLabel?: string
   empty?: ReactNode
-  /** Per-row action buttons, shown in a trailing column. */
+  /**
+   * Per-row actions as right-aligned icon buttons. When the table would be wider than its frame,
+   * or on narrow screens, they fold into one "More" menu per row, so actions never cause a
+   * horizontal scrollbar. Needs `rowLabel`.
+   */
+  rowActions?: (row: T) => readonly RowAction[]
+  /** Names the row in its "More actions for …" button, e.g. the username. */
+  rowLabel?: (row: T) => string
+  /** Custom content of the trailing actions cell, for tables whose actions are not icon buttons. */
   actions?: (row: T) => ReactNode
   actionsHeader?: string
   /**
@@ -44,8 +55,8 @@ export type DataTableProps<T> = {
   maxHeight?: string
   /**
    * Render only the rows in view, for thousands of rows. Needs maxHeight. The table keeps its
-   * semantics: ria-rowcount and ria-rowindex give the real size, and the scroll area is a
-   * focusable region, so arrow and page keys scroll it. Every row is owHeight pixels high, so
+   * semantics: aria-rowcount and aria-rowindex give the real size, and the scroll area is a
+   * focusable region, so arrow and page keys scroll it. Every row is rowHeight pixels high, so
    * keep cells to one line.
    */
   virtualize?: { rowHeight: number }
@@ -69,9 +80,9 @@ function sortRows<T>(rows: readonly T[], columns: readonly Column<T>[], sort: So
 function SortHeader({ header, direction, onClick }: { header: ReactNode; direction?: SortDirection; onClick: () => void }) {
   const Icon = direction === 'ascending' ? ChevronUpIcon : direction === 'descending' ? ChevronDownIcon : ChevronUpDownIcon
   return (
-    <button type="button" onClick={onClick} className="-mx-1 inline-flex items-center gap-1 rounded px-1 font-semibold transition-colors hover:text-fg">
+    <button type="button" onClick={onClick} className="-mx-1 inline-flex items-center gap-1 rounded-sm px-1 font-medium transition-colors hover:text-fg">
       {header}
-      <Icon aria-hidden="true" className={cn('size-4', !direction && 'text-fg-muted')} />
+      <Icon aria-hidden="true" className={cn('size-3.5', !direction && 'opacity-60')} />
     </button>
   )
 }
@@ -80,17 +91,30 @@ function SortHeader({ header, direction, onClick }: { header: ReactNode; directi
 const VirtualBody = lazy(() => import('./VirtualBody.view'))
 
 // Opaque header cells so the sticky header hides rows scrolling beneath it.
-const headClass = 'sticky top-0 z-10 bg-table-head px-4 py-3 text-xs font-semibold tracking-wide whitespace-nowrap'
+const headClass = 'sticky top-0 z-10 h-9 border-b border-border bg-surface px-4 text-xs font-medium whitespace-nowrap text-fg-muted'
+const cellClass = 'px-4 py-2 align-middle'
 
-/** Accessible table with typed columns, sortable headers (`aria-sort`), row actions and states. */
+/**
+ * Accessible table (Linear density): hairline frame, sticky header, rows of the user's density,
+ * sortable headers (`aria-sort`), right-aligned row actions and loading/empty states.
+ */
 export function DataTable<T>(props: DataTableProps<T>) {
-  const { columns, rows, rowKey, caption, showCaption = false, loading = false, actions } = props
+  const { columns, rows, rowKey, caption, showCaption = false, loading = false, rowActions, actions } = props
   const [ownSort, setOwnSort] = useState<SortState | null>(props.defaultSort ?? null)
   const controlled = props.onSortChange !== undefined
   const sort = controlled ? (props.sort ?? null) : ownSort
   const shown = useMemo(() => (controlled ? rows : sortRows(rows, columns, sort)), [controlled, rows, columns, sort])
-  const columnCount = columns.length + (actions ? 1 : 0)
+  const hasActions = Boolean(rowActions || actions)
+  const columnCount = columns.length + (hasActions ? 1 : 0)
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null)
+  const [measure, compact] = useCompactActions(Boolean(rowActions), shown)
+  const frameRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      setScrollElement(element)
+      measure(element)
+    },
+    [measure],
+  )
   const captionId = useId()
   const virtual = props.virtualize && props.maxHeight ? props.virtualize : undefined
 
@@ -102,7 +126,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
 
   const message = (content: ReactNode) => (
     <tr>
-      <td colSpan={columnCount} className="px-4 py-12 text-center text-fg-muted">
+      <td colSpan={columnCount} className="px-4 py-10 text-center text-fg-muted">
         {content}
       </td>
     </tr>
@@ -110,18 +134,15 @@ export function DataTable<T>(props: DataTableProps<T>) {
 
   return (
     <div
-      ref={setScrollElement}
-      className={cn('overflow-auto rounded-2xl border border-border bg-surface elevate-md', props.className)}
+      ref={frameRef}
+      className={cn('overflow-auto rounded-md border border-border bg-surface', props.className)}
       style={props.maxHeight ? { maxHeight: props.maxHeight } : undefined}
+      data-actions={rowActions ? (compact ? 'menu' : 'buttons') : undefined}
       // A scrolling region must be reachable by keyboard; named after the table.
       {...(props.maxHeight ? { tabIndex: 0, role: 'region', 'aria-labelledby': captionId } : {})}
     >
-      <table
-        className="w-full text-left text-sm"
-        aria-busy={loading || undefined}
-        aria-rowcount={virtual ? shown.length + 1 : undefined}
-      >
-        <caption id={captionId} className={showCaption ? 'px-5 py-4 text-left font-semibold' : 'sr-only'}>
+      <table className="w-full text-left text-sm" aria-busy={loading || undefined} aria-rowcount={virtual ? shown.length + 1 : undefined}>
+        <caption id={captionId} className={showCaption ? 'px-4 py-3 text-left text-section' : 'sr-only'}>
           {caption}
           {virtual && (
             <>
@@ -130,7 +151,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
             </>
           )}
         </caption>
-        <thead className="text-fg-muted">
+        <thead>
           <tr aria-rowindex={virtual ? 1 : undefined}>
             {columns.map((column) => {
               const direction = sort?.key === column.key ? sort.direction : undefined
@@ -144,15 +165,16 @@ export function DataTable<T>(props: DataTableProps<T>) {
                 </th>
               )
             })}
-            {actions && (
-              <th scope="col" className={cn(headClass, 'text-right')}>
-                {props.actionsHeader ?? UI_TEXT.actions}
+            {hasActions && (
+              <th scope="col" className={cn(headClass, 'w-px text-right')}>
+                <span className={cn(rowActions && compact && 'sr-only')}>{props.actionsHeader ?? UI_TEXT.actions}</span>
               </th>
             )}
           </tr>
         </thead>
         <tbody>
-          {loading && shown.length === 0 &&
+          {loading &&
+            shown.length === 0 &&
             message(
               <span role="status" className="inline-flex items-center gap-2">
                 <Spinner size="sm" label={null} />
@@ -183,24 +205,26 @@ export function DataTable<T>(props: DataTableProps<T>) {
       <tr
         key={rowKey(row)}
         aria-rowindex={virtual ? index + 2 : undefined}
-        className={cn('border-t border-border transition-colors hover:bg-row-hover', index % 2 === 1 && 'bg-surface-muted/30')}
+        className="h-row border-t border-border transition-colors first:border-t-0 hover:bg-row-hover"
         // Virtual rows have one fixed height, so offsets stay exact without measuring each row.
         style={virtual ? { height: virtual.rowHeight } : undefined}
       >
         {columns.map((column) =>
           column.rowHeader ? (
-            <th key={column.key} scope="row" className={cn('px-4 py-3.5 font-semibold text-fg', column.className)}>
+            <th key={column.key} scope="row" className={cn(cellClass, 'font-medium text-fg', column.className)}>
               {column.cell(row)}
             </th>
           ) : (
-            <td key={column.key} className={cn('px-4 py-3.5', column.className)}>
+            <td key={column.key} className={cn(cellClass, column.className)}>
               {column.cell(row)}
             </td>
           ),
         )}
-        {actions && (
-          <td className="px-4 py-2">
-            <div className="flex justify-end gap-1">{actions(row)}</div>
+        {hasActions && (
+          <td className="px-3 py-1 align-middle">
+            <div className="flex justify-end gap-0.5">
+              {rowActions ? <RowActions actions={rowActions(row)} rowLabel={props.rowLabel?.(row) ?? String(rowKey(row))} compact={compact} /> : actions?.(row)}
+            </div>
           </td>
         )}
       </tr>

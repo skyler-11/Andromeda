@@ -19,11 +19,12 @@ const brokenModule: FrontendModule = {
 
 function renderAt(path: string, role = 'USER') {
   window.history.pushState({}, '', path)
-  stubApi({
+  const fetchMock = stubApi({
     '/api/v1/meta': { body: metaEnvelope(['broken']) },
     '/api/v1/auth/me': envelope(testUser({ role })),
   })
   render(<App catalog={[brokenModule]} />)
+  return fetchMock
 }
 
 const sidebar = () => screen.getByRole('navigation', { name: 'Main' })
@@ -55,5 +56,19 @@ describe('error pages', () => {
     await userEvent.click(within(sidebar()).getByRole('link', { name: 'Home' }))
     expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Something went wrong' })).not.toBeInTheDocument()
+  })
+
+  it('reports the crash once and shows its reference for support', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const fetchMock = renderAt('/broken')
+
+    expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument()
+    const reports = fetchMock.mock.calls.map(([request]) => request).filter((request) => new URL(request.url).pathname === '/api/v1/client-errors')
+    // React retries a failed render once; it is still one crash and one report.
+    expect(reports).toHaveLength(1)
+    const reference = reports[0]?.headers.get('X-Request-ID') ?? ''
+    expect(await reports[0]?.clone().json()).toMatchObject({ kind: 'render', message: 'render failure', path: '/broken', appVersion: '0.0.0' })
+    expect(screen.getByText(/^Reference:/).parentElement).toHaveTextContent(reference.slice(0, 8))
+    expect(screen.getByRole('button', { name: `Copy reference ${reference}` })).toBeInTheDocument()
   })
 })

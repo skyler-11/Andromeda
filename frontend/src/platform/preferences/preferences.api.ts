@@ -4,8 +4,9 @@ import type { CurrentUser } from '@/platform/auth/auth.api'
 
 export type Preferences = components['schemas']['UserPreferences']
 export type LayoutMode = Preferences['layout']
+export type DensityMode = Preferences['density']
 
-export const DEFAULT_PREFERENCES: Preferences = { theme: 'system', accent: null, customAccent: null, layout: 'sidebar' }
+export const DEFAULT_PREFERENCES: Preferences = { theme: 'system', accent: null, customAccent: null, layout: 'sidebar', density: 'comfortable' }
 
 /** Replaces the signed-in user's preferences; resolves to the updated user. */
 export function savePreferences(preferences: Preferences): Promise<CurrentUser> {

@@ -1,4 +1,5 @@
 import { CheckBadgeIcon } from '@heroicons/react/24/outline'
+import { Link } from 'react-router'
 
 import { Badge, Card, CopyButton, DataTable, EmptyState, type Column } from '@/platform/ui'
 
@@ -7,6 +8,7 @@ import { fetchSystemStatus, type RecentError, type RouteMetric } from './system.
 import { formatMs, SLOW_P95_MS } from './system.format'
 import { SYSTEM_STATUS_KEY, useRemote } from './system.hook'
 import { SYSTEM_TEXT } from './system.messages'
+import { systemTabSearch } from './system.tabs'
 
 const PERF = SYSTEM_TEXT.performance
 const ERRORS = SYSTEM_TEXT.errors
@@ -101,8 +103,14 @@ const ERROR_COLUMNS: Column<RecentError>[] = [
     cell: (row) =>
       row.requestId ? (
         <span className="inline-flex items-center gap-1">
-          <code className="text-sm">{row.requestId}</code>
-          <CopyButton value={row.requestId} label={ERRORS.copy(row.requestId)} tooltipAlign="end" />
+          <Link
+            to={{ search: systemTabSearch('logs', row.requestId) }}
+            aria-label={ERRORS.showInLogs(row.requestId)}
+            className="font-mono text-xs text-accent underline-offset-2 hover:underline"
+          >
+            {row.requestId}
+          </Link>
+          <CopyButton value={row.requestId} label={ERRORS.copy(row.requestId)} />
         </span>
       ) : (
         ERRORS.none

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/platform/api/client'
-import { errorMessage } from '@/platform/auth/form'
+import { failureOf, type Failure } from '@/platform/auth/form'
 import { FormError } from '@/platform/auth/form.view'
 import { Button, Field, Input, Modal, Select, Textarea } from '@/platform/ui'
 
@@ -53,7 +53,7 @@ type Props = {
 export function NewRequestDialog({ open, onClose, create, onCreated }: Props) {
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
   const [errors, setErrors] = useState<Errors>({})
-  const [formError, setFormError] = useState<string>()
+  const [failure, setFailure] = useState<Failure>()
   const [pending, setPending] = useState(false)
   const titleRef = useRef<HTMLInputElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
@@ -67,7 +67,7 @@ export function NewRequestDialog({ open, onClose, create, onCreated }: Props) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setFormError(undefined)
+    setFailure(undefined)
     const invalid = validate(draft)
     // `!draft.category` is already in `invalid`; repeating it narrows the type for the body below.
     if (Object.keys(invalid).length > 0 || !draft.category) {
@@ -83,7 +83,7 @@ export function NewRequestDialog({ open, onClose, create, onCreated }: Props) {
     } catch (caught) {
       const inline = serverFieldErrors(caught)
       if (inline) setErrors(inline)
-      else setFormError(errorMessage(caught))
+      else setFailure(failureOf(caught))
     } finally {
       setPending(false)
     }
@@ -108,7 +108,7 @@ export function NewRequestDialog({ open, onClose, create, onCreated }: Props) {
       }
     >
       <form id={FORM_ID} ref={formRef} onSubmit={submit} noValidate className="space-y-4">
-        <FormError message={formError} />
+        <FormError failure={failure} />
         <Field label={TEXT.titleLabel} error={errors.title} required>
           <Input
             ref={titleRef}

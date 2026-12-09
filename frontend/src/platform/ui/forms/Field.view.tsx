@@ -25,7 +25,7 @@ export function Field({ label, children, hint, error, required, id, className }:
   const errorId = error ? `${controlId}-error` : undefined
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined
   return (
-    <div className={cn('space-y-1', className)}>
+    <div className={cn('space-y-1.5', className)}>
       <div className="flex gap-1 text-sm font-medium text-fg">
         <label htmlFor={controlId}>{label}</label>
         {required && (
@@ -36,12 +36,12 @@ export function Field({ label, children, hint, error, required, id, className }:
       </div>
       <FieldContext value={{ id: controlId, describedBy, invalid: Boolean(error), required }}>{children}</FieldContext>
       {hint && (
-        <p id={hintId} className="text-sm text-fg-muted">
+        <p id={hintId} className="text-xs text-fg-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-sm font-medium text-danger-soft-fg">
+        <p id={errorId} className="text-xs font-medium text-danger-soft-fg">
           {error}
         </p>
       )}

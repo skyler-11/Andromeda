@@ -2589,6 +2589,15 @@
             ],
             "title": "Customaccent"
           },
+          "density": {
+            "default": "comfortable",
+            "enum": [
+              "comfortable",
+              "compact"
+            ],
+            "title": "Density",
+            "type": "string"
+          },
           "layout": {
             "default": "sidebar",
             "enum": [

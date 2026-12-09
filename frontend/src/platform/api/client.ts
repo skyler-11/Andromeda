@@ -9,13 +9,16 @@ export class ApiError extends Error {
   readonly envelope: ErrorEnvelope | undefined
   /** From `Retry-After` on 423 and 429 responses, when the server gives a number of seconds. */
   readonly retryAfterSeconds: number | undefined
+  /** The request's ID (`requestId` in the error envelope, else `X-Request-ID`), to quote to support. */
+  readonly requestId: string | undefined
 
-  constructor(status: number, envelope?: ErrorEnvelope, retryAfterSeconds?: number) {
+  constructor(status: number, envelope?: ErrorEnvelope, retryAfterSeconds?: number, requestId?: string) {
     super(envelope?.message ?? `Request failed with status ${status}`)
     this.name = 'ApiError'
     this.status = status
     this.envelope = envelope
     this.retryAfterSeconds = retryAfterSeconds
+    this.requestId = envelope?.requestId || requestId || undefined
   }
 
   get errorCode(): string | undefined {
@@ -170,7 +173,8 @@ function retryAfter(response: Response): number | undefined {
 }
 
 function failure(response: Response, error: unknown): ApiError {
-  return new ApiError(response.status, isErrorEnvelope(error) ? error : undefined, retryAfter(response))
+  const requestId = response.headers.get('X-Request-ID') ?? undefined
+  return new ApiError(response.status, isErrorEnvelope(error) ? error : undefined, retryAfter(response), requestId)
 }
 
 /** Resolve a typed API call to its `data` payload, or throw ApiError with the error envelope. */

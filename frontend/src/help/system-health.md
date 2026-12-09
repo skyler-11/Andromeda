@@ -20,8 +20,22 @@ should be well under a second; a slow 95th percentile (one second or more) is hi
 
 ## Errors
 
-The most recent server errors, with a **request ID** you can copy. Give it to whoever runs the
-server: they can find the full details in the server log with it.
+The most recent server errors, with a **request ID**. Open the request ID to see every log line of
+that request in **Logs**, or copy it for whoever runs the server.
+
+## Logs
+
+The end of the server's log file, newest first. Choose the lowest **Level** to show (Info and
+above by default), search for any text, or enter a **Request ID** to see only one request's
+lines; selecting a request ID in the table does the same. Open a line to see all of its details,
+including the full error trace. **Auto-refresh** reloads the lines every 10 seconds while the tab
+is open.
+
+If the server only logs to its console, the tab says so: whoever runs the server can set
+`APP_LOG_DIR` to write a log file the tab can read.
+
+When the app shows you a **Reference** after something failed, that is the request ID to look for
+here.
 
 ## Backups
 

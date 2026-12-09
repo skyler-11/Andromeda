@@ -1,7 +1,7 @@
 import { ArchiveBoxArrowDownIcon } from '@heroicons/react/20/solid'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { errorMessage } from '@/platform/auth/form'
+import { toastFailure } from '@/platform/auth/form'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, CopyButton, DataTable, useToast, type Column, type Tint } from '@/platform/ui'
 
 import { RemoteSection } from './RemoteSection.view'
@@ -34,7 +34,7 @@ function RestoreHelp() {
               {index === 1 && (
                 <div className="mt-2 flex items-center gap-2 rounded-lg bg-surface-muted px-3 py-2">
                   <code className="flex-1 text-sm break-all">{TEXT.restoreCommand}</code>
-                  <CopyButton value={TEXT.restoreCommand} label={TEXT.copyCommand} tooltipAlign="end" />
+                  <CopyButton value={TEXT.restoreCommand} label={TEXT.copyCommand} />
                 </div>
               )}
             </li>
@@ -60,7 +60,7 @@ export function BackupsTab() {
     try {
       toast.success((await backup.mutateAsync()).message)
     } catch (caught) {
-      toast.error(errorMessage(caught))
+      toastFailure(toast, caught)
     }
   }
 

@@ -25,6 +25,11 @@ mode.
 ## Navigation
 
 - **Sidebar** shows the sections in a column on the left; you can collapse it to icons.
-- **Top bar** shows the pages in a bar under the header, with a menu for each section.
+- **Top bar** shows the pages in the top bar itself, with a menu for each section.
 
 On small screens the navigation always opens from the menu button.
+
+## Density
+
+- **Comfortable** (the default) gives lists and tables room to breathe.
+- **Compact** shows more rows on the screen at once.

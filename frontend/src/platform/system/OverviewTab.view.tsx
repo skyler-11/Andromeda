@@ -6,7 +6,7 @@ import {
 } from '@heroicons/react/24/outline'
 import type { ReactNode } from 'react'
 
-import { Badge, Card, CardBody, CardHeader, DataTable, IconTile, Tooltip, type Column, type Tint } from '@/platform/ui'
+import { Badge, Card, CardBody, CardHeader, DataTable, Tooltip, type Column, type Tint } from '@/platform/ui'
 import type { IconComponent } from '@/platform/ui/icon'
 
 import { MaintenancePanel } from './MaintenancePanel.view'
@@ -21,7 +21,7 @@ const STATUS_TINTS: Record<JobStatus, Tint> = { ok: 'success', failing: 'danger'
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : TEXT.jobs.never)
 
 const JOB_COLUMNS: Column<JobInfo>[] = [
-  { key: 'name', header: TEXT.jobs.columns.name, rowHeader: true, cell: (job) => <code>{job.name}</code> },
+  { key: 'name', header: TEXT.jobs.columns.name, rowHeader: true, cell: (job) => <code className="text-xs">{job.name}</code> },
   {
     key: 'status',
     header: TEXT.jobs.columns.status,
@@ -34,12 +34,13 @@ const JOB_COLUMNS: Column<JobInfo>[] = [
       )
     },
   },
-  { key: 'every', header: TEXT.jobs.columns.every, className: 'whitespace-nowrap', cell: (job) => formatDuration(job.intervalSeconds) },
-  { key: 'lastSuccess', header: TEXT.jobs.columns.lastSuccess, className: 'whitespace-nowrap', cell: (job) => when(job.lastSuccessAt) },
-  { key: 'failures', header: TEXT.jobs.columns.failures, cell: (job) => `${job.failures} / ${job.runs}` },
+  { key: 'every', header: TEXT.jobs.columns.every, className: 'whitespace-nowrap max-sm:hidden', cell: (job) => formatDuration(job.intervalSeconds) },
+  { key: 'lastSuccess', header: TEXT.jobs.columns.lastSuccess, className: 'whitespace-nowrap max-md:hidden', cell: (job) => when(job.lastSuccessAt) },
+  { key: 'failures', header: TEXT.jobs.columns.failures, className: 'max-sm:hidden tabular-nums', cell: (job) => `${job.failures} / ${job.runs}` },
   {
     key: 'lastError',
     header: TEXT.jobs.columns.lastError,
+    className: 'max-sm:hidden',
     cell: (job) =>
       job.lastError ? (
         <Tooltip content={when(job.lastFailureAt)}>
@@ -53,15 +54,15 @@ const JOB_COLUMNS: Column<JobInfo>[] = [
   },
 ]
 
-function StatCard({ icon, tint, label, value, detail }: { icon: IconComponent; tint: Tint; label: string; value: ReactNode; detail: ReactNode }) {
+function StatCard({ icon: Icon, label, value, detail }: { icon: IconComponent; label: string; value: ReactNode; detail: ReactNode }) {
   return (
-    <Card className="flex items-start gap-4 p-5">
-      <IconTile icon={icon} tint={tint} />
-      <div className="min-w-0 space-y-1">
+    <Card className="space-y-3 p-5">
+      <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-fg-muted">{label}</p>
-        <div className="text-xl font-bold tracking-tight text-fg">{value}</div>
-        <p className="text-sm text-fg-muted">{detail}</p>
+        <Icon aria-hidden="true" className="size-5 shrink-0 text-fg-muted" />
       </div>
+      <div className="text-2xl font-semibold tracking-tight text-fg tabular-nums">{value}</div>
+      <p className="text-xs text-fg-muted">{detail}</p>
     </Card>
   )
 }
@@ -70,19 +71,17 @@ function Overview({ data }: { data: SystemStatus }) {
   const { app, database, latestBackup } = data
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={ServerStackIcon} tint="primary" label={TEXT.cards.version} value={app.version} detail={TEXT.cards.platform(app.platformVersion)} />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard icon={ServerStackIcon} label={TEXT.cards.version} value={app.version} detail={TEXT.cards.platform(app.platformVersion)} />
         <StatCard
           icon={ClockIcon}
-          tint="secondary"
           label={TEXT.cards.uptime}
           value={formatDuration(app.uptimeSeconds)}
           detail={TEXT.cards.started(new Date(app.startedAt).toLocaleString())}
         />
-        <StatCard icon={CpuChipIcon} tint="info" label={TEXT.cards.environment} value={app.environment} detail={TEXT.cards.python(app.pythonVersion)} />
+        <StatCard icon={CpuChipIcon} label={TEXT.cards.environment} value={app.environment} detail={TEXT.cards.python(app.pythonVersion)} />
         <StatCard
           icon={CircleStackIcon}
-          tint={database.up ? 'success' : 'danger'}
           label={TEXT.cards.database}
           value={
             <Badge dot tone={database.up ? 'success' : 'danger'} className="text-sm">
@@ -114,7 +113,7 @@ function Overview({ data }: { data: SystemStatus }) {
         </Card>
       </div>
       <section aria-labelledby="jobs-heading" className="space-y-3">
-        <h2 id="jobs-heading" className="text-lg font-semibold tracking-tight">
+        <h2 id="jobs-heading" className="text-section text-fg">
           {TEXT.jobs.title}
         </h2>
         <DataTable caption={TEXT.jobs.caption} columns={JOB_COLUMNS} rows={data.jobs} rowKey={(job) => job.name} empty={TEXT.jobs.empty} />

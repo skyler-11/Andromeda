@@ -71,7 +71,6 @@ export type IconButtonProps = Omit<ComponentPropsWithRef<'button'>, 'children'> 
      * would stop the button receiving the focus and hover that show the tooltip.
      */
     tooltip?: string
-    tooltipAlign?: 'center' | 'end'
   }
 
 export function IconButton({
@@ -82,14 +81,13 @@ export function IconButton({
   type = 'button',
   tooltipPlacement = 'top',
   tooltip,
-  tooltipAlign,
   loading = false,
   disabled,
   className,
   ...rest
 }: IconButtonProps) {
   return (
-    <Tooltip content={tooltip ?? label} placement={tooltipPlacement} decorative={tooltip === undefined} align={tooltipAlign}>
+    <Tooltip content={tooltip ?? label} placement={tooltipPlacement} decorative={tooltip === undefined}>
       <button
         type={type}
         aria-label={label}

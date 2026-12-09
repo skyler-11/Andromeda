@@ -6,6 +6,8 @@ export type ToastOptions = {
   title?: string
   /** Milliseconds before auto-dismiss; `null` keeps it until dismissed. Errors stay by default. */
   duration?: number | null
+  /** The failed request's ID, shown as "Reference: …" with a copy button for support. */
+  reference?: string | null
 }
 
 export type ToastApi = {
@@ -25,3 +27,6 @@ export function useToast(): ToastApi {
 }
 
 export const DEFAULT_TOAST_DURATION = 5000
+
+/** The exit animation's length (the `--motion-exit` token): a dismissed toast leaves after it. */
+export const TOAST_EXIT_MS = 200

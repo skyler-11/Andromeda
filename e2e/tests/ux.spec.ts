@@ -13,7 +13,7 @@ const accent = (page: Page) => page.evaluate(() => document.documentElement.styl
 async function expectPreferences(page: Page) {
   await expect(page.locator('html')).toHaveClass(/\bdark\b/)
   await expect.poll(() => accent(page)).toBe(TEAL)
-  // Top-bar layout: the navigation sits under the header and there is no sidebar to collapse.
+  // Top-bar layout: the navigation sits in the single top bar and there is no sidebar to collapse.
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toHaveCount(0)
 }
@@ -55,6 +55,33 @@ test('personal preferences follow the account across reloads and browsers', asyn
     expect(violations, 'Content Security Policy violations (second browser)').toEqual([])
     await context.close()
   }
+})
+
+test('the sidebar fills the window height on long pages, with its footer at the bottom', async ({ page }) => {
+  await signInAsAdmin(page)
+  // The Logs tab lists up to 200 lines: far taller than the window.
+  await page.goto('/admin/system?tab=logs&requestId=')
+  await expect(page.getByRole('table', { name: 'Server log lines, newest first' })).toBeVisible()
+  await page.mouse.wheel(0, 20_000)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
+
+  const viewport = page.viewportSize()
+  const sidebar = page.getByRole('complementary')
+  expect(await sidebar.evaluate((element) => getComputedStyle(element).position)).toBe('sticky')
+  const box = await sidebar.boundingBox()
+  const height = viewport?.height ?? 0
+  // Within a pixel: layout may land on half pixels.
+  expect(Math.abs((box?.y ?? 0) - 56)).toBeLessThanOrEqual(1)
+  expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) - height)).toBeLessThanOrEqual(1)
+  const footer = await sidebar.getByText(/^Version /).boundingBox()
+  expect((footer?.y ?? 0) + (footer?.height ?? 0)).toBeLessThanOrEqual(height)
+  expect(footer?.y ?? 0).toBeGreaterThan(height - 56)
+  // The column behind it (surface and hairline) runs to the bottom of the page, not of the window.
+  const column = await sidebar.evaluate((element) => {
+    const rect = element.parentElement?.getBoundingClientRect()
+    return { bottom: (rect?.bottom ?? 0) + window.scrollY, page: document.documentElement.scrollHeight }
+  })
+  expect(Math.abs(column.bottom - column.page)).toBeLessThanOrEqual(1)
 })
 
 test('help search finds a topic and opens it with the words marked', async ({ page }) => {

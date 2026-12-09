@@ -20,6 +20,8 @@ class UserPreferences(ApiModel):
     # Used when accent is "custom"; the frontend adjusts it for contrast.
     custom_accent: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
     layout: Literal["sidebar", "top"] = "sidebar"
+    # Row height and spacing of lists and tables.
+    density: Literal["comfortable", "compact"] = "comfortable"
 
 
 def read_preferences(raw: str | None) -> UserPreferences:
