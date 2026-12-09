@@ -12,6 +12,8 @@ export const SIGN_IN_TEXT = {
   submitting: 'Signing in…',
   /** The button while a rate limit lasts; the alert above says why. */
   waiting: (seconds: number) => `Try again in ${seconds} s`,
+  /** The small link back to an app's public landing page, when it has one. */
+  about: (appName: string) => `About ${appName}`,
 } as const
 
 /** Sign-in refusals that the page treats specially. */

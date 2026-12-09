@@ -212,6 +212,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Off in unit tests. **New dependency:** `web-vitals` (Apache-2.0).
 - Page error boundaries now also cover the sign-in and set-password pages, which sit outside the
   app shell: a crash shows the 500 page with its reference and **Try again** in the sign-in frame.
+- Optional public landing page at `/welcome`, off by default. An app switches it on with `LANDING`
+  in `src/app/brand.ts` (headline, text, tiles and, optionally, the latest release from
+  `CHANGELOG.md`). Signed-out visits to `/` and deliberate sign-outs then land there; deep links
+  still go to sign-in and back, and signed-in visitors go to Home. Frontend only: nothing behind
+  sign-in becomes public. `buildRoutes()` now takes the landing config as a third argument.
 
 ### Fixed (design and user experience)
 
@@ -283,6 +288,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The top bar follows the personal accent: with a Personalize accent its gradient runs through
+  the accent's dark shades (corrected so white text keeps at least 4.5:1); with Brand it keeps the
+  brand stops.
 - **Breaking (frontend kit), redesign to `docs/design-language.md`:**
   - **Look:** calm neutral surfaces with hairlines, a near-black dark mode, a 6/8/12/16/24px
     radius scale, and one floating shadow.

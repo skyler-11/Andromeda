@@ -29,3 +29,14 @@ test('unknown pages show the not-found page inside the app', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
   await expect(navLink(page, 'Users')).toBeVisible()
 })
+
+test('without a landing page (the default), /welcome is an ordinary page behind sign-in', async ({ page }) => {
+  await page.goto('/welcome')
+  await expect(page).toHaveURL(/\/login$/)
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^About / })).toHaveCount(0)
+
+  await signInAsAdmin(page)
+  await page.goto('/welcome')
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+})

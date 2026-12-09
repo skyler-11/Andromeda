@@ -47,14 +47,15 @@ We take principles from other products, never their assets.
 | Links and accent text | `#1F6FC2`, because sky blue text fails contrast on white |
 | Gold | `#B08D3A` for borders and icons only; `#8A6A1F` if gold must carry meaning as text |
 
-Personalize accents replace the sky blue. The brand palette is the default, and other accents keep
-the same rules, including navy text on light fills.
+Personalize accents replace the sky blue, and the top bar's gradient follows the accent's dark
+shades. The brand palette is the default, and other accents keep the same rules, including navy
+text on light fills.
 
 ## Gradients and glow (only these places)
 | Where | Gradient |
 | --- | --- |
-| Top bar | `#181A42` to `#2B2D80` (55%) to `#2F6FB3`, with white text |
-| Sign-in and Home hero | The surface plus a radial starlight glow `rgb(117 192 255 / 0.15)`; on sign-in, a second faint gold glow |
+| Top bar | Brand default: `#181A42` to `#2B2D80` (55%) to `#2F6FB3`, with white text. With a personal accent: the accent's dark shades (about steps 900, 800 and 700, same hue), darkened where needed so the white text keeps 4.5:1; the same in both themes |
+| Sign-in, landing page and Home hero | The surface plus a radial starlight glow `rgb(117 192 255 / 0.15)`; on sign-in and the landing page, a second faint gold glow |
 | Primary button | `#75C0FF` to `#4F9FE8` at 135°, navy text; slightly brighter on hover |
 | Active tab and active navigation item | A soft accent fill (12–16%) with an accent ring or bar; the accent icon and text |
 | Sidebar icon tiles | Tinted tiles, one tint per section, as before |
@@ -164,3 +165,10 @@ The source is `CHANGELOG.md`, versioned with the code.
   info, Security danger. The rail's unreleased group is "Coming next".
 - **Dark for new accounts** needs the backend's preference default to change from `system` to
   `dark`; until then, new accounts follow the operating system once signed in.
+- **Accent top bar:** each stop is corrected until both the white text and the bar's near-white
+  muted text (`#EEF2FA`) reach 4.6:1. Measured on the six palettes and on `#FFFF66`, `#F0F0F0`,
+  `#FF0000` and `#101010`, white gets at least 5.7:1 on every stop (the lightest stop is the end).
+  Very light or very dark accents (yellow, near-white, near-black) give a deep, low-chroma bar.
+- **Landing page (optional):** the hero is the Home hero (`hero-glow`) on the sign-in page
+  background (`auth-glow`, with the gold glow). Text on the glows is primary text; muted text
+  only appears on the tiles and the opaque "What's new" card.

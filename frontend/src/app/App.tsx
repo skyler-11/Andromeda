@@ -12,13 +12,17 @@ import type { AppMeta } from '@/platform/meta/meta.api'
 import { useAppMeta } from '@/platform/meta/meta.hook'
 import { Loading, StartupError } from '@/platform/pages/pages.view'
 import type { FrontendModule } from '@/platform/registry/registry'
+import type { LandingConfig } from '@/platform/landing/landing'
 import { UiProvider } from '@/platform/ui'
 import { routePatternOf, setVitalsRoute } from '@/platform/vitals/vitals'
 
+import { LANDING } from './brand'
 import { buildRoutes } from './routes'
 
-function ReadyApp({ meta, catalog }: { meta: AppMeta; catalog: readonly FrontendModule[] }) {
-  const router = useMemo(() => createBrowserRouter(buildRoutes(meta, catalog)), [meta, catalog])
+type ReadyAppProps = { meta: AppMeta; catalog: readonly FrontendModule[]; landing: LandingConfig | null }
+
+function ReadyApp({ meta, catalog, landing }: ReadyAppProps) {
+  const router = useMemo(() => createBrowserRouter(buildRoutes(meta, catalog, landing)), [meta, catalog, landing])
   useEffect(() => {
     document.title = meta.name
   }, [meta.name])
@@ -46,17 +50,23 @@ function ReadyApp({ meta, catalog }: { meta: AppMeta; catalog: readonly Frontend
   )
 }
 
-function AppContent({ catalog }: { catalog: readonly FrontendModule[] }) {
+function AppContent({ catalog, landing }: Omit<ReadyAppProps, 'meta'>) {
   const state = useAppMeta()
   if (state.status === 'loading') return <Loading />
   if (state.status === 'error') return <StartupError error={state.error} />
-  return <ReadyApp meta={state.meta} catalog={catalog} />
+  return <ReadyApp meta={state.meta} catalog={catalog} landing={landing} />
 }
 
-export function App({ catalog = MODULE_CATALOG }: { catalog?: readonly FrontendModule[] }) {
+type AppProps = {
+  catalog?: readonly FrontendModule[]
+  /** The public landing page (brand.ts `LANDING`); tests pass their own. */
+  landing?: LandingConfig | null
+}
+
+export function App({ catalog = MODULE_CATALOG, landing = LANDING }: AppProps) {
   return (
     <UiProvider>
-      <AppContent catalog={catalog} />
+      <AppContent catalog={catalog} landing={landing} />
     </UiProvider>
   )
 }

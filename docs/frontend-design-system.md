@@ -126,7 +126,7 @@ Components use **semantic tokens**, which switch with the theme:
 | `mark`, `on-mark` | The brand mark (logo monogram) |
 | `scrim` | Dialog and drawer backdrop |
 | `--app-hero`, `--app-glow`, `--app-glow-gold` | Brand moments only: the Home hero and the sign-in glows |
-| `--app-bar-from/-via/-to` | The top bar's gradient stops (same in both themes) |
+| `--app-bar-from/-via/-to` | The top bar's gradient stops (same in both themes); a personal accent replaces them inline |
 
 **Tints.** Each `.tint-<name>` class (`primary`, `secondary`, `neutral`, `info`,
 `success`, `warning`, `danger`) sets five variables that components read with Tailwind's
@@ -170,7 +170,7 @@ it, in `src/app/brand.ts` (`SIGN_IN_TILES`: up to three `{ title, text, icon }`,
 ## Layout and navigation
 
 The shell (`AppShell`) has one 56px top bar in the brand gradient (`topbar`: navy to sky, the same
-in both themes) with white text: the menu button on small screens, the brand mark and app name,
+in both themes; with a personal accent, the accent's dark shades, see Personalize) with white text: the menu button on small screens, the brand mark and app name,
 then the navigation (top layout) or nothing (sidebar layout), then **Personalize** and the account
 menu (**Change password**, **Signed-in devices**, **What's new**, **Help** and **Sign out**).
 Inside the bar the `topbar` utility switches the text, focus-ring and hover tokens to values that
@@ -225,12 +225,16 @@ When the fill differs from the chosen colour in either theme, Personalize says *
 readability** and shows the shades used. `applyAccent()` sets `--color-primary-*` and
 `--accent-*-light|dark` on `<html>` through the CSSOM (allowed by the CSP); `tokens.css` maps them
 onto `--app-action`, `--app-accent`, `--app-ring`, the primary tint and the chart series. The
-secondary colours and the brand mark stay the brand's.
+top bar follows the accent too: `applyAccent()` also sets `--app-bar-from/-via/-to` from the
+accent's steps 900, 800 and 700, each moved darker where needed so the bar's white text and its
+near-white muted text reach 4.6:1 (the bar's hover and active washes only darken). Inline on
+`<html>` they win over the brand stops in `tokens.css` and `brand.css`; the Brand accent removes
+them, so the brand stops apply again. The secondary colours and the brand mark stay the brand's.
 
 - Add or change curated palettes in `ACCENT_PALETTES` (an id and a base colour) and their names in
   `preferences.messages.ts`. The id is stored on the account; unknown ids fall back to the brand.
 - `accent.test.ts` runs every palette and 250 random colours through the full token contrast matrix
-  in both themes; keep it green.
+  in both themes, the top bar's stops included; keep it green.
 
 ## Home page (dashboard)
 
@@ -559,6 +563,32 @@ it for `PasswordTips`.
 - **Bento tiles:** up to three tiles under the card on screens from 768px, from `SIGN_IN_TILES` in
   `src/app/brand.ts` (app-owned; passed down by `app/routes.tsx`, since the platform cannot import
   the app), with primary-tinted icon tiles. Hidden on phones.
+- **About link:** when the app has a landing page, a small "About {app}" link under the form leads
+  back to it.
+
+### Landing page (optional)
+
+An app may add a public landing page at `/welcome` (`platform/landing`). It is **off by default**:
+`LANDING` in `src/app/brand.ts` is `null`, `/welcome` is not registered (it falls to the usual
+sign-in redirect or not-found page) and every behaviour is as described above.
+
+- **Switch it on** by setting `LANDING` to `{ headline, text, tiles, showWhatsNew }` (documented
+  in the file's header; `tiles` has the sign-in tile shape and may reuse `SIGN_IN_TILES`).
+  `App` passes it to `buildRoutes(meta, catalog, landing)`; tests pass their own through
+  `<App landing={…} />`.
+- **What it shows:** the brand mark and app name, a hero (the Home `hero-glow` on the sign-in
+  `auth-glow` page) with the headline, the text and a strong **Sign in** button to `/login`, the
+  tiles on every screen size and, with `showWhatsNew`, the latest released version from
+  `CHANGELOG.md` (version, date and its first four entries with their kind); without it, a
+  decorative constellation around the brand mark. The theme menu stays available. Full width,
+  capped at 1920px like other pages; the route is lazy-loaded with the changelog.
+- **Redirects:** a signed-out visit to exactly `/` and a deliberate sign-out go to `/welcome`; deep
+  links still go to `/login` with the remembered page, so signing in returns there. A signed-in
+  visitor to `/welcome` goes to `/`.
+- **What stays private:** everything else. The page calls only the public `/meta` and the session
+  probe `/auth/me` (both made by every page); it reads nothing behind sign-in. Write only content
+  meant for anyone who can reach the address. Hiding pages is not security: the server enforces it.
+- Web Vitals from `/welcome` are reported like the sign-in page's (route pattern `/welcome`).
 
 ## Signing in: return address
 
@@ -624,7 +654,8 @@ loaded only with those pages.
 
 ## Bundles and code splitting
 
-- Lazy routes: Users, System health, Signed-in devices, Help, What's new, module and feature pages
+- Lazy routes: Users, System health, Signed-in devices, Help, What's new, the optional landing
+  page, module and feature pages
   and the development gallery (`app/lazyPages.view.tsx`, module and feature `*Route.view.tsx`). Home, sign-in and the
   forced password change stay in the main chunk because they are the first screens.
 - Vendor chunks (`vite.config.ts`, `codeSplitting.groups`): `react`, `router`, `headlessui`

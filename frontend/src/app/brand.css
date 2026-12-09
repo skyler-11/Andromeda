@@ -45,7 +45,7 @@
   --color-gold-800: #8a6a1f;
 }
 
-/* The top bar: white text must reach 4.5:1 on every stop. */
+/* The top bar (with the Brand accent; a personal accent uses its own dark shades): white text must reach 4.5:1 on every stop. */
 :root {
   --app-bar-from: #181a42;
   --app-bar-via: var(--color-secondary-700);

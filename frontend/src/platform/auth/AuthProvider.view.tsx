@@ -16,8 +16,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext value={auth}>{children}</AuthContext>
 }
 
+type RequireAuthProps = {
+  children: ReactNode
+  appName?: string
+  /**
+   * An app's public landing page, if it has one: where a signed-out visit to exactly `/` and a
+   * deliberate sign-out go. Unset, both go to sign-in. Deep links always go to sign-in, remembering
+   * the page.
+   */
+  signedOutHome?: string
+}
+
 /** Route guard: signed-out users go to /login; a pending password change blocks everything else. */
-export function RequireAuth({ children, appName }: { children: ReactNode; appName?: string }) {
+export function RequireAuth({ children, appName, signedOutHome }: RequireAuthProps) {
   const { state } = useAuth()
   const { info: maintenance } = useMaintenance()
   const location = useLocation()
@@ -26,7 +37,9 @@ export function RequireAuth({ children, appName }: { children: ReactNode; appNam
   if (state.status === 'signedOut') {
     // After a deliberate sign-out the next person starts at Home; otherwise remember the page
     // and whose it was, so only that user returns to it (see SignInPage).
-    if (state.reason === 'explicit') return <Navigate to="/login" replace />
+    if (state.reason === 'explicit') return <Navigate to={signedOutHome ?? '/login'} replace />
+    // Home itself is not worth remembering: with a landing page, it is the signed-out front door.
+    if (signedOutHome && location.pathname === '/' && !location.search && !location.hash) return <Navigate to={signedOutHome} replace />
     const from = `${location.pathname}${location.search}`
     const userId = state.reason === 'ended' ? state.userId : undefined
     return <Navigate to="/login" replace state={{ from, userId }} />

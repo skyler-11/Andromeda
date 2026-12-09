@@ -133,8 +133,9 @@
 }
 
 /*
- * The brand's fixed gradient stops (top bar). They are the same in both themes: the bar is always
- * a navy-to-sky band with white text.
+ * The brand's gradient stops (top bar). They are the same in both themes: the bar is always a
+ * navy-to-sky band with white text. A personal accent replaces them with its own dark shades,
+ * set inline on <html> (accent.ts), which wins over these `:root` values.
  */
 :root {
   --app-bar-from: #181a42;

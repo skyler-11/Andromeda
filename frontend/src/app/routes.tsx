@@ -11,6 +11,7 @@ import { SetPasswordPage } from '@/platform/auth/SetPassword.view'
 import { SignInPage } from '@/platform/auth/SignIn.view'
 import { NotFoundPage } from '@/platform/errors/ErrorPage.view'
 import { PageErrorBoundary } from '@/platform/errors/PageErrorBoundary.view'
+import { LANDING_PATH, type LandingConfig } from '@/platform/landing/landing'
 import { AppShell } from '@/platform/layout/AppShell.view'
 import { PLATFORM_NAV } from '@/platform/layout/nav'
 import { PersonalizeMenu } from '@/platform/preferences/Personalize.view'
@@ -18,7 +19,7 @@ import type { AppMeta } from '@/platform/meta/meta.api'
 import { Loading } from '@/platform/pages/pages.view'
 import { selectEnabledModules, type FrontendModule } from '@/platform/registry/registry'
 
-import { DevicesRoute, HelpPagesRoute, SystemHealthRoute, UsersRoute, WhatsNewPageRoute } from './lazyPages.view'
+import { DevicesRoute, HelpPagesRoute, LandingPageRoute, SystemHealthRoute, UsersRoute, WhatsNewPageRoute } from './lazyPages.view'
 import { SIGN_IN_TILES } from './brand'
 
 // Development-only component gallery. The condition is a build-time constant, so production
@@ -36,8 +37,11 @@ if (import.meta.env.DEV) {
   })
 }
 
-/** Compose platform, enabled-module and feature routes. Everything except /login needs sign-in. */
-export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): RouteObject[] {
+/**
+ * Compose platform, enabled-module and feature routes. Everything except /login, /set-password
+ * and, when the app has one (`landing`, from brand.ts), the public landing page needs sign-in.
+ */
+export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[], landing: LandingConfig | null): RouteObject[] {
   const modules = selectEnabledModules(catalog, meta.modules)
   const nav = [...PLATFORM_NAV, ...modules.flatMap((module) => module.nav), ...FEATURE_NAV]
   const icons = Object.assign(
@@ -47,15 +51,30 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): 
     FEATURE_DASHBOARD_ICONS,
   )
   const retention = modules.flatMap((module) => (module.retention ? [{ name: module.name, Panel: module.retention }] : []))
+  const landingPath = landing ? LANDING_PATH : undefined
+  // Public and outside RequireAuth; without a landing page the address is not registered at all.
+  const landingRoutes: RouteObject[] = landing
+    ? [
+        {
+          path: LANDING_PATH,
+          element: (
+            <PageErrorBoundary standalone>
+              <LandingPageRoute appName={meta.name} config={landing} />
+            </PageErrorBoundary>
+          ),
+        },
+      ]
+    : []
   return [
     {
       path: '/login',
       element: (
         <PageErrorBoundary standalone>
-          <SignInPage appName={meta.name} tiles={SIGN_IN_TILES} />
+          <SignInPage appName={meta.name} tiles={SIGN_IN_TILES} aboutPath={landingPath} />
         </PageErrorBoundary>
       ),
     },
+    ...landingRoutes,
     // Public and outside RequireAuth: reached from an emailed link, signed in or not.
     {
       path: '/set-password',
@@ -68,7 +87,7 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): 
     {
       path: '/',
       element: (
-        <RequireAuth appName={meta.name}>
+        <RequireAuth appName={meta.name} signedOutHome={landingPath}>
           <AppShell appName={meta.name} version={meta.version} nav={nav} account={<AccountMenu version={meta.version} />} personalize={<PersonalizeMenu />} />
         </RequireAuth>
       ),

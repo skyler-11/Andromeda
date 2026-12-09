@@ -1,6 +1,6 @@
-import { LockClosedIcon, UserIcon } from '@heroicons/react/20/solid'
+import { ArrowLeftIcon, LockClosedIcon, UserIcon } from '@heroicons/react/20/solid'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 
 import { ApiError } from '@/platform/api/client'
 import { MAINTENANCE_CODE } from '@/platform/maintenance/maintenance.messages'
@@ -49,9 +49,11 @@ type SignInPageProps = {
   appName: string
   /** The app's bento tiles (src/app/brand.ts), shown under the card on wide screens. */
   tiles?: readonly AuthTile[]
+  /** The app's public landing page, if it has one: a small link back to it under the form. */
+  aboutPath?: string
 }
 
-export function SignInPage({ appName, tiles }: SignInPageProps) {
+export function SignInPage({ appName, tiles, aboutPath }: SignInPageProps) {
   const { state, signIn } = useAuth()
   const location = useLocation()
   const [failure, setFailure] = useState<Failure>()
@@ -110,6 +112,14 @@ export function SignInPage({ appName, tiles }: SignInPageProps) {
           {pending ? TEXT.submitting : waiting ? TEXT.waiting(waitSeconds) : TEXT.submit}
         </Button>
       </form>
+      {aboutPath && (
+        <p className="mt-6 text-center text-sm">
+          <Link to={aboutPath} className="inline-flex items-center gap-1 rounded-sm font-medium text-accent underline-offset-2 hover:underline">
+            <ArrowLeftIcon aria-hidden="true" className="size-4" />
+            {TEXT.about(appName)}
+          </Link>
+        </p>
+      )}
     </AuthLayout>
   )
 }

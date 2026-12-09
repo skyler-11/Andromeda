@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 
+import type { LandingConfig } from '@/platform/landing/landing'
 import { Loading } from '@/platform/pages/pages.view'
 import type { RetentionPanel } from '@/platform/system/RetentionTab.view'
 
@@ -9,6 +10,16 @@ const UserManagementPage = lazy(() => import('@/platform/users/Users.view').then
 const HelpPages = lazy(() => import('@/help/HelpRoute.view').then((module) => ({ default: module.HelpRoute })))
 const WhatsNew = lazy(() => import('./WhatsNewRoute.view').then((module) => ({ default: module.WhatsNewRoute })))
 const DevicesPage = lazy(() => import('@/platform/sessions/Devices.view').then((module) => ({ default: module.DevicesPage })))
+const Landing = lazy(() => import('./LandingRoute.view').then((module) => ({ default: module.LandingRoute })))
+
+/** The optional public landing page: only apps that set `LANDING` load it. */
+export function LandingPageRoute({ appName, config }: { appName: string; config: LandingConfig }) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Landing appName={appName} config={config} />
+    </Suspense>
+  )
+}
 
 export function SystemHealthRoute({ modules, retention }: { modules: readonly string[]; retention: readonly RetentionPanel[] }) {
   return (

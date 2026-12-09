@@ -146,3 +146,34 @@ describe('derived accents', () => {
     expect(root.getAttribute('style') ?? '').toBe('')
   })
 })
+
+describe('top bar stops', () => {
+  const BAR = ['--app-bar-from', '--app-bar-via', '--app-bar-to'] as const
+  const stopsOf = (color: string) => {
+    const accent = deriveAccent(color)
+    if (!accent) throw new Error(`not a colour: ${color}`)
+    return [accent.bar.from, accent.bar.via, accent.bar.to]
+  }
+
+  it.each([...ACCENT_PALETTES.map((palette) => palette.base), '#ffff66', '#f0f0f0', '#ff0000', '#101010'])(
+    'keep white text at 4.5:1 or more on every stop for %s',
+    (color) => {
+      for (const stop of stopsOf(color)) expect(contrast('#ffffff', stop)).toBeGreaterThanOrEqual(4.5)
+    },
+  )
+
+  it('run from the accent\u2019s dark shades in its hue, deep to lighter', () => {
+    const [from = '', via = '', to = ''] = stopsOf('#e11d48')
+    const lightness = [from, via, to].map((stop) => hexToOklch(stop).l)
+    expect(lightness).toEqual([...lightness].sort((a, b) => a - b))
+    for (const stop of [from, via, to]) expect(Math.abs(hexToOklch(stop).h - hexToOklch('#e11d48').h)).toBeLessThan(10)
+  })
+
+  it('are set on <html> with an accent and removed with the brand, so the brand stops apply again', () => {
+    const root = document.createElement('div')
+    applyAccent(deriveAccent('#ffff66'), root)
+    for (const name of BAR) expect(root.style.getPropertyValue(name)).toMatch(/^#[0-9a-f]{6}$/)
+    applyAccent(null, root)
+    for (const name of BAR) expect(root.style.getPropertyValue(name)).toBe('')
+  })
+})
