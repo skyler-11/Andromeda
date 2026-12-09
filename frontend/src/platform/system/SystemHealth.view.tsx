@@ -48,7 +48,7 @@ export function SystemHealthPage({ modules = [], retention = [] }: SystemHealthP
     retention: { label: TEXT.tabs.retention, icon: TrashIcon, content: <RetentionTab panels={retention} /> },
   }
   return (
-    <div className="space-y-6">
+    <div className="space-y-section">
       <PageHeader title={TEXT.title} description={TEXT.description} />
       <Tabs
         label={TEXT.tabs.label}

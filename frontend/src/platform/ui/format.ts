@@ -21,6 +21,11 @@ export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString()
 }
 
+/** The calendar date only, in the user's locale, e.g. for when a record was created. */
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString()
+}
+
 /**
  * A native `datetime-local` value ("2026-12-09T14:30"), which is the user's local time, as ISO-8601
  * UTC for the API; undefined when empty or invalid.

@@ -8,6 +8,7 @@ import {
 } from '@heroicons/react/24/outline'
 import type { ReactNode } from 'react'
 
+import { useDocumentTitle } from '@/platform/layout/documentTitle.hook'
 import { AuthLayout } from '@/platform/auth/AuthLayout.view'
 import { Button, ButtonLink, ErrorReference, IconTile, type Tint } from '@/platform/ui'
 import type { IconComponent } from '@/platform/ui/icon'
@@ -28,6 +29,7 @@ type ErrorPageProps = {
 
 /** Shared layout of every error page: the status code, one <h1>, an explanation, actions and a reference. */
 export function ErrorPage({ text, icon, tint = 'neutral', actions, reference, standalone = false }: ErrorPageProps) {
+  useDocumentTitle(text.title)
   const content = (
     <section className="mx-auto flex max-w-md flex-col items-center text-center">
       <IconTile icon={icon} tint={tint} size="lg" />

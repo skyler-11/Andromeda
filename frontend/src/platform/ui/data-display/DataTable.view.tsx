@@ -3,6 +3,8 @@ import { lazy, Suspense, useCallback, useId, useMemo, useState, type ReactNode }
 
 import { cn } from '@/platform/ui/cn'
 import { Spinner } from '@/platform/ui/core/Spinner.view'
+import { staggerStyle } from '@/platform/ui/motion'
+import { useFirstReveal } from '@/platform/ui/motion.hook'
 import { UI_TEXT } from '@/platform/ui/ui.messages'
 
 import { RowActions, type RowAction } from './RowActions.view'
@@ -60,6 +62,8 @@ export type DataTableProps<T> = {
    * keep cells to one line.
    */
   virtualize?: { rowHeight: number }
+  /** Rows to highlight, e.g. those ticked for a bulk action; the checkbox still states the selection. */
+  isRowSelected?: (row: T) => boolean
   className?: string
 }
 
@@ -91,8 +95,8 @@ function SortHeader({ header, direction, onClick }: { header: ReactNode; directi
 const VirtualBody = lazy(() => import('./VirtualBody.view'))
 
 // Opaque header cells so the sticky header hides rows scrolling beneath it.
-const headClass = 'sticky top-0 z-10 h-9 border-b border-border bg-surface px-4 text-xs font-medium whitespace-nowrap text-fg-muted'
-const cellClass = 'px-4 py-2 align-middle'
+const headClass = 'sticky top-0 z-10 h-control border-b border-border bg-surface px-cell-x text-xs font-medium whitespace-nowrap text-fg-muted'
+const cellClass = 'px-cell-x py-cell-y align-middle'
 
 /**
  * Accessible table (Linear density): hairline frame, sticky header, rows of the user's density,
@@ -117,6 +121,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
   )
   const captionId = useId()
   const virtual = props.virtualize && props.maxHeight ? props.virtualize : undefined
+  // The first rows to arrive slide in one after another (not virtual rows, not under reduced motion).
+  const reveal = useFirstReveal(shown.length > 0) && !virtual
 
   function toggleSort(key: string) {
     const direction: SortDirection = sort?.key === key && sort.direction === 'ascending' ? 'descending' : 'ascending'
@@ -201,13 +207,19 @@ export function DataTable<T>(props: DataTableProps<T>) {
   )
 
   function renderRow(row: T, index: number) {
+    const selected = props.isRowSelected?.(row) ?? false
     return (
       <tr
         key={rowKey(row)}
         aria-rowindex={virtual ? index + 2 : undefined}
-        className="h-row border-t border-border transition-colors first:border-t-0 hover:bg-row-hover"
+        data-selected={selected || undefined}
+        className={cn(
+          'h-row border-t border-border transition-colors first:border-t-0',
+          selected ? 'bg-accent-quiet' : 'hover:bg-row-hover',
+          reveal && 'animate-row-enter',
+        )}
         // Virtual rows have one fixed height, so offsets stay exact without measuring each row.
-        style={virtual ? { height: virtual.rowHeight } : undefined}
+        style={virtual ? { height: virtual.rowHeight } : reveal ? staggerStyle(index) : undefined}
       >
         {columns.map((column) =>
           column.rowHeader ? (
@@ -221,7 +233,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
           ),
         )}
         {hasActions && (
-          <td className="px-3 py-1 align-middle">
+          <td className="px-[calc(var(--spacing-cell-x)-4px)] py-[calc(var(--spacing-cell-y)/2)] align-middle">
             <div className="flex justify-end gap-0.5">
               {rowActions ? <RowActions actions={rowActions(row)} rowLabel={props.rowLabel?.(row) ?? String(rowKey(row))} compact={compact} /> : actions?.(row)}
             </div>

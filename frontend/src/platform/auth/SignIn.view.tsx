@@ -2,6 +2,7 @@ import { ArrowLeftIcon, LockClosedIcon, UserIcon } from '@heroicons/react/20/sol
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 
+import { useDocumentTitle } from '@/platform/layout/documentTitle.hook'
 import { ApiError } from '@/platform/api/client'
 import { MAINTENANCE_CODE } from '@/platform/maintenance/maintenance.messages'
 import { MaintenanceSignInNotice } from '@/platform/maintenance/Maintenance.view'
@@ -54,6 +55,7 @@ type SignInPageProps = {
 }
 
 export function SignInPage({ appName, tiles, aboutPath }: SignInPageProps) {
+  useDocumentTitle(TEXT.pageTitle)
   const { state, signIn } = useAuth()
   const location = useLocation()
   const [failure, setFailure] = useState<Failure>()

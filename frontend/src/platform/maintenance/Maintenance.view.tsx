@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 
 import { useAuth } from '@/platform/auth/auth.hook'
 import { AuthLayout } from '@/platform/auth/AuthLayout.view'
+import { useDocumentTitle } from '@/platform/layout/documentTitle.hook'
 import { Alert, Button, cn, IconTile } from '@/platform/ui'
 
 import { useMaintenance } from './maintenance.hook'
@@ -12,6 +13,7 @@ import { MAINTENANCE_TEXT as TEXT } from './maintenance.messages'
 
 /** Shown instead of the app to non-administrators while maintenance is on; returns by itself. */
 export function MaintenancePage({ appName }: { appName: string }) {
+  useDocumentTitle(TEXT.pageTitle)
   const { info, refresh } = useMaintenance()
   const { signOut } = useAuth()
   const [checking, setChecking] = useState(false)

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { errorCode, toastFailure } from '@/platform/auth/form'
+import { useDocumentTitle } from '@/platform/layout/documentTitle.hook'
 import { Button, PageHeader, useConfirm, useToast } from '@/platform/ui'
 import { relativeTime } from '@/platform/ui/format'
 
@@ -16,6 +17,7 @@ const STALE_CODES: readonly (string | undefined)[] = [SESSION_ERROR_CODES.curren
 
 /** `/account/sessions`: the signed-in user's own sessions, with sign-out for the others. */
 export function DevicesPage() {
+  useDocumentTitle(TEXT.title)
   const list = useSessionList(['mine'], listMySessions)
   const toast = useToast()
   const confirm = useConfirm()
@@ -66,7 +68,7 @@ export function DevicesPage() {
     )
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-section">
       <PageHeader
         title={TEXT.title}
         description={TEXT.description}

@@ -59,7 +59,7 @@ const JOB_COLUMNS: Column<JobInfo>[] = [
 
 function StatCard({ icon: Icon, label, value, detail }: { icon: IconComponent; label: string; value: ReactNode; detail: ReactNode }) {
   return (
-    <Card className="space-y-3 p-5">
+    <Card className="space-y-3 p-card">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-fg-muted">{label}</p>
         <Icon aria-hidden="true" className="size-5 shrink-0 text-fg-muted" />
@@ -74,7 +74,7 @@ function Overview({ data, metrics }: { data: SystemStatus; metrics: MetricsRemot
   const { app, database, latestBackup } = data
   const live = metrics.state.status === 'ready' ? metrics.state.data : undefined
   return (
-    <div className="space-y-6">
+    <div className="space-y-section">
       {live && <OpenAlertsBanner count={live.openAlerts} />}
       {live ? (
         <SignalCards metrics={live} />
@@ -88,7 +88,7 @@ function Overview({ data, metrics }: { data: SystemStatus; metrics: MetricsRemot
       ) : (
         <Skeleton lines={3} label={MONITORING_TEXT.signals.loading} />
       )}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-item sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={ServerStackIcon} label={TEXT.cards.version} value={app.version} detail={TEXT.cards.platform(app.platformVersion)} />
         <StatCard
           icon={ClockIcon}
@@ -109,9 +109,9 @@ function Overview({ data, metrics }: { data: SystemStatus; metrics: MetricsRemot
         />
       </div>
       <p className="text-sm text-fg-muted">{TEXT.cards.modules(data.modules)}</p>
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-section xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <MaintenancePanel initial={data.maintenance} />
-        <div className="space-y-6">
+        <div className="space-y-section">
           <Card>
             <CardHeader title={TEXT.latestBackup} />
             <CardBody className="space-y-1 text-sm">

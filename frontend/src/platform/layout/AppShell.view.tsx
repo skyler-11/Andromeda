@@ -11,9 +11,10 @@ import { usePreferences } from '@/platform/preferences/preferences.hook'
 import type { NavItem } from '@/platform/registry/registry'
 import { BrandMark, cn, IconButton, PAGE_GUTTERS, PAGE_WIDTH, ThemeToggle } from '@/platform/ui'
 
+import { useDocumentTitle } from './documentTitle.hook'
 import { useSidebarCollapsed } from './layout.hook'
 import { LAYOUT_TEXT } from './layout.messages'
-import { navGroupsFor, type NavGroup } from './nav'
+import { navGroupsFor, navItemFor, type NavGroup } from './nav'
 import { SidebarNav } from './SidebarNav.view'
 import { TopNav } from './TopNav.view'
 
@@ -99,6 +100,8 @@ export function AppShell({ appName, nav, account, personalize, version }: AppShe
   const [collapsed, toggleCollapsed] = useSidebarCollapsed()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
+  // Every page with a nav entry is titled after it; a page's own useDocumentTitle wins.
+  useDocumentTitle(navItemFor(nav, location.pathname)?.label, { fallback: true })
 
   return (
     <div className="min-h-screen text-fg">
@@ -161,7 +164,7 @@ export function AppShell({ appName, nav, account, personalize, version }: AppShe
         )}
         <div className="min-w-0 flex-1">
           <MaintenanceBanner linkToSystem={hasRole(user.role, 'SUPER_ADMIN')} contentClassName={CONTENT} />
-          <main id="main" tabIndex={-1} className={cn(CONTENT, 'pt-8 pb-16 focus-visible:outline-none')}>
+          <main id="main" tabIndex={-1} className={cn(CONTENT, 'pt-[calc(var(--spacing-section)+8px)] pb-16 focus-visible:outline-none')}>
             {/* Keyed by path so each page fades in when the route changes. */}
             <div key={location.pathname} className="animate-page-in">
               <PageErrorBoundary resetKey={location.pathname}>

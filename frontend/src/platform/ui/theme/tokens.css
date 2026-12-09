@@ -130,6 +130,14 @@
   --accent-on-action-dark: var(--color-secondary-950);
   --accent-text-dark: var(--color-primary-400);
   --accent-ring-dark: var(--color-primary-400);
+  /*
+   * The accent's calm companion (inactive Administration tiles in the sidebar). Without a personal
+   * accent it is the brand's secondary tint, so the default sidebar looks as it always has.
+   */
+  --accent-companion-fg-light: var(--color-secondary-700);
+  --accent-companion-tone-light: var(--color-secondary-400);
+  --accent-companion-fg-dark: var(--color-secondary-200);
+  --accent-companion-tone-dark: var(--color-secondary-400);
 }
 
 /*
@@ -228,6 +236,8 @@
   --app-tint-secondary-soft: color-mix(in srgb, var(--color-secondary-400) 10%, var(--app-surface));
   --app-tint-secondary-solid: var(--color-secondary-700);
   --app-tint-secondary-on-solid: var(--color-white);
+  --app-tint-companion-fg: var(--accent-companion-fg-light);
+  --app-tint-companion-tile: color-mix(in srgb, var(--accent-companion-tone-light) 16%, var(--app-surface));
   --app-tint-neutral-fg: var(--color-neutral-600);
   --app-tint-neutral-tile: var(--color-neutral-100);
   --app-tint-neutral-soft: var(--color-neutral-50);
@@ -330,6 +340,8 @@
   --app-tint-secondary-soft: color-mix(in srgb, var(--color-secondary-400) 16%, var(--app-surface));
   --app-tint-secondary-solid: var(--color-secondary-300);
   --app-tint-secondary-on-solid: var(--color-secondary-950);
+  --app-tint-companion-fg: var(--accent-companion-fg-dark);
+  --app-tint-companion-tile: color-mix(in srgb, var(--accent-companion-tone-dark) 28%, var(--app-surface));
   --app-tint-neutral-fg: var(--color-neutral-300);
   --app-tint-neutral-tile: color-mix(in srgb, var(--color-neutral-400) 16%, var(--app-surface));
   --app-tint-neutral-soft: color-mix(in srgb, var(--color-neutral-400) 8%, var(--app-surface));
@@ -427,24 +439,52 @@
   --color-mark: var(--app-mark);
   --color-on-mark: var(--app-on-mark);
   --color-scrim: var(--app-scrim);
-  /* Density (Personalize): the root's data-density switches these. */
+  /* Density (Personalize): the root's data-density switches these (h-row, px-cell-x, size-tile…). */
   --spacing-row: var(--density-row);
   --spacing-item: var(--density-item);
+  --spacing-cell-x: var(--density-cell-x);
+  --spacing-cell-y: var(--density-cell-y);
+  --spacing-control: var(--density-control);
+  --spacing-control-sm: var(--density-control-sm);
+  --spacing-card: var(--density-card);
+  --spacing-nav: var(--density-nav);
+  --spacing-tile: var(--density-tile);
+  --spacing-section: var(--density-section);
 }
 
 /*
  * Density. Comfortable is the default; `data-density="compact"` on <html> (from the account's
- * preferences, or the local copy before /auth/me answers) tightens lists and tables. Touch
- * targets stay at least 24px in both (WCAG 2.2).
+ * preferences, or the local copy before /auth/me answers) tightens the whole workspace. Touch
+ * targets stay at least 24px in both (WCAG 2.2 target size): the smallest, control-sm, is 28px.
+ *   row         table and log rows            cell-x/y   table cell padding
+ *   item        list rows, menu items (half)  control    buttons and inputs; control-sm small and icon buttons
+ *   card        card padding                  nav, tile  sidebar entry height and its icon tile
+ *   section     gaps between a page's blocks, tab panels, page header
  */
 :root {
   --density-row: 44px;
   --density-item: 12px;
+  --density-cell-x: 16px;
+  --density-cell-y: 8px;
+  --density-control: 36px;
+  --density-control-sm: 32px;
+  --density-card: 20px;
+  --density-nav: 40px;
+  --density-tile: 32px;
+  --density-section: 24px;
 }
 
 [data-density='compact'] {
   --density-row: 36px;
   --density-item: 8px;
+  --density-cell-x: 12px;
+  --density-cell-y: 4px;
+  --density-control: 32px;
+  --density-control-sm: 28px;
+  --density-card: 16px;
+  --density-nav: 32px;
+  --density-tile: 28px;
+  --density-section: 16px;
 }
 
 /*
@@ -534,6 +574,17 @@
   --tint-on-solid: var(--app-tint-info-on-solid);
 }
 
+/*
+ * The sidebar's calm partner of the accent (inactive Administration tiles; accent.ts derives it).
+ * It has only a tile and an icon colour: an active entry always switches to the accent's fill.
+ */
+.tint-companion {
+  --tint-fg: var(--app-tint-companion-fg);
+  --tint-tile: var(--app-tint-companion-tile);
+  --tint-solid: var(--app-tint-primary-solid);
+  --tint-on-solid: var(--app-tint-primary-on-solid);
+}
+
 /* Depth: hairlines inside the workspace; one soft shadow for floating layers only (menus,
    dialogs, toasts, the sign-in card). */
 @utility shadow-float {
@@ -611,131 +662,9 @@
   scrollbar-width: thin;
 }
 
-/*
- * Motion. Three durations and one easing per direction: `standard` for state changes (hover,
- * colour, size), `enter` (decelerate) for things appearing, `exit` (accelerate) for things leaving.
- * `transition` and `transition-colors` default to standard; menus, dialogs and drawers use the
- * `motion-*` utilities below with Headless UI's `transition` prop, so they animate in and out.
- * base.css turns motion off under prefers-reduced-motion.
- */
-:root {
-  --motion-standard: 200ms;
-  --motion-enter: 300ms;
-  --motion-exit: 200ms;
-}
-
-@utility duration-standard {
-  transition-duration: var(--motion-standard);
-}
-@utility duration-enter {
-  transition-duration: var(--motion-enter);
-}
-@utility duration-exit {
-  transition-duration: var(--motion-exit);
-}
-
-/* Headless UI transitions (data-closed / data-enter / data-leave), in and out. */
-@utility motion-pop {
-  transition-property: opacity, transform;
-  transition-duration: var(--motion-enter);
-  transition-timing-function: var(--ease-enter);
-  &[data-closed] {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-  &[data-leave] {
-    transition-duration: var(--motion-exit);
-    transition-timing-function: var(--ease-exit);
-  }
-}
-@utility motion-fade {
-  transition-property: opacity;
-  transition-duration: var(--motion-enter);
-  transition-timing-function: var(--ease-enter);
-  &[data-closed] {
-    opacity: 0;
-  }
-  &[data-leave] {
-    transition-duration: var(--motion-exit);
-    transition-timing-function: var(--ease-exit);
-  }
-}
-@utility motion-drawer {
-  transition-property: transform;
-  transition-duration: var(--motion-enter);
-  transition-timing-function: var(--ease-enter);
-  &[data-closed] {
-    transform: translateX(-100%);
-  }
-  &[data-leave] {
-    transition-duration: var(--motion-exit);
-    transition-timing-function: var(--ease-exit);
-  }
-}
-
+/* Type families. Motion (durations, easings, keyframes and animation utilities) lives in motion.css. */
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Plus Jakarta Sans', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
-  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
-  --default-transition-duration: var(--motion-standard);
-  --default-transition-timing-function: var(--ease-standard);
-  --animate-page-in: page-in var(--motion-enter) var(--ease-enter) both;
-  --animate-rise: rise 600ms var(--ease-enter) both;
-  --animate-toast-in: toast-in var(--motion-enter) var(--ease-enter) both;
-  --animate-toast-out: toast-out var(--motion-exit) var(--ease-exit) both;
-  --animate-fade-in: fade-in var(--motion-enter) var(--ease-enter) both;
-  --animate-fade-out: fade-out var(--motion-exit) var(--ease-exit) both;
-  --animate-shake: shake 420ms var(--ease-standard) both;
-
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-  }
-  @keyframes fade-out {
-    to {
-      opacity: 0;
-    }
-  }
-  @keyframes page-in {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-  }
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(14px);
-    }
-  }
-  @keyframes toast-in {
-    from {
-      opacity: 0;
-      transform: translateY(12px) scale(0.98);
-    }
-  }
-  @keyframes toast-out {
-    to {
-      opacity: 0;
-      transform: translateY(8px) scale(0.98);
-    }
-  }
-  @keyframes shake {
-    0%,
-    100% {
-      transform: translateX(0);
-    }
-    20%,
-    60% {
-      transform: translateX(-6px);
-    }
-    40%,
-    80% {
-      transform: translateX(6px);
-    }
-  }
 }

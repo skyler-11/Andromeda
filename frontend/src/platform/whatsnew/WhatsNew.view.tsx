@@ -2,6 +2,7 @@ import { SparklesIcon } from '@heroicons/react/24/outline'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 
+import { useDocumentTitle } from '@/platform/layout/documentTitle.hook'
 import { cardClasses, EmptyState, PageHeader } from '@/platform/ui'
 
 import { newSince, parseChangelog } from './changelog'
@@ -24,12 +25,13 @@ export function WhatsNewPage({ changelog, version }: { changelog: string; versio
   const fresh = useMemo(() => newSince(releases, lastSeen), [releases, lastSeen])
   const { version: slug } = useParams()
   useEffect(() => markSeen(), [markSeen])
+  useDocumentTitle(TEXT.title)
 
   const header = <PageHeader title={TEXT.title} description={TEXT.description(version)} />
 
   if (releases.length === 0) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-section">
         {header}
         <div className={cardClasses()}>
           <EmptyState icon={SparklesIcon} title={TEXT.emptyTitle} description={TEXT.emptyMessage} />
@@ -46,9 +48,9 @@ export function WhatsNewPage({ changelog, version }: { changelog: string; versio
   const release = releases[index]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-section">
       {header}
-      <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[20rem_minmax(0,60rem)]">
+      <div className="grid items-start gap-section lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[20rem_minmax(0,60rem)]">
         <ReleaseRail releases={releases} selected={release?.slug ?? ''} fresh={fresh} />
         {release ? (
           <ReleasePanel key={release.slug} release={release} fresh={fresh.has(release.slug)} newer={releases[index - 1]} older={releases[index + 1]} />

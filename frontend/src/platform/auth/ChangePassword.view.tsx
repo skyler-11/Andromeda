@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
 import { SESSIONS_TEXT } from '@/platform/sessions/sessions.messages'
+import { useDocumentTitle } from '@/platform/layout/documentTitle.hook'
 import { Alert, Button, Card, CardBody, CardFooter, CardHeader, cardClasses, cn, Field, Input, PageHeader } from '@/platform/ui'
 
 import { useAuth } from './auth.hook'
@@ -68,6 +69,7 @@ function PasswordFields({ failure, done }: { failure?: Failure; done: boolean })
 
 /** `forced` renders the standalone page shown while the server requires a password change. */
 export function ChangePasswordPage({ forced = false, appName }: { forced?: boolean; appName?: string }) {
+  useDocumentTitle(TEXT.title)
   const { signOut } = useAuth()
   const { failure, done, pending, submit } = useChangePassword()
   const submitButton = (
@@ -93,9 +95,9 @@ export function ChangePasswordPage({ forced = false, appName }: { forced?: boole
 
   // A readable form column with the rules and tips beside it on wide screens (under it on small ones).
   return (
-    <div className="space-y-6">
+    <div className="space-y-section">
       <PageHeader title={TEXT.title} description={TEXT.description} />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,45rem)_minmax(18rem,26rem)]">
+      <div className="grid items-start gap-section lg:grid-cols-[minmax(0,45rem)_minmax(18rem,26rem)]">
         <Card>
           <form onSubmit={submit}>
             <CardHeader title={TEXT.cardTitle} description={TEXT.cardDescription} />
@@ -105,7 +107,7 @@ export function ChangePasswordPage({ forced = false, appName }: { forced?: boole
             <CardFooter>{submitButton}</CardFooter>
           </form>
         </Card>
-        <div className={cn(cardClasses(), 'p-5')}>
+        <div className={cn(cardClasses(), 'p-card')}>
           <PasswordTips
             change
             footer={

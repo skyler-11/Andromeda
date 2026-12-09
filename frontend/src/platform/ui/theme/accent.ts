@@ -35,6 +35,12 @@ type Roles = {
   ring: string
 }
 
+/**
+ * A quieter partner of the accent: the same hue at lower chroma. `tone` tints the tile (tokens.css
+ * mixes it into the surface, as it does the brand's secondary 400); `fg` is the icon on it.
+ */
+export type Companion = { fg: string; tone: string }
+
 export type DerivedAccent = {
   /** The colour the user asked for. */
   base: string
@@ -43,6 +49,8 @@ export type DerivedAccent = {
   dark: Roles
   /** The top bar's far end (the brand navy start stays), the same in both themes: the bar always has white text. */
   barEnd: string
+  /** The calm companion for inactive Administration tiles in the sidebar, per theme. */
+  companion: Record<'light' | 'dark', Companion>
   /** True when a theme uses a lighter or darker version of `base` to stay readable. */
   adjusted: boolean
 }
@@ -162,6 +170,27 @@ export function scaleFrom(base: string): Record<Step, string> {
   return Object.fromEntries(STEPS.map((step) => [step, oklchToHex({ l: LIGHTNESS[step], c: c * CHROMA[step], h })])) as Record<Step, string>
 }
 
+/** How much of the accent's chroma the companion keeps: the same hue, clearly calmer. */
+const COMPANION_CHROMA = 0.5
+
+/**
+ * The accent's companion for one theme. The tile mixes the calm 400 into the surface at the same
+ * strength tokens.css uses for the brand's secondary tile (16% light, 28% dark); the icon starts
+ * from the calm 700 (light) or 200 (dark), like the secondary tint, and moves in lightness until
+ * it keeps 3:1 (WCAG 1.4.11) on its tile and on every surface the sidebar uses.
+ */
+function companionFor(theme: 'light' | 'dark', base: string): Companion {
+  const { c, h } = hexToOklch(base)
+  const calm = (step: Step) => oklchToHex({ l: LIGHTNESS[step], c: c * CHROMA[step] * COMPANION_CHROMA, h })
+  const tone = calm(400)
+  const against =
+    theme === 'light'
+      ? [mix(tone, LIGHT.surface, 0.16), LIGHT.surface, LIGHT.canvas, LIGHT.muted]
+      : [mix(tone, DARK.surface, 0.28), DARK.inset, DARK.canvas, DARK.surface, DARK.raised, DARK.muted, DARK.rowHover]
+  const fg = nearestPassing(calm(theme === 'light' ? 700 : 200), (hex) => meets(hex, against, UI_MIN))
+  return { fg, tone }
+}
+
 /** Derive the full accent from one colour. Returns null for anything that is not `#RRGGBB`. */
 export function deriveAccent(color: string): DerivedAccent | null {
   const base = normalizeHex(color)
@@ -169,7 +198,15 @@ export function deriveAccent(color: string): DerivedAccent | null {
   const scale = scaleFrom(base)
   const light = rolesFor('light', base, scale)
   const dark = rolesFor('dark', base, scale)
-  return { base, scale, light, dark, barEnd: barEndFrom(scale), adjusted: light.action !== base || dark.action !== base }
+  return {
+    base,
+    scale,
+    light,
+    dark,
+    barEnd: barEndFrom(scale),
+    companion: { light: companionFor('light', base), dark: companionFor('dark', base) },
+    adjusted: light.action !== base || dark.action !== base,
+  }
 }
 
 /** The accent a saved preference asks for, or null for the brand colours. */
@@ -197,6 +234,8 @@ export function accentProperties(accent: DerivedAccent): Record<string, string> 
     for (const role of Object.keys(ROLE_NAMES) as (keyof Roles)[]) properties[`--accent-${ROLE_NAMES[role]}-${theme}`] = roles[role]
     // The fill itself is the 3:1 boundary, so the edge is the fill.
     properties[`--accent-action-edge-${theme}`] = roles.action
+    properties[`--accent-companion-fg-${theme}`] = accent.companion[theme].fg
+    properties[`--accent-companion-tone-${theme}`] = accent.companion[theme].tone
   }
   properties['--app-bar-to'] = accent.barEnd
   return properties
@@ -204,7 +243,7 @@ export function accentProperties(accent: DerivedAccent): Record<string, string> 
 
 const ALL_PROPERTIES = [
   ...STEPS.map((step) => `--color-primary-${step}`),
-  ...['light', 'dark'].flatMap((theme) => [...Object.values(ROLE_NAMES), 'action-edge'].map((role) => `--accent-${role}-${theme}`)),
+  ...['light', 'dark'].flatMap((theme) => [...Object.values(ROLE_NAMES), 'action-edge', 'companion-fg', 'companion-tone'].map((role) => `--accent-${role}-${theme}`)),
   // Inline on <html>, it wins over the brand stop in tokens.css and brand.css (`:root`).
   '--app-bar-to',
 ]

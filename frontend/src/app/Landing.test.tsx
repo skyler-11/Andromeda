@@ -82,7 +82,7 @@ describe('without a landing page (LANDING = null)', { timeout: 20000 }, () => {
 })
 
 describe('the template default', { timeout: 20000 }, () => {
-  it('ships with the sample landing page on, without release notes', async () => {
+  it('ships with the sample landing page on, with the latest release notes', async () => {
     expect(BRAND_LANDING).not.toBeNull()
     window.history.pushState({}, '', '/')
     stubSession()
@@ -91,7 +91,7 @@ describe('the template default', { timeout: 20000 }, () => {
       await screen.findByRole('heading', { level: 1, name: BRAND_LANDING?.headline }, { timeout: 10000 }),
     ).toBeInTheDocument()
     expect(window.location.pathname).toBe('/welcome')
-    expect(screen.queryByRole('list', { name: 'Highlights of the latest release' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('list', { name: 'Highlights of the latest release' })).toBeInTheDocument()
   })
 })
 

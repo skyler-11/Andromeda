@@ -1,4 +1,6 @@
 export const LANDING_TEXT = {
+  /** The browser tab's title. */
+  pageTitle: 'Welcome',
   signIn: 'Sign in',
   signInHint: 'Use the account your administrator gave you.',
   tilesLabel: 'About this app',

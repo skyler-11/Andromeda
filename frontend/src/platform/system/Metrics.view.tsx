@@ -106,7 +106,7 @@ export function PerformanceTab() {
   return (
     <RemoteSection remote={{ ...remote, reload }}>
       {(data) => (
-        <div className="space-y-6">
+        <div className="space-y-section">
           <LiveMetrics metrics={metrics} />
           <section aria-labelledby="timings-heading" className="space-y-3">
             <div className="space-y-1">

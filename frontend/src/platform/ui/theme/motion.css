@@ -1,0 +1,676 @@
+/*
+ * Motion: durations, easings, keyframes and the `animate-*` utilities (docs/design-language.md,
+ * "Motion"). Imported after tokens.css by src/index.css.
+ *
+ * Rules every animation here keeps:
+ * - It moves only transform and opacity (shimmer and the hero aurora move a background; drawn
+ *   strokes move stroke-dashoffset; the accordion animates height, for small panels only).
+ * - It runs once, except loaders and the quiet hero decorations; every animation pauses while the
+ *   tab is hidden (`html[data-page-hidden]`, set by watchPageVisibility in platform/ui/motion.ts).
+ * - Under prefers-reduced-motion entrances become a short fade, exits a short fade-out and the
+ *   rest stops (the block at the end of this file). motion.test.ts checks both.
+ *
+ * Durations: instant (80ms, presses), fast (150ms, small exits and hovers), standard or base
+ * (200ms, state changes), enter (300ms, things appearing), exit (200ms, things leaving),
+ * slow (400ms, large surfaces), slower (600ms, hero entrances and data reveals).
+ * Easings: standard (state changes), enter (decelerate, appearing), exit (accelerate, leaving),
+ * spring (a gentle overshoot for dialogs, menus and popovers; never for large surfaces).
+ */
+:root {
+  --motion-instant: 80ms;
+  --motion-fast: 150ms;
+  --motion-standard: 200ms;
+  --motion-base: var(--motion-standard);
+  --motion-enter: 300ms;
+  --motion-exit: 200ms;
+  --motion-slow: 400ms;
+  --motion-slower: 600ms;
+  /* The delay between staggered items; lists set --stagger-index (0, 1, 2, …) on each item. */
+  --stagger-step: 40ms;
+}
+
+@utility duration-instant {
+  transition-duration: var(--motion-instant);
+}
+@utility duration-fast {
+  transition-duration: var(--motion-fast);
+}
+@utility duration-standard {
+  transition-duration: var(--motion-standard);
+}
+@utility duration-enter {
+  transition-duration: var(--motion-enter);
+}
+@utility duration-exit {
+  transition-duration: var(--motion-exit);
+}
+@utility duration-slow {
+  transition-duration: var(--motion-slow);
+}
+
+/*
+ * Headless UI transitions (data-closed / data-enter / data-leave), in and out. Pop (menus,
+ * dialogs, popovers) springs in and leaves quickly; fade (backdrops) and drawer do not overshoot.
+ */
+@utility motion-pop {
+  transition-property: opacity, transform;
+  transition-duration: var(--motion-enter);
+  transition-timing-function: var(--ease-spring);
+  &[data-closed] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  &[data-leave] {
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-exit);
+  }
+}
+@utility motion-fade {
+  transition-property: opacity;
+  transition-duration: var(--motion-enter);
+  transition-timing-function: var(--ease-enter);
+  &[data-closed] {
+    opacity: 0;
+  }
+  &[data-leave] {
+    transition-duration: var(--motion-exit);
+    transition-timing-function: var(--ease-exit);
+  }
+}
+@utility motion-drawer {
+  transition-property: transform;
+  transition-duration: var(--motion-enter);
+  transition-timing-function: var(--ease-enter);
+  &[data-closed] {
+    transform: translateX(-100%);
+  }
+  &[data-leave] {
+    transition-duration: var(--motion-exit);
+    transition-timing-function: var(--ease-exit);
+  }
+}
+
+/* A pressed control sinks slightly; buttons use it (no change under reduced motion). */
+@utility press {
+  &:active:not(:disabled, [aria-disabled='true']) {
+    transform: scale(0.98);
+    transition-duration: var(--motion-instant);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not(:disabled, [aria-disabled='true']) {
+      transform: none;
+    }
+  }
+}
+
+/* Loading placeholder: a soft band of light sweeps across a muted bar. */
+@utility skeleton-shimmer {
+  background-color: var(--app-surface-muted);
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklab, var(--app-fg) 7%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  background-position: 150% 0;
+  background-repeat: no-repeat;
+}
+
+/* The slow light behind a hero's glow: two faint glows drifting; place it inside an `isolate` hero. */
+@utility hero-aurora {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(30rem 18rem at 30% 20%, var(--app-glow), transparent 70%),
+    radial-gradient(26rem 16rem at 70% 80%, var(--app-glow), transparent 70%);
+  background-size: 160% 160%;
+  opacity: 0.55;
+}
+
+@theme {
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-spring: cubic-bezier(0.32, 1.3, 0.6, 1);
+  --default-transition-duration: var(--motion-standard);
+  --default-transition-timing-function: var(--ease-standard);
+
+  /* Enter and exit. */
+  --animate-fade-in: fade-in var(--motion-enter) var(--ease-enter) both;
+  --animate-fade-out: fade-out var(--motion-exit) var(--ease-exit) both;
+  --animate-fade-up: fade-up var(--motion-enter) var(--ease-enter) both;
+  --animate-fade-down: fade-down var(--motion-enter) var(--ease-enter) both;
+  --animate-fade-left: fade-left var(--motion-enter) var(--ease-enter) both;
+  --animate-fade-right: fade-right var(--motion-enter) var(--ease-enter) both;
+  --animate-scale-in: scale-in var(--motion-enter) var(--ease-enter) both;
+  --animate-scale-out: scale-out var(--motion-exit) var(--ease-exit) both;
+  --animate-slide-in-top: slide-in-top var(--motion-slow) var(--ease-enter) both;
+  --animate-slide-in-bottom: slide-in-bottom var(--motion-slow) var(--ease-enter) both;
+  --animate-slide-in-left: slide-in-left var(--motion-slow) var(--ease-enter) both;
+  --animate-slide-in-right: slide-in-right var(--motion-slow) var(--ease-enter) both;
+  --animate-page-in: page-in var(--motion-enter) var(--ease-enter) both;
+  --animate-page-out: page-out var(--motion-exit) var(--ease-exit) both;
+  --animate-rise: rise var(--motion-slower) var(--ease-enter) both;
+
+  /* Lists: set --stagger-index on each item (staggerStyle); the delay comes from the rule below @theme. */
+  --animate-list-item-in: list-item-in var(--motion-enter) var(--ease-enter) both;
+  --animate-row-enter: row-enter var(--motion-standard) var(--ease-enter) both;
+
+  /* Feedback: once per event (soft pulse and ping three times, to point at something new). */
+  --animate-shake: shake 420ms var(--ease-standard) both;
+  --animate-headshake: headshake 600ms var(--ease-standard) both;
+  --animate-wobble: wobble 700ms var(--ease-standard) both;
+  --animate-heartbeat: heartbeat 1200ms var(--ease-standard) both;
+  --animate-attention: attention var(--motion-slower) var(--ease-standard) both;
+  --animate-soft-pulse: soft-pulse 2s var(--ease-standard) 3;
+  --animate-soft-ping: soft-ping 1.4s var(--ease-exit) 3;
+
+  /* Loading: only these repeat (with the hero decorations). */
+  --animate-spin-slow: rotate-turn 3s linear infinite;
+  --animate-dot-bounce: dot-bounce 1.2s var(--ease-standard) infinite;
+  --animate-dot-pulse: dot-pulse 1.2s var(--ease-standard) infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-indeterminate: indeterminate 1.4s var(--ease-standard) infinite;
+  --animate-progress-fill: progress-fill var(--motion-slower) var(--ease-enter) both;
+
+  /* Data: bars grow from their baseline, strokes draw (give the path pathLength="1"). */
+  --animate-bar-grow: bar-grow var(--motion-slower) var(--ease-enter) both;
+  --animate-bar-grow-x: bar-grow-x var(--motion-slower) var(--ease-enter) both;
+  --animate-draw-in: draw-in 900ms var(--ease-standard) both;
+  --animate-check-draw: draw-in var(--motion-slow) var(--ease-enter) 120ms both;
+
+  /* Overlays (Headless UI panels use motion-pop / motion-fade above instead). */
+  --animate-dialog-in: dialog-in var(--motion-enter) var(--ease-spring) both;
+  --animate-dialog-out: dialog-out var(--motion-fast) var(--ease-exit) both;
+  --animate-toast-in: toast-in var(--motion-enter) var(--ease-enter) both;
+  --animate-toast-out: toast-out var(--motion-exit) var(--ease-exit) both;
+  --animate-toast-in-right: toast-in-right var(--motion-enter) var(--ease-enter) both;
+  --animate-toast-out-right: toast-out-right var(--motion-exit) var(--ease-exit) both;
+  --animate-toast-in-left: toast-in-left var(--motion-enter) var(--ease-enter) both;
+  --animate-toast-out-left: toast-out-left var(--motion-exit) var(--ease-exit) both;
+  --animate-toast-in-down: toast-in-down var(--motion-enter) var(--ease-enter) both;
+  --animate-toast-out-up: toast-out-up var(--motion-exit) var(--ease-exit) both;
+  --animate-accordion-down: accordion-down var(--motion-standard) var(--ease-enter) both;
+  --animate-accordion-up: accordion-up var(--motion-fast) var(--ease-exit) both;
+
+  /* Decorative: hero backgrounds only, slow and faint. */
+  --animate-float-sm: float-sm 6s ease-in-out infinite alternate;
+  --animate-float-md: float-md 8s ease-in-out infinite alternate;
+  --animate-float-lg: float-lg 10s ease-in-out infinite alternate;
+  --animate-aurora: aurora 28s ease-in-out infinite alternate;
+  --animate-gradient-shift: gradient-shift 14s ease-in-out infinite alternate;
+  --animate-orbit: orbit 40s linear infinite;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes fade-down {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+  @keyframes fade-left {
+    from {
+      opacity: 0;
+      transform: translateX(8px);
+    }
+  }
+  @keyframes fade-right {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+  }
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+  @keyframes scale-out {
+    to {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+  @keyframes slide-in-top {
+    from {
+      transform: translateY(-100%);
+    }
+  }
+  @keyframes slide-in-bottom {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes slide-in-right {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes page-out {
+    to {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @keyframes list-item-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes row-enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    20%,
+    60% {
+      transform: translateX(-6px);
+    }
+    40%,
+    80% {
+      transform: translateX(6px);
+    }
+  }
+  @keyframes headshake {
+    0%,
+    50%,
+    100% {
+      transform: translateX(0) rotateY(0);
+    }
+    10% {
+      transform: translateX(-5px) rotateY(-8deg);
+    }
+    22% {
+      transform: translateX(4px) rotateY(6deg);
+    }
+    35% {
+      transform: translateX(-2px) rotateY(-3deg);
+    }
+  }
+  @keyframes wobble {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    20% {
+      transform: rotate(-3deg);
+    }
+    40% {
+      transform: rotate(2deg);
+    }
+    60% {
+      transform: rotate(-1deg);
+    }
+    80% {
+      transform: rotate(0.5deg);
+    }
+  }
+  @keyframes heartbeat {
+    0%,
+    40%,
+    100% {
+      transform: scale(1);
+    }
+    14%,
+    30% {
+      transform: scale(1.08);
+    }
+    22% {
+      transform: scale(1);
+    }
+  }
+  @keyframes attention {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    35% {
+      transform: scale(1.04);
+    }
+    70% {
+      transform: scale(0.99);
+    }
+  }
+  @keyframes soft-pulse {
+    50% {
+      opacity: 0.55;
+    }
+  }
+  @keyframes soft-ping {
+    from {
+      opacity: 0.6;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(2.2);
+    }
+  }
+  @keyframes rotate-turn {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  @keyframes dot-bounce {
+    0%,
+    70%,
+    100% {
+      transform: translateY(0);
+    }
+    35% {
+      transform: translateY(-40%);
+    }
+  }
+  @keyframes dot-pulse {
+    0%,
+    70%,
+    100% {
+      opacity: 0.35;
+      transform: scale(0.85);
+    }
+    35% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 150% 0;
+    }
+    to {
+      background-position: -50% 0;
+    }
+  }
+  @keyframes indeterminate {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+  @keyframes progress-fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes bar-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes bar-grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes draw-in {
+    from {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.96);
+    }
+  }
+  @keyframes dialog-out {
+    to {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+  }
+  @keyframes toast-out {
+    to {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+  @keyframes toast-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+  @keyframes toast-out-right {
+    to {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+  @keyframes toast-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
+  @keyframes toast-out-left {
+    to {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
+  @keyframes toast-in-down {
+    from {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
+  }
+  @keyframes toast-out-up {
+    to {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
+  }
+  @keyframes accordion-down {
+    from {
+      height: 0;
+      opacity: 0;
+    }
+    to {
+      height: var(--accordion-height, auto);
+    }
+  }
+  @keyframes accordion-up {
+    from {
+      height: var(--accordion-height, auto);
+    }
+    to {
+      height: 0;
+      opacity: 0;
+    }
+  }
+  @keyframes float-sm {
+    to {
+      transform: translateY(-4px);
+    }
+  }
+  @keyframes float-md {
+    to {
+      transform: translateY(-8px);
+    }
+  }
+  @keyframes float-lg {
+    to {
+      transform: translateY(-12px);
+    }
+  }
+  @keyframes aurora {
+    from {
+      background-position: 0% 0%;
+    }
+    to {
+      background-position: 100% 100%;
+    }
+  }
+  @keyframes gradient-shift {
+    from {
+      background-position: 0% 50%;
+    }
+    to {
+      background-position: 100% 50%;
+    }
+  }
+  @keyframes orbit {
+    from {
+      transform: rotate(0) translateX(var(--orbit-radius, 3rem)) rotate(0);
+    }
+    to {
+      transform: rotate(1turn) translateX(var(--orbit-radius, 3rem)) rotate(-1turn);
+    }
+  }
+}
+
+/*
+ * Stagger. The delay must be computed on the item itself: inside the --animate-* tokens above,
+ * var(--stagger-index) would be resolved once on :root (always 0). Unlayered, so it beats the
+ * utility's shorthand; the delay stops growing after 12 items.
+ */
+[style*='--stagger-index'] {
+  animation-delay: calc(min(var(--stagger-index, 0), 12) * var(--stagger-step));
+}
+
+/* Nothing animates in a hidden tab (set by watchPageVisibility). */
+html[data-page-hidden] *,
+html[data-page-hidden] ::before,
+html[data-page-hidden] ::after {
+  animation-play-state: paused !important;
+}
+
+/*
+ * Reduced motion. Transitions finish at once and nothing repeats; entrances become a short fade,
+ * exits a short fade-out, and feedback, loaders and decorations stand still. motion.test.ts checks
+ * that every `--animate-*` above is listed in one of these groups.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-fade-in,
+  .animate-fade-up,
+  .animate-fade-down,
+  .animate-fade-left,
+  .animate-fade-right,
+  .animate-scale-in,
+  .animate-slide-in-top,
+  .animate-slide-in-bottom,
+  .animate-slide-in-left,
+  .animate-slide-in-right,
+  .animate-page-in,
+  .animate-rise,
+  .animate-list-item-in,
+  .animate-row-enter,
+  .animate-dialog-in,
+  .animate-toast-in,
+  .animate-toast-in-right,
+  .animate-toast-in-left,
+  .animate-toast-in-down,
+  .animate-accordion-down {
+    animation-name: fade-in !important;
+    animation-duration: var(--motion-fast) !important;
+    animation-timing-function: linear !important;
+    animation-delay: 0s !important;
+  }
+
+  .animate-fade-out,
+  .animate-scale-out,
+  .animate-page-out,
+  .animate-dialog-out,
+  .animate-toast-out,
+  .animate-toast-out-right,
+  .animate-toast-out-left,
+  .animate-toast-out-up,
+  .animate-accordion-up {
+    animation-name: fade-out !important;
+    animation-duration: var(--motion-fast) !important;
+    animation-timing-function: linear !important;
+    animation-delay: 0s !important;
+  }
+
+  .animate-shake,
+  .animate-headshake,
+  .animate-wobble,
+  .animate-heartbeat,
+  .animate-attention,
+  .animate-soft-pulse,
+  .animate-soft-ping,
+  .animate-spin-slow,
+  .animate-dot-bounce,
+  .animate-dot-pulse,
+  .animate-shimmer,
+  .animate-indeterminate,
+  .animate-progress-fill,
+  .animate-bar-grow,
+  .animate-bar-grow-x,
+  .animate-draw-in,
+  .animate-check-draw,
+  .animate-float-sm,
+  .animate-float-md,
+  .animate-float-lg,
+  .animate-aurora,
+  .animate-gradient-shift,
+  .animate-orbit {
+    animation: none !important;
+  }
+}

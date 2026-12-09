@@ -5,6 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 
 import { Highlighted } from '@/platform/content/Highlighted.view'
 import { MarkdownContent } from '@/platform/content/Markdown.view'
+import { useDocumentTitle } from '@/platform/layout/documentTitle.hook'
 import { Breadcrumb, cardClasses, cn, EmptyState, PageHeader, SearchInput } from '@/platform/ui'
 
 import { HELP_TEXT as TEXT } from './help.messages'
@@ -103,7 +104,7 @@ function HelpIndex({ pages }: { pages: readonly HelpPage[] }) {
           <ul ref={listRef} aria-label={TEXT.searchLabel} className="space-y-3" onKeyDown={onResultKeys}>
             {hits.map(({ page, snippet }) => (
               <li key={page.slug}>
-                <Link to={pageLink(page.slug, query)} className={cn(cardClasses({ interactive: true }), 'block p-5')}>
+                <Link to={pageLink(page.slug, query)} className={cn(cardClasses({ interactive: true }), 'block p-card')}>
                   <span className="block font-semibold text-fg">
                     <Highlighted text={page.title} terms={terms} />
                   </span>
@@ -149,7 +150,7 @@ function HelpArticle({ page, pages }: { page: HelpPage; pages: readonly HelpPage
   const query = params.get('q') ?? ''
   const terms = useMemo(() => searchTerms(query), [query])
   return (
-    <article className="space-y-6">
+    <article className="space-y-section">
       <PageHeader
         eyebrow={
           <Breadcrumb
@@ -160,12 +161,12 @@ function HelpArticle({ page, pages }: { page: HelpPage; pages: readonly HelpPage
         description={page.summary}
       />
       {/* A readable column, with more topics beside it on wide screens. */}
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,52rem)_minmax(16rem,22rem)]">
+      <div className="grid items-start gap-section xl:grid-cols-[minmax(0,52rem)_minmax(16rem,22rem)]">
         <div className={cn(cardClasses(), 'px-6 py-6 sm:px-8')}>
           <MarkdownContent highlight={terms}>{page.body}</MarkdownContent>
         </div>
         {related.length > 0 && (
-          <nav aria-labelledby="help-more-topics" className={cn(cardClasses(), 'p-5')}>
+          <nav aria-labelledby="help-more-topics" className={cn(cardClasses(), 'p-card')}>
             <h2 id="help-more-topics" className="text-section text-fg">
               {TEXT.moreTopics}
             </h2>
@@ -195,8 +196,9 @@ function HelpArticle({ page, pages }: { page: HelpPage; pages: readonly HelpPage
 /** `/help` and `/help/:slug`: searchable, role-aware help built from the app's Markdown pages. */
 export function HelpCenter({ pages }: { pages: readonly HelpPage[] }) {
   const { slug } = useParams()
+  const page = slug ? pages.find((candidate) => candidate.slug === slug) : undefined
+  useDocumentTitle(slug ? [page?.title ?? TEXT.notFoundTitle, TEXT.title] : TEXT.title)
   if (!slug) return <HelpIndex pages={pages} />
-  const page = pages.find((candidate) => candidate.slug === slug)
   if (!page) {
     return (
       <EmptyState

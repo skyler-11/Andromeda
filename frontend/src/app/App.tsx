@@ -7,6 +7,7 @@ import { SessionQueryProvider } from '@/platform/auth/SessionQueryProvider.view'
 import { PreferencesProvider } from '@/platform/preferences/PreferencesProvider.view'
 import { ReconnectingBanner } from '@/platform/connection/ReconnectingBanner.view'
 import { setReportingAppVersion } from '@/platform/errors/reporting'
+import { setDocumentAppName } from '@/platform/layout/documentTitle.hook'
 import { MaintenanceProvider } from '@/platform/maintenance/MaintenanceProvider.view'
 import type { AppMeta } from '@/platform/meta/meta.api'
 import { useAppMeta } from '@/platform/meta/meta.hook'
@@ -24,7 +25,7 @@ type ReadyAppProps = { meta: AppMeta; catalog: readonly FrontendModule[]; landin
 function ReadyApp({ meta, catalog, landing }: ReadyAppProps) {
   const router = useMemo(() => createBrowserRouter(buildRoutes(meta, catalog, landing)), [meta, catalog, landing])
   useEffect(() => {
-    document.title = meta.name
+    setDocumentAppName(meta.name)
   }, [meta.name])
   useEffect(() => {
     // Browser error reports name the version they came from.

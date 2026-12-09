@@ -4,7 +4,7 @@
  * - primary: the action colour (sky blue). Buttons fill with step 400 to 500 with navy
  *   (secondary-950) text; links use 700 in light mode and 400 in dark mode; focus rings 600 / 400.
  * - secondary: the navy. Its darkest steps are the dark theme's surfaces (975 inset, 950 page,
- *   900 surface, 800 raised); 700 is the brand mark and the middle of the top bar.
+ *   900 surface, 800 raised); 700 is the monogram brand mark and the middle of the top bar.
  * - gold: a rare highlight for borders, badges, icons and hover; never for text labels.
  * - the top bar's gradient stops, below.
  *
@@ -12,6 +12,11 @@
  * src/platform/ui/theme/tokens.css follow automatically; semantic variables such as --app-action
  * can also be overridden here in `:root, .light` or `.dark` blocks.
  * After changing colours run `npm test`: src/app/brand.test.ts checks text and focus contrast.
+ *
+ * App icon: frontend/public/brand-mark.svg (the mark in the app; delete it for a monogram of the
+ * app's initials on secondary 700) and the favicon, the same drawing: favicon.svg, favicon-32.png
+ * and apple-touch-icon.png (180px, square: iOS rounds it). They are static files, not generated:
+ * replace them keeping the names and re-export the two PNGs (docs/frontend-design-system.md).
  */
 
 @theme {

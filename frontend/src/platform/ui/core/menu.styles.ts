@@ -7,7 +7,7 @@ export const menuPanelClasses =
 /** One menu row; the keyboard/hover highlight is a neutral fill. */
 export const menuItemClasses = (tone: 'default' | 'danger' = 'default') =>
   cn(
-    'flex w-full items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-left text-sm data-disabled:cursor-not-allowed data-disabled:opacity-60',
+    'flex w-full items-center gap-2.5 rounded-sm px-2.5 py-[calc(var(--spacing-item)/2)] text-left text-sm data-disabled:cursor-not-allowed data-disabled:opacity-60',
     'data-focus:bg-surface-muted',
     tone === 'danger' ? 'text-danger-soft-fg' : 'text-fg',
   )

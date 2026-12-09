@@ -35,6 +35,8 @@ type DropdownProps = {
   variant?: ButtonVariant
   size?: ButtonSize
   iconOnly?: boolean
+  /** Disables the trigger, e.g. while the chosen action runs. */
+  disabled?: boolean
   align?: 'start' | 'end'
   className?: string
 }
@@ -66,11 +68,12 @@ function ItemContent({ item }: { item: ItemBase }) {
 }
 
 /** Menu button: Enter/Space/arrows open it, arrows move, Escape closes and refocuses the trigger. */
-export function Dropdown({ trigger, ariaLabel, items, variant = 'ghost', size, iconOnly = false, align = 'end', className }: DropdownProps) {
+export function Dropdown({ trigger, ariaLabel, items, variant = 'ghost', size, iconOnly = false, disabled, align = 'end', className }: DropdownProps) {
   return (
     <Menu>
       <MenuButton
         aria-label={ariaLabel}
+        disabled={disabled}
         className={cn(iconOnly ? iconButtonClasses({ variant, size }) : buttonClasses({ variant, size }), className)}
       >
         {trigger}

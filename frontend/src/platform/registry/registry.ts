@@ -16,7 +16,7 @@ export type NavItem = {
   section?: NavSection
   /** Lowest role that sees the entry. Hiding is a convenience; the backend enforces access. */
   minRole?: Role
-  /** Tint of the sidebar's icon tile; defaults to the section's (Main: primary, Administration: secondary). */
+  /** Tint of the sidebar's icon tile while inactive; defaults to the section's (Main: primary, Administration: a calm companion of the accent). The active entry always uses the accent. */
   accent?: Tint
   /** One line shown on the home page's quick-link card. */
   description?: string

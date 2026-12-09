@@ -24,7 +24,9 @@ is not SemVer, or when `PLATFORM_VERSION` has no dated `ANDROMEDA_CHANGELOG.md` 
   Removed, Fixed, Security.
 - Describe behavior that exists and was checked. Do not list planned work.
 - The template repository never edits `CHANGELOG.md`, `backend/app/version.py` or the
-  `version` fields of the manifests after creating them. Those belong to each app.
+  `version` fields of the manifests after creating them. Those belong to each app. The one
+  exception is `CHANGELOG.md`'s sample content: user-facing notes of the template's own history, so
+  What's new and the landing page show real notes in the template.
 
 ## Releasing the template
 
@@ -40,7 +42,7 @@ Same steps, using `CHANGELOG.md`, `APP_VERSION` plus both manifest versions, and
 
 ## Starting an app from the template
 
-The app keeps `CHANGELOG.md` empty under `## [Unreleased]` and its version at `0.1.0` until its
-first release. `platformVersion` shows which template release the app is built on; after merging
+The app replaces the sample notes in `CHANGELOG.md` with an empty `## [Unreleased]` and keeps its
+version at `0.1.0` until its first release. `platformVersion` shows which template release the app is built on; after merging
 template updates from the `template` remote, read `ANDROMEDA_CHANGELOG.md` for what changed.
 Because template tags are prefixed `andromeda-`, fetching them never clashes with app tags.

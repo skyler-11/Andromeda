@@ -21,6 +21,9 @@ the app's own colours.
 - Six ready-made palettes look good in both themes.
 - **Custom** lets you pick any colour, with the colour picker or as a hex code such as `#2563eb`.
 
+In the navigation, the page you are on gets a solid tile in the accent, and the icons of the
+**Administration** pages use a calmer shade of the same colour.
+
 Some colours would make text or controls hard to read. The app then uses a lighter or darker shade
 of your colour and says **Adjusted for readability**, showing the shades it uses in light and dark
 mode.
@@ -35,4 +38,11 @@ On small screens the navigation always opens from the menu button.
 ## Density
 
 - **Comfortable** (the default) gives lists and tables room to breathe.
-- **Compact** shows more rows on the screen at once.
+- **Compact** fits more on the screen at once. It tightens:
+  - table rows and their cells, and the buttons in them;
+  - buttons, text boxes and menus;
+  - the padding of cards and the space between them;
+  - the entries of the sidebar navigation and their icons;
+  - the tabs and the space between sections of a page.
+
+Text keeps its size, and every button and link stays large enough to tap or click comfortably.

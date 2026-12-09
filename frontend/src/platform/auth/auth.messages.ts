@@ -3,6 +3,8 @@ export const AUTH_LAYOUT_TEXT = {
 } as const
 
 export const SIGN_IN_TEXT = {
+  /** The browser tab's title. */
+  pageTitle: 'Sign in',
   title: 'Welcome back',
   subtitle: (appName: string) => `Sign in to ${appName}`,
   help: 'Use the account your administrator gave you.',
@@ -46,6 +48,8 @@ export const PASSWORD_MIN_LENGTH = 12
 
 export const SET_PASSWORD_TEXT = {
   checking: 'Checking your link…',
+  /** The browser tab's title. */
+  pageTitle: 'Set password',
   title: 'Set your password',
   forAccount: (displayName: string, username: string) => `Set a password for ${displayName} (${username})`,
   newPassword: 'New password',

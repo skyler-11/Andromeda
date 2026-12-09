@@ -132,6 +132,9 @@ const MUTED_SURFACES = SURFACES.filter((surface) => !['--app-accent-quiet', '--a
 /** Tint hues used by badges, empty-state tiles and the sidebar's section tiles. */
 export const TINTS = ['primary', 'secondary', 'neutral', 'success', 'warning', 'danger', 'info']
 
+/** Surfaces the sidebar's tiles sit on (the column, a hovered or open entry). */
+const SIDEBAR_SURFACES = ['--app-canvas', '--app-surface', '--app-surface-muted', '--app-surface-raised', '--app-inset', '--app-row-hover']
+
 /** Key foreground/background pairs every theme must satisfy, with the WCAG minimum for each. */
 export const CONTRAST_PAIRS: { fg: string; bg: string; min: number }[] = [
   ...SURFACES.flatMap((bg) => [
@@ -176,6 +179,8 @@ export const CONTRAST_PAIRS: { fg: string; bg: string; min: number }[] = [
     // Text on the filled tint, e.g. a "New" pill.
     { fg: `--app-tint-${tint}-on-solid`, bg: `--app-tint-${tint}-solid`, min: TEXT },
   ]),
+  // The accent's calm companion (inactive Administration tiles): an icon, so 3:1 on its tile and the column.
+  ...['--app-tint-companion-tile', ...SIDEBAR_SURFACES].map((bg) => ({ fg: '--app-tint-companion-fg', bg, min: UI })),
 ]
 
 const BAR_STOPS = ['--app-bar-from', '--app-bar-via', '--app-bar-to']

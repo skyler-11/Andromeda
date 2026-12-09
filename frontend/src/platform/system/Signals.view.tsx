@@ -2,7 +2,7 @@ import { ArrowPathIcon, BellAlertIcon } from '@heroicons/react/20/solid'
 import { Link } from 'react-router'
 
 import { toastFailure } from '@/platform/auth/form'
-import { Badge, Button, Card, CardBody, CardHeader, useToast, type Tint } from '@/platform/ui'
+import { Badge, Button, Card, CardBody, CardHeader, useCountUp, useToast, type Tint } from '@/platform/ui'
 
 import {
   APDEX_TINTS,
@@ -24,14 +24,26 @@ import { systemTabSearch } from './system.tabs'
 const TEXT = MONITORING_TEXT.signals
 const DEPS = MONITORING_TEXT.dependencies
 
-type SignalCardProps = { label: string; value: string; hour: string; badge?: { tint: Tint; text: string } }
+type Counted = { value: number; format: (value: number) => string }
+type SignalCardProps = { label: string; value: string; hour: string; badge?: { tint: Tint; text: string }; count?: Counted }
 
-function SignalCard({ label, value, hour, badge }: SignalCardProps) {
+/** Counts up to the number once when the card first shows; readers get the exact value. */
+function CountedValue({ value, format }: Counted) {
+  const shown = useCountUp(value, { decimals: 1 })
+  return (
+    <>
+      <span aria-hidden="true">{format(shown)}</span>
+      <span className="sr-only">{format(value)}</span>
+    </>
+  )
+}
+
+function SignalCard({ label, value, hour, badge, count }: SignalCardProps) {
   return (
     <Card className="min-w-0 space-y-2 p-4 sm:p-5">
       <p className="text-sm font-medium text-fg-muted">{label}</p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-display text-xl font-bold text-fg tabular-nums sm:text-2xl">{value}</span>
+        <span className="font-display text-xl font-bold text-fg tabular-nums sm:text-2xl">{count ? <CountedValue {...count} /> : value}</span>
         {badge && (
           <Badge dot tone={badge.tint}>
             {badge.text}
@@ -58,8 +70,13 @@ export function SignalCards({ metrics }: { metrics: Metrics }) {
         </h2>
         <p className="text-xs text-fg-muted tabular-nums">{TEXT.inFlight(metrics.inFlight)}</p>
       </div>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <SignalCard label={TEXT.requests} value={formatPerMinute(recent.requestsPerMinute)} hour={TEXT.hour(formatPerMinute(hour.requestsPerMinute))} />
+      <div className="grid grid-cols-2 gap-item xl:grid-cols-4">
+        <SignalCard
+          label={TEXT.requests}
+          value={formatPerMinute(recent.requestsPerMinute)}
+          count={{ value: recent.requestsPerMinute, format: formatPerMinute }}
+          hour={TEXT.hour(formatPerMinute(hour.requestsPerMinute))}
+        />
         <SignalCard
           label={TEXT.errorRate}
           value={rate(recent)}
@@ -69,6 +86,7 @@ export function SignalCards({ metrics }: { metrics: Metrics }) {
         <SignalCard
           label={TEXT.p95}
           value={formatLatency(recent.p95Ms)}
+          count={recent.p95Ms === null ? undefined : { value: recent.p95Ms, format: formatLatency }}
           hour={TEXT.hour(formatLatency(hour.p95Ms))}
           badge={recent.p95Ms !== null && recent.p95Ms >= SLOW_P95_MS ? { tint: 'warning', text: TEXT.slow } : undefined}
         />

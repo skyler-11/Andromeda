@@ -11,6 +11,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Per-page browser tab titles ("{Page} · {App}") through `useDocumentTitle`; a page's navigation
+  label is its default title.
+- A sample app icon (a spiral galaxy) used as the `BrandMark` in the app and as the favicon:
+  `public/brand-mark.svg`, `favicon.svg`, and 32 px and apple-touch PNGs. Replace the files to
+  re-brand; without `brand-mark.svg` the mark falls back to the app's initials.
+- `DataTable` `isRowSelected` highlights selected rows (the Users screen's ticked rows).
+- Success toasts draw their check mark in.
+- A motion system (`platform/ui/theme/motion.css`): duration and easing tokens, enter/exit, list
+  and row stagger, feedback, loading, data (count-up, bar-grow, draw-in), overlay and subtle hero
+  animations; `useCountUp` and `useFirstReveal`; a Motion section in `/dev/ui`. Reduced motion
+  turns them off and decorative loops pause in hidden tabs.
+
 - The current user now includes `session: {idleExpiresAt, expiresAt}`, the deadlines of the session
   making the request, so the web UI can warn before a session ends.
 - Session expiry warning in the web UI. Two minutes (`SESSION_WARNING_LEAD_SECONDS`) before the
@@ -304,10 +316,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Sidebar tiles follow the personal accent: the active entry in every section uses the accent's
+  solid tile, and inactive Administration tiles use a calm companion of the accent (the brand
+  lavender when no accent is set).
+- Compact density now tightens rows, cells, controls, cards, sidebar entries, tabs and section
+  gaps (it only reached table rows before), keeping targets at least 24 px.
 - The landing page at `/welcome` is on by default, with neutral sample content in `LANDING`
   (`frontend/src/app/brand.ts`). A signed-out `/` and a deliberate sign-out now land there. Set
   `LANDING = null` to go straight to sign-in as before. `SessionExpiryWarning` gains `extendable`,
-  `endsAt`, `onDismiss`, `pending` and `error`, and is now wired into the app.
+  `endsAt`, `onDismiss`, `pending` and `error`, and is now wired into the app. The sample landing
+  page shows the latest release's highlights (`showWhatsNew: true`).
+- `BrandMark` shows the app icon from `public/brand-mark.svg` instead of the app's initials.
 - The top bar follows the personal accent: the bar keeps the brand navy start and middle, and its
   far end becomes a dark shade of the Personalize accent (corrected so white text keeps at least
   4.5:1); with Brand it keeps the brand stops.
@@ -331,8 +350,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - **Logs tab:** System Health shows the server log, filtered by level, text or request ID, and
     the Errors tab links to it.
 - Housekeeping before the template is adopted:
-  - the app's `CHANGELOG.md` is back to an empty `[Unreleased]`, as `docs/RELEASING.md`
-    requires; "What's new" shows its empty state until an app records its own changes;
+  - the app's `CHANGELOG.md` ships user-facing notes written from the template's real history, so
+    "What's new" has content to show; a new app replaces them with its own (`docs/RELEASING.md`);
   - `tools/check_sizes.py` warns, in CI and locally, about files over about 400 lines and
     Python functions over about 50, without failing the build;
   - sign-in throttling moved from `auth/service.py` to `auth/throttle.py`, and `create_app`

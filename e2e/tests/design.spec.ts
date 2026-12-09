@@ -64,7 +64,7 @@ test('the top bar is the brand gradient with white text', async ({ page }) => {
   const tints = await page.getByRole('navigation', { name: 'Main' }).locator('li[data-accent]').evaluateAll((items) => [
     ...new Set(items.map((item) => item.getAttribute('data-accent'))),
   ])
-  expect(tints).toEqual(['primary', 'secondary'])
+  expect(tints).toEqual(['primary', 'companion'])
 })
 
 test('System health tabs are pills with a sliding indicator and full keyboard support', async ({ page }) => {

@@ -4,7 +4,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'dan
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-sm border font-medium whitespace-nowrap transition select-none ' +
+  'inline-flex items-center justify-center gap-2 rounded-sm border font-medium whitespace-nowrap transition select-none press ' +
   'disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60'
 
 const variants: Record<ButtonVariant, string> = {
@@ -18,8 +18,9 @@ const variants: Record<ButtonVariant, string> = {
 }
 
 const sizes: Record<ButtonSize, string> = {
-  sm: 'min-h-8 px-3 text-sm',
-  md: 'min-h-9 px-3.5 text-sm',
+  // The density's control heights: 32/36px comfortable, 28/32px compact.
+  sm: 'min-h-control-sm px-3 text-sm',
+  md: 'min-h-control px-3.5 text-sm',
   lg: 'min-h-11 px-5 text-sm',
 }
 
@@ -30,7 +31,7 @@ export function buttonClasses({ variant = 'primary', size = 'md', fullWidth = fa
   return cn(base, variants[variant], sizes[size], fullWidth && 'w-full')
 }
 
-const iconSizes: Record<ButtonSize, string> = { sm: 'size-8', md: 'size-9', lg: 'size-11' }
+const iconSizes: Record<ButtonSize, string> = { sm: 'size-control-sm', md: 'size-control', lg: 'size-11' }
 
 export function iconButtonClasses({ variant = 'ghost', size = 'md' }: Omit<ButtonStyle, 'fullWidth'> = {}): string {
   return cn(base, variants[variant], iconSizes[size])

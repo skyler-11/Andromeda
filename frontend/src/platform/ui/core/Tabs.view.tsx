@@ -72,7 +72,7 @@ export function Tabs({ tabs, label, selectedIndex, defaultIndex = 0, onChange, c
                 key={tab.id}
                 disabled={tab.disabled}
                 className={cn(
-                  'group inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-fg-muted transition-colors',
+                  'group inline-flex h-control shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-fg-muted transition-colors',
                   'hover:text-fg data-disabled:opacity-50 data-selected:text-accent',
                   // Until the sliding pill has been placed (first paint, no layout), the tab draws its own.
                   !indicator && 'data-selected:bg-accent-quiet data-selected:ring-1 data-selected:ring-accent-hairline data-selected:ring-inset',
@@ -91,7 +91,7 @@ export function Tabs({ tabs, label, selectedIndex, defaultIndex = 0, onChange, c
           })}
         </TabList>
       </div>
-      <TabPanels className="pt-6">
+      <TabPanels className="pt-section">
         {tabs.map((tab) => (
           <TabPanel key={tab.id} className="focus-visible:outline-offset-4">
             {tab.content}

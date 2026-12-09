@@ -87,7 +87,7 @@ export function RetentionTab({ panels }: { panels: readonly RetentionPanel[] }) 
   const files = remote.state.status === 'ready' ? remote.state.data : undefined
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-section">
       <RemoteSection remote={remote}>
         {(data) =>
           !data.available ? (
@@ -111,7 +111,7 @@ export function RetentionTab({ panels }: { panels: readonly RetentionPanel[] }) 
         }
       </RemoteSection>
       {(files?.available || panels.length > 0) && (
-        <div className="grid items-start gap-6 xl:grid-cols-2">
+        <div className="grid items-start gap-section xl:grid-cols-2">
           {files?.available && logsFlow}
           {panels.map(({ name, Panel }) => (
             <Suspense key={name} fallback={<Skeleton lines={4} label={SYSTEM_TEXT.loading} />}>

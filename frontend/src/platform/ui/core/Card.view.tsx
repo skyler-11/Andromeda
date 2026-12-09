@@ -21,7 +21,7 @@ type CardHeaderProps = Omit<ComponentPropsWithRef<'div'>, 'title'> & {
 
 export function CardHeader({ title, description, actions, className, children, ...rest }: CardHeaderProps) {
   return (
-    <div className={cn('flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4', className)} {...rest}>
+    <div className={cn('flex flex-wrap items-start justify-between gap-3 border-b border-border px-card py-[calc(var(--spacing-card)-4px)]', className)} {...rest}>
       <div className="min-w-0 space-y-1">
         {title && <h2 className="text-section text-fg">{title}</h2>}
         {description && <p className="text-sm text-fg-muted">{description}</p>}
@@ -33,14 +33,14 @@ export function CardHeader({ title, description, actions, className, children, .
 }
 
 export function CardBody({ className, ...rest }: ComponentPropsWithRef<'div'>) {
-  return <div className={cn('px-5 py-5', className)} {...rest} />
+  return <div className={cn('p-card', className)} {...rest} />
 }
 
 /** Footer with the actions on the right, primary last. */
 export function CardFooter({ className, ...rest }: ComponentPropsWithRef<'div'>) {
   return (
     <div
-      className={cn('flex flex-wrap items-center justify-end gap-2 rounded-b-lg border-t border-border bg-surface-muted/40 px-5 py-3', className)}
+      className={cn('flex flex-wrap items-center justify-end gap-2 rounded-b-lg border-t border-border bg-surface-muted/40 px-card py-[calc(var(--spacing-card)-8px)]', className)}
       {...rest}
     />
   )

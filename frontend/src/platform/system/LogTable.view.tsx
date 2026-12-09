@@ -9,8 +9,8 @@ import type { LogEntry } from './system.api'
 import { SYSTEM_TEXT } from './system.messages'
 
 const TEXT = SYSTEM_TEXT.logs
-const headClass = 'sticky top-0 z-10 h-9 border-b border-border bg-surface px-3 text-xs font-medium whitespace-nowrap text-fg-muted'
-const cellClass = 'px-3 py-2 align-middle'
+const headClass = 'sticky top-0 z-10 h-control border-b border-border bg-surface px-[calc(var(--spacing-cell-x)-4px)] text-xs font-medium whitespace-nowrap text-fg-muted'
+const cellClass = 'px-[calc(var(--spacing-cell-x)-4px)] py-cell-y align-middle'
 
 function Details({ entry }: { entry: LogEntry }) {
   const fields = Object.entries(entry.fields)

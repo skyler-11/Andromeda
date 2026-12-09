@@ -19,7 +19,7 @@ export function SessionRow({ session, action }: SessionRowProps) {
   const device = describeUserAgent(session.userAgent)
   const mobile = MOBILE.test(session.userAgent ?? '')
   return (
-    <li className={cn('flex flex-wrap items-center gap-4 px-5 py-item', session.current && 'bg-accent-quiet')}>
+    <li className={cn('flex flex-wrap items-center gap-4 px-card py-item', session.current && 'bg-accent-quiet')}>
       <IconTile icon={mobile ? DevicePhoneMobileIcon : ComputerDesktopIcon} />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="flex flex-wrap items-center gap-2 font-semibold text-fg">

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { PageHeader } from '@/platform/ui/core/PageHeader.view'
 
+import { MotionSamples } from './motion.view'
 import { ChartSamples, ErrorPageSamples, OverlaySamples } from './overlays.view'
 import { CoreSamples, DataSamples, FormSamples } from './samples.view'
 import { VirtualTableSample } from './virtual.view'
@@ -34,6 +35,7 @@ export function Gallery() {
       <VirtualTableSample />
       <OverlaySamples />
       <ChartSamples />
+      <MotionSamples />
       <ErrorPageSamples />
     </div>
   )

@@ -7,7 +7,7 @@ import { useCurrentUser } from '@/platform/auth/auth.hook'
 import { errorMessage, errorReference } from '@/platform/auth/form'
 import { navGroupsFor } from '@/platform/layout/nav'
 import type { NavItem } from '@/platform/registry/registry'
-import { Alert, Button, Card, cardClasses, cn, EmptyState, Skeleton } from '@/platform/ui'
+import { Alert, Button, Card, cardClasses, cn, EmptyState, Skeleton, staggerStyle } from '@/platform/ui'
 import type { IconComponent } from '@/platform/ui/icon'
 
 import { bentoSpans } from './bento'
@@ -36,6 +36,8 @@ function Hero({ appName, modules }: Pick<DashboardPageProps, 'appName' | 'module
   const [now] = useState(() => new Date())
   return (
     <section className="relative isolate grid gap-8 overflow-hidden rounded-2xl border border-border px-6 py-10 hero-glow motion-safe:animate-rise sm:px-10 sm:py-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+      {/* A slow drift of light behind the content; only with motion, paused in hidden tabs. */}
+      <div aria-hidden="true" className="hero-aurora hidden motion-safe:block motion-safe:animate-aurora" />
       <div className="min-w-0">
         <p className="flex items-center gap-2 text-sm font-medium text-accent">
           <SparklesIcon aria-hidden="true" className="size-4 text-gold" />
@@ -66,7 +68,7 @@ function Stats({ icons }: Pick<DashboardPageProps, 'icons'>) {
   const { state, reload } = useDashboard()
   if (state.status === 'loading') {
     return (
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy="true">
+      <div className="grid grid-cols-2 gap-item lg:grid-cols-4" aria-busy="true">
         {[0, 1, 2, 3].map((index) => (
           <Skeleton key={index} label={DASHBOARD_TEXT.loading} className="h-36 [&>div]:h-full [&>div]:rounded-lg" />
         ))}
@@ -93,7 +95,7 @@ function Stats({ icons }: Pick<DashboardPageProps, 'icons'>) {
   // A bento grid: balanced rows of up to three cards, one of them wider, so every row is filled.
   const cells = bentoSpans(state.data.cards.length)
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-item lg:grid-cols-4">
       {state.data.cards.map((card, index) => {
         const cell = cells[index] ?? { span: 1, featured: false }
         return (
@@ -102,7 +104,9 @@ function Stats({ icons }: Pick<DashboardPageProps, 'icons'>) {
             card={card}
             icon={icons[card.key] ?? FALLBACK_DASHBOARD_ICON}
             featured={cell.featured}
-            className={cn(SPAN_CLASSES[cell.span], cell.featured && 'max-lg:col-span-2')}
+            // The cards arrive one after another (once, on mount).
+            style={staggerStyle(index)}
+            className={cn(SPAN_CLASSES[cell.span], cell.featured && 'max-lg:col-span-2', 'motion-safe:animate-list-item-in')}
           />
         )
       })}
@@ -122,12 +126,12 @@ function QuickLinks({ nav }: Pick<DashboardPageProps, 'nav'>) {
       <h2 id="quick-links-heading" className="text-section text-fg">
         {DASHBOARD_TEXT.quickLinksHeading}
       </h2>
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      <ul className="grid gap-item sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {items.map((item) => {
           const Icon = item.icon ?? FALLBACK_DASHBOARD_ICON
           return (
             <li key={item.path}>
-              <Link to={item.path} className={cn(cardClasses({ interactive: true }), 'group flex h-full items-start gap-3 p-4')}>
+              <Link to={item.path} className={cn(cardClasses({ interactive: true }), 'group flex h-full items-start gap-3 p-[calc(var(--spacing-card)-4px)]')}>
                 <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-fg-muted transition-colors group-hover:text-gold" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium text-fg">{item.label}</span>
@@ -149,7 +153,7 @@ function QuickLinks({ nav }: Pick<DashboardPageProps, 'nav'>) {
 /** Home page: greeting, stat cards from `GET /dashboard` and links to what this user can open. */
 export function DashboardPage({ appName, modules, nav, icons }: DashboardPageProps) {
   return (
-    <div className="space-y-10">
+    <div className="space-y-[calc(var(--spacing-section)+16px)]">
       <Hero appName={appName} modules={modules} />
       <section aria-labelledby="stats-heading" className="space-y-3">
         <h2 id="stats-heading" className="text-section text-fg">

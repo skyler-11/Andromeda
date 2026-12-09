@@ -32,10 +32,38 @@ describe('density before the first paint', () => {
     expect(root).toHaveAttribute('data-density', 'comfortable')
   })
 
-  it('defines the design language rows: 44px Comfortable, 36px Compact, both above the 24px target minimum', () => {
-    // Read from disk: Vitest does not load stylesheet contents.
-    const css = readFileSync(resolve('src/platform/ui/theme/tokens.css'), 'utf8')
-    expect(css).toMatch(/:root\s*\{\s*--density-row:\s*44px;\s*--density-item:\s*12px;\s*\}/)
-    expect(css).toMatch(/\[data-density='compact'\]\s*\{\s*--density-row:\s*36px;\s*--density-item:\s*8px;\s*\}/)
+  // Read from disk: Vitest does not load stylesheet contents.
+  const css = readFileSync(resolve('src/platform/ui/theme/tokens.css'), 'utf8')
+  const block = (selector: RegExp) => {
+    const body = selector.exec(css)?.[1] ?? ''
+    return Object.fromEntries([...body.matchAll(/--density-([\w-]+):\s*(\d+)px;/g)].map((match) => [match[1], Number(match[2])]))
+  }
+  const comfortable = block(/:root\s*\{\s*(--density-row[^}]*)\}/)
+  const compact = block(/\[data-density='compact'\]\s*\{([^}]*)\}/)
+
+  it('keeps Comfortable exactly as the original look', () => {
+    expect(comfortable).toEqual({
+      row: 44,
+      item: 12,
+      'cell-x': 16,
+      'cell-y': 8,
+      control: 36,
+      'control-sm': 32,
+      card: 20,
+      nav: 40,
+      tile: 32,
+      section: 24,
+    })
+  })
+
+  it('makes every density token smaller in Compact, keeping targets at least 24px (WCAG 2.2)', () => {
+    expect(Object.keys(compact).sort()).toEqual(Object.keys(comfortable).sort())
+    for (const [name, value] of Object.entries(compact)) expect(value, name).toBeLessThan(comfortable[name] ?? 0)
+    for (const target of ['row', 'control', 'control-sm', 'nav', 'tile']) expect(compact[target], target).toBeGreaterThanOrEqual(24)
+    expect(compact).toMatchObject({ row: 36, item: 8 })
+  })
+
+  it('exposes each density token as a Tailwind spacing utility', () => {
+    for (const name of Object.keys(comfortable)) expect(css).toContain(`--spacing-${name}: var(--density-${name});`)
   })
 })

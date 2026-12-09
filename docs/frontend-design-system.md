@@ -45,8 +45,9 @@ disciplined brand. In short:
 - **Depth:** one soft shadow, `shadow-float`, on floating layers only. Frosted glass
   (`surface-glass`, `surface-frost`, `backdrop-scrim`) only on small floating layers, dialog
   backdrops and the sign-in card; under `prefers-reduced-transparency` they use the solid surface.
-- **Motion** comes from the motion tokens below; menus, dialogs, the drawer, toasts and the tab
-  indicator animate. All of it is switched off under `prefers-reduced-motion`.
+- **Motion** comes from `motion.css` (Motion, below): pages, menus, dialogs, the drawer, toasts,
+  the tab indicator, first table rows, skeletons and stat numbers animate. Under
+  `prefers-reduced-motion` entrances become a short fade and everything else stands still.
 
 ### Type
 
@@ -65,24 +66,61 @@ Roles: `text-hero` (sign-in and Home; 32px on phones up to 40px), `text-title` (
 Tables and `<time>` use tabular figures. To add a weight, copy its Latin `woff2` from the same
 Fontsource package version and add an `@font-face` rule; never load fonts from a CDN.
 
-## Motion tokens
+## Motion
 
-Three durations and one easing per direction, as CSS variables and Tailwind utilities (`tokens.css`):
+Durations, easings, keyframes and `animate-*` utilities live in `platform/ui/theme/motion.css`
+(imported after `tokens.css`); `docs/design-language.md` (Motion) says when to use each.
 
-| Use | Duration | Easing | Utilities |
-| --- | --- | --- | --- |
-| State changes (hover, colour, size) | `--motion-standard` 200 ms | `--ease-standard` | `transition`, `transition-colors` (default), `duration-standard`, `ease-standard` |
-| Something appears | `--motion-enter` 300 ms | `--ease-enter` (decelerate) | `duration-enter`, `ease-enter`; `animate-page-in`, `-rise`, `-toast-in`, `-fade-in` |
-| Something leaves | `--motion-exit` 200 ms | `--ease-exit` (accelerate) | `duration-exit`, `ease-exit`, `animate-fade-out`, `animate-toast-out` |
+| Token | Value | Use |
+| --- | --- | --- |
+| `--motion-instant` | 80 ms | Presses (`press`, on every button: scale 0.98 while held) |
+| `--motion-fast` | 150 ms | Quick exits (menus and dialogs leaving), reduced-motion fades |
+| `--motion-standard` (`--motion-base`) | 200 ms | State changes; `transition` and `transition-colors` default to it |
+| `--motion-enter` / `--motion-exit` | 300 / 200 ms | Things appearing / leaving |
+| `--motion-slow` / `--motion-slower` | 400 / 600 ms | Large surfaces (slides) / hero entrances and data reveals |
+| `--ease-standard`, `--ease-enter`, `--ease-exit`, `--ease-spring` | | State change; decelerate; accelerate; a gentle overshoot for menus and dialogs |
 
-Headless UI layers animate in and out with its `transition` prop plus one utility:
-`motion-pop` (menus, popovers, dialog panels), `motion-fade` (backdrops) and `motion-drawer`.
-`animate-shake` is the sign-in form's wrong-password cue (use it as `motion-safe:animate-shake`).
+Transition utilities: `duration-instant|fast|standard|enter|exit|slow` and `ease-*`. Headless UI
+layers use its `transition` prop plus `motion-pop` (menus, popovers, dialog panels: spring in,
+quick out), `motion-fade` (backdrops) or `motion-drawer`.
 
-Do not write `duration-150` or `ease-out` in components; `transition` without a duration already
-uses the standard token. Under `prefers-reduced-motion` every animation and transition is cut to
-near zero.
+Animation utilities (`animate-<name>`), by category:
 
+- **Enter / exit:** `fade-in`, `fade-out`, `fade-up|down|left|right`, `scale-in`, `scale-out`,
+  `slide-in-top|bottom|left|right`, `page-in` (every page, in `AppShell`), `page-out`, `rise`
+  (heroes and the sign-in card).
+- **Lists:** `list-item-in`, `row-enter`. Set `style={staggerStyle(index)}` (`--stagger-index`);
+  the delay (40 ms a step) stops growing after 12 items. `DataTable` staggers its first rows once
+  (`useFirstReveal`; never virtual rows); Home's stat cards stagger on mount.
+- **Feedback:** `shake` (wrong password), `headshake`, `wobble`, `heartbeat`, `attention`,
+  `soft-pulse` and `soft-ping` (three times, then still).
+- **Loading:** `shimmer` with the `skeleton-shimmer` background (`Skeleton`), `spin-slow`,
+  `dot-bounce`, `dot-pulse`, `indeterminate` (a bar inside an `overflow-hidden` track),
+  `progress-fill` (add `origin-left`). Tailwind's own `animate-spin` stays for `Spinner`.
+- **Data:** `bar-grow` / `bar-grow-x` (add `origin-bottom` / `origin-left`; staggered like
+  lists), `draw-in` and `check-draw` for SVG strokes (give the path `pathLength={1}`), and
+  `useCountUp(value, { decimals })` for numbers: it counts once on mount and shows later values at
+  once; render the exact value in an `sr-only` span and the counting one `aria-hidden` (Home and
+  System health stat cards). Chart.js charts animate themselves (off under reduced motion).
+- **Overlays:** `dialog-in`, `dialog-out`, `toast-in`/`toast-out` (from below, used by toasts),
+  `toast-in-right|left|down`, `toast-out-right|left|up`, `accordion-down`/`accordion-up` (set
+  `--accordion-height`; animates height, so small panels only).
+- **Decorative:** `float-sm|md|lg`, `aurora` (with the `hero-aurora` layer inside an `isolate`
+  hero, as on Home and the landing page), `gradient-shift`, `orbit` (`--orbit-radius`). Heroes only.
+
+Rules: animate `transform` and `opacity` only (shimmer and aurora move a background, strokes move
+`stroke-dashoffset`); only loaders and hero decorations repeat; `watchPageVisibility()` (called in
+`main.tsx`) sets `html[data-page-hidden]`, which pauses every animation in a hidden tab. Do not
+write `duration-150` or `ease-out` in components.
+
+**Reduced motion.** The global block at the end of `motion.css` finishes transitions at once and
+stops repeats; entrances (`*-in`, `row-enter`, `rise`, …) become a 150 ms fade, exits a 150 ms
+fade-out, and feedback, loaders, data reveals and decorations stand still. `prefersReducedMotion()`
+is the JS check: `useCountUp` returns the value at once and `useFirstReveal` never staggers.
+Decorations are also written `motion-safe:` (the hero aurora is not rendered at all).
+`motion.test.ts` fails when an `--animate-*` has no keyframe, is not covered by the reduced-motion
+block, repeats without being a loader or decoration, or animates a layout property. The gallery
+(`/dev/ui`, Motion) previews every utility with **Replay**.
 ## Surfaces, spacing and density
 
 - **Content width:** pages use the full width with `PAGE_GUTTERS` (`px-4 sm:px-6 lg:px-8`), capped
@@ -94,8 +132,22 @@ near zero.
   rules and tips (`PasswordTips`), a request shows its summary and timeline, a help article shows
   more topics.
 - **Density** (Personalize): `data-density="comfortable"` (default) or `"compact"` on `<html>`
-  sets `--density-row` (44px / 36px) and `--density-item` (12px / 8px). Use `h-row` on table rows
-  and `py-item` on list items. Menus, navigation and form controls keep one size.
+  sets the `--density-*` variables (`tokens.css`), exposed as Tailwind spacing (`h-row`, `py-item`,
+  `px-cell-x`, `min-h-control`, `p-card`, `h-nav`, `size-tile`, `space-y-section`, …):
+
+  | Token | Comfortable | Compact | Used by |
+  | --- | --- | --- | --- |
+  | `row` | 44px | 36px | table rows (`h-row`) |
+  | `item` | 12px | 8px | list items, grid gaps of cards; menu items, inputs and field gaps use half |
+  | `cell-x` / `cell-y` | 16 / 8px | 12 / 4px | table and log cells |
+  | `control` / `control-sm` | 36 / 32px | 32 / 28px | buttons (md / sm), icon buttons, inputs, tabs, table headers |
+  | `card` | 20px | 16px | card body, stat cards (headers and footers use 4 / 8px less) |
+  | `nav` / `tile` | 40 / 32px | 32 / 28px | sidebar entries and their icon tiles |
+  | `section` | 24px | 16px | space between page sections, tab panels, page top padding (+8px) |
+
+  Comfortable equals the look before density existed. Compact never takes a target under 24px
+  (WCAG 2.2 target size); `lg` buttons and text keep their size. Use these utilities instead of
+  fixed `p-5`, `gap-6` or `h-10` in shared components and page layouts.
 - **Quiet accent:** `bg-accent-quiet` (accent at 12% on the surface) with `accent-hairline`, for
   the active tab, the active navigation row and selected tiles. It carries accent or primary text,
   never muted text.
@@ -123,7 +175,7 @@ Components use **semantic tokens**, which switch with the theme:
 | `action-alt`, `on-action-alt` | Secondary (navy) button |
 | `danger-solid`, `{info,success,warning,danger}-soft[-fg/-border]` | Danger button; status text colours |
 | `{info,success,warning,danger}-wash`, `-line` | Notices: a 4% status wash and a hairline in the status colour |
-| `mark`, `on-mark` | The brand mark (logo monogram) |
+| `mark`, `on-mark` | The brand mark's monogram fallback (when `public/brand-mark.svg` is missing) |
 | `scrim` | Dialog and drawer backdrop |
 | `--app-hero`, `--app-glow`, `--app-glow-gold` | Brand moments only: the Home hero and the sign-in glows |
 | `--app-bar-from/-via/-to` | The top bar's gradient stops (same in both themes); a personal accent replaces `--app-bar-to` inline |
@@ -140,12 +192,25 @@ To re-brand an app, edit `src/app/brand.css`, the one file: the `primary`, `seco
 scales (all steps, light to dark) and the top bar's gradient stops. Primary buttons run from
 `primary-400` to `primary-500` with `secondary-950` (navy) text; links use `primary-700` (light)
 and `primary-400` (dark); focus rings `primary-600` / `primary-400`; the dark theme's surfaces are
-`secondary-975` to `secondary-800`; the brand mark uses `secondary-700` (`secondary-600` in dark
-mode) with white initials. Semantic variables (`--app-*`)
+`secondary-975` to `secondary-800`; the monogram fallback of the brand mark uses `secondary-700`
+(`secondary-600` in dark mode) with white initials. Semantic variables (`--app-*`)
 may also be overridden there in `:root, .light` or `.dark` blocks. The sign-in tiles live next to
 it, in `src/app/brand.ts` (`SIGN_IN_TILES`: up to three `{ title, text, icon }`, or `[]`). Then run
 `npm test`: `src/app/brand.test.ts` fails if the new colours break text or focus contrast.
 
+**App icon and favicon.** The template ships a sample icon (a spiral galaxy in sky blue and gold on
+a navy rounded square) in `frontend/public/`:
+
+- `brand-mark.svg`: the `BrandMark` shown in the top bar, sidebar, sign-in and landing page. It is
+  drawn edge to edge with rounded corners (`rx="14"` of 64). Delete it to fall back to a monogram
+  of the app's initials on the mark colour.
+- `favicon.svg`, with `favicon-32.png` and a 180px `apple-touch-icon.png` (a full square: iOS rounds
+  it) as fallbacks, linked from `index.html`. They are the same drawing as `brand-mark.svg`.
+
+They are static files: to re-brand, replace them, keeping the file names, and export both PNGs from
+the SVG (any SVG renderer or a browser screenshot at 32 and 180px). Vite copies `public/` to the
+root of `dist/`; the backend serves those files directly (not the SPA fallback) and the CSP's
+`img-src 'self'` allows them.
 ## Theme
 
 - Modes: light, dark and system. Signed in, the choice is part of the account's preferences
@@ -181,9 +246,12 @@ by default, or links in the top bar when the user picks *Top bar* in Personalize
 entries as links, every other section as a menu); below `lg` both layouts use the drawer. Section
 headers fold their section away (remembered as `<short name>:sidebar-closed-sections`). Each entry
 has an icon in a tinted tile, one tint per section (`SECTION_ACCENTS`: Main primary,
-Administration secondary; an entry's `accent` overrides it); hovering rings the tile in gold. The
-active entry gets the soft accent fill, an accent bar, accent text, a filled tile and
-`aria-current="page"`. The sidebar footer shows the app version from `/meta` and the collapse
+Administration `companion`; an entry's `accent` overrides it while inactive); hovering rings the tile in gold. The
+active entry, in every section, gets the soft accent fill, an accent bar, accent text, a solid accent tile
+(`--app-tint-primary-solid`) and `aria-current="page"`. The **companion** tint (`.tint-companion`, nav only)
+is a calm version of the accent: the same hue at half the chroma (`accent.ts`, `companionFor`), its
+icon colour corrected to 3:1 against the tile and the sidebar surfaces; without a personal accent it
+falls back to the brand `secondary` tile, so Brand looks as before. The sidebar footer shows the app version from `/meta` and the collapse
 button. The sidebar collapses to a 64px icon rail on desktop (remembered as
 `<short name>:sidebar-collapsed`); its list scrolls with a thin scrollbar and never scrolls
 sideways, so icons are never cut off. A skip link leads to `#main`. Each page renders inside an
@@ -199,6 +267,21 @@ Platform entries (Home; Users for ADMIN and above) use the same mechanism. Hidin
 `RequireRole` (which shows the 403 page) are navigation aids only: the backend enforces access.
 Disabled modules contribute nothing.
 
+**Browser tab titles** read `"{Page} · {App name}"` ("Users · Andromeda", "Sign in · Andromeda",
+"Page not found · Andromeda"; nested pages from specific to general: "Passwords · Help ·
+Andromeda"). `App.tsx` sets the app name from `/meta` (`setDocumentAppName`); until it loads the
+title stays "Loading…". The shell gives every page the label of its navigation entry (exact path,
+or the closest parent: `/requests/42` → "Requests"), so a module or feature page with a nav entry
+needs nothing. A page without one, or with a more specific name, calls the hook with text from its
+messages file:
+
+```tsx
+import { useDocumentTitle } from '@/platform/layout/documentTitle.hook'
+
+useDocumentTitle(TEXT.title) // one page; or [article.title, HELP_TEXT.title] from specific to general
+```
+
+A page's own title beats the nav fallback; when it unmounts the previous title comes back.
 ## Personalize: account preferences
 
 The swatch button in the top bar opens **Personalize** (`platform/preferences`): theme, accent
@@ -357,14 +440,14 @@ Core (`ui/core`)
 - `ButtonLink` - a router `Link` styled as a button, for navigation.
 - `IconButton` - `<IconButton icon={XMarkIcon} label="Close" />`; `label` is required and also shown as a styled tooltip (`tooltipPlacement`); `loading` swaps the icon for a spinner; `tooltip` (with `aria-disabled`) explains an unavailable action and is announced.
 - `IconTile` - `<IconTile icon={InboxIcon} size="sm|md|lg" tint="success" />`; decorative icon in a soft tile, neutral unless it carries a status. For empty states and the sign-in tiles, not for navigation or cards.
-- `BrandMark` - `<BrandMark name={appName} size="sm|md|lg" />`; generated monogram of the app name in the brand colour (no image asset).
+- `BrandMark` - `<BrandMark name={appName} size="sm|md|lg" />`; the app icon from `public/brand-mark.svg`, or a monogram of the app name in the brand colour when that file is missing.
 - `Card`, `CardHeader`, `CardBody`, `CardFooter` - `<Card><CardHeader title="Details" actions={…} /><CardBody>…</CardBody><CardFooter>{buttons}</CardFooter></Card>`; hairline card; `interactive` strengthens the edge on hover; `cardClasses()` styles a link as a card.
 - `Badge` - `<Badge tone="success" dot>Active</Badge>`; pill in any tint. `<Badge highlight>New</Badge>` is the comet-gold "New" mark: a gold ring and dot with primary text (gold never colours text).
 - `Alert` - `<Alert tone="danger" role="alert" title="Failed" reference={requestId} onDismiss={…}>…</Alert>`; a calm notice (4% wash, status hairline, icon); pass `role="alert"` or `role="status"` when it appears after an action; `reference` adds "Reference: …" with a copy button.
 - `ErrorReference` - `<ErrorReference value={requestId} />`; "Reference: 4f1c2a9e…" with a copy button; the full value is read out and copied.
 - `Modal` - `<Modal open onClose title description footer onSubmit busy>…</Modal>`; the centered focus card (16px corners, frosted backdrop): focus trap, Escape and backdrop close, focus returns to the trigger, animates in and out. With `onSubmit` the body and footer are one `<form>`, so a `type="submit"` footer button submits; `busy` keeps it open while saving. Put the primary action last in `footer` (it sits on the right). Create and edit forms belong in a Modal, not inline above a list.
 - `Tabs` - `<Tabs label="Sections" tabs={[{ id, label, icon, content }]} />`; pill tabs in a rounded container (surface, hairline, 4px padding), each with an icon (16px solid heroicons) and a label. The selected tab is a soft accent pill with accent icon and text; the pill slides between tabs (`tabs.hook.ts` measures the tab; no slide under reduced motion, and the tab fills itself until layout is known). Headless UI gives `tablist`/`tab`/`tabpanel` roles, roving focus, arrow keys that wrap, and Home/End. It never shows a scrollbar: on narrow screens it scrolls sideways with faded edges (`data-overflow` says which). Inactive icons turn gold on hover.
-- `Dropdown` - `<Dropdown trigger="Actions" items={[{ label, onSelect }, { label, to, badge: 'New' }, { label, description, disabled }, { separator: true }]} />`; `badge` is a short pill that is part of the item's name; `description` is a second line (e.g. why it is unavailable). `menuPanelClasses` and `menuItemClasses` style other Headless UI menus the same way.
+- `Dropdown` - `<Dropdown trigger="Actions" items={[{ label, onSelect }, { label, to, badge: 'New' }, { label, description, disabled }, { separator: true }]} />`; `badge` is a short pill that is part of the item's name; `description` is a second line (e.g. why it is unavailable). `disabled` disables the trigger (e.g. while an export runs). `menuPanelClasses` and `menuItemClasses` style other Headless UI menus the same way.
 - `Tooltip` - `<Tooltip content="More"><IconButton … /></Tooltip>`; supplementary text only. Rendered in a portal on `<body>` and kept inside the viewport, so table frames and scroll areas never clip it.
 - `Spinner`, `Skeleton` - loading indicators announced as a status.
 - `EmptyState` - `<EmptyState icon={InboxIcon} title="No records" description="One line why." action={…} />`; neutral tile unless `tint` says it is good or bad news.
@@ -372,7 +455,7 @@ Core (`ui/core`)
 - `CopyButton` - `<CopyButton value={requestId} label="Copy request ID" />`; icon button that copies to the clipboard and toasts "Copied" (or the failure).
 
 Formatting (`ui/format.ts`): `relativeTime(iso)` ("3 minutes ago", via `Intl.RelativeTimeFormat`) and
-`formatDateTime(iso)` in the user's locale. Use them instead of ad-hoc date code.
+`formatDateTime(iso)` in the user's locale, and `formatDate(iso)` for the calendar date only. Use them instead of ad-hoc date code.
 
 Forms (`ui/forms`)
 - `Field` - `<Field label="Email" hint="…" error={error} required><Input /></Field>`; wires `for`, `aria-describedby` and `aria-invalid`.
@@ -682,7 +765,8 @@ origin. Anything else goes to `/`. Tested in `returnTo.test.ts`, `DataLayer.test
   `virtual:app-changelog` (a virtual module rather than `?raw`, so the dev server never has to serve
   files outside `frontend/`). `APP_CHANGELOG_FILE` (a path relative to `frontend/`) swaps in another
   file at build time: the e2e suite uses `src/test/fixtures/CHANGELOG.fixture.md`, a made-up history
-  of four releases. The template's own app changelog is empty, so it shows the empty state.
+  of four releases. The template's own `CHANGELOG.md` holds user-facing notes of the template's
+  history (0.1.0, 0.2.0 and Unreleased) as sample content; a new app replaces them with its own.
 
 Write entries for users, in Keep a Changelog sections.
 
@@ -706,7 +790,7 @@ loaded only with those pages.
 ## Gallery
 
 Run `npm run dev` and open `/dev/ui` while signed in. It shows every component in a light and a
-dark panel, plus overlays, charts and error pages. The route exists only when
+dark panel, plus overlays, charts, error pages and every motion utility (Motion, with **Replay**). The route exists only when
 `import.meta.env.DEV` is true and is lazy-loaded, so production builds contain neither the route
 nor the gallery code.
 
@@ -759,10 +843,11 @@ frontend bug; do not relax the policy.
 - Labels: every control has a visible label (`Field`, `Checkbox`, `Switch`) or, for icon-only
   buttons, a `label`. Charts need a `title`. Tables need a `caption` (may be visually hidden).
 - Announcements: toasts use live regions that are always present; errors are assertive.
-- Motion: animations and transitions are reduced to near zero under `prefers-reduced-motion`;
-  the sign-in shake only runs with `motion-safe`. Under `prefers-reduced-transparency` frosted
+- Motion: under `prefers-reduced-motion` transitions finish at once, entrances become a short
+  fade and feedback, loaders and decorations stand still (`motion.css`); count-ups and staggers
+  are skipped in JS; the sign-in shake only runs with `motion-safe`. Under `prefers-reduced-transparency` frosted
   layers use their solid surface.
-- Targets: buttons are at least 32px and small icon controls (copy, dismiss) 24px, in both
-  densities (WCAG 2.2).
+- Targets: buttons are at least 32px Comfortable and 28px Compact, and small icon controls (copy,
+  dismiss) 24px, in both densities (WCAG 2.2).
 - Do not rely on colour alone: the active sidebar entry is also bold and `aria-current="page"`;
   statuses are written in their pills.

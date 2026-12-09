@@ -147,6 +147,53 @@ describe('derived accents', () => {
   })
 })
 
+describe('sidebar companion', () => {
+  const surfaces = {
+    light: ['#ffffff', '#f5f7fc', '#eef2f9'],
+    dark: ['#0b0d20', '#0f1126', '#1b1e45', '#23275a', '#2a2d5c', '#232650'],
+  }
+  const tile = { light: (tone: string) => mix(tone, '#ffffff', 0.16), dark: (tone: string) => mix(tone, '#1b1e45', 0.28) }
+
+  it.each([...ACCENT_PALETTES.map((palette) => palette.base), '#ffff66', '#f0f0f0', '#ff0000', '#101010'])(
+    'keeps the icon at 3:1 on its tile and the surfaces, in both themes, for %s',
+    (color) => {
+      const accent = deriveAccent(color)
+      if (!accent) throw new Error(`not a colour: ${color}`)
+      for (const theme of ['light', 'dark'] as const) {
+        const { fg, tone } = accent.companion[theme]
+        for (const background of [tile[theme](tone), ...surfaces[theme]]) {
+          expect(contrast(fg, background), `${theme} ${fg} on ${background}`).toBeGreaterThanOrEqual(3)
+        }
+      }
+      expect(contrastFailures(tokens, brand, asCss(color))).toEqual([])
+    },
+  )
+
+  it('shares the accent hue but is calmer', () => {
+    const accent = deriveAccent('#e11d48')
+    const tone = hexToOklch(accent?.companion.light.tone ?? '')
+    const base = hexToOklch('#e11d48')
+    expect(Math.abs(tone.h - base.h)).toBeLessThan(6)
+    expect(tone.c).toBeLessThanOrEqual(base.c * 0.5)
+  })
+
+  it('falls back to the brand secondary tint without a personal accent', () => {
+    expect(tokens).toMatch(/--accent-companion-fg-light: var\(--color-secondary-700\);/)
+    expect(tokens).toMatch(/--accent-companion-tone-light: var\(--color-secondary-400\);/)
+    expect(tokens).toMatch(/--accent-companion-fg-dark: var\(--color-secondary-200\);/)
+    expect(tokens).toMatch(/--accent-companion-tone-dark: var\(--color-secondary-400\);/)
+  })
+
+  it('sets and clears the companion on the root element', () => {
+    const root = document.createElement('div')
+    applyAccent(deriveAccent('#b45309'), root)
+    expect(root.style.getPropertyValue('--accent-companion-fg-dark')).toMatch(/^#[0-9a-f]{6}$/)
+    expect(root.style.getPropertyValue('--accent-companion-tone-light')).toMatch(/^#[0-9a-f]{6}$/)
+    applyAccent(null, root)
+    expect(root.getAttribute('style') ?? '').toBe('')
+  })
+})
+
 describe('top bar end', () => {
   const endOf = (color: string) => {
     const accent = deriveAccent(color)

@@ -21,7 +21,7 @@ export function Skeleton({ lines = 1, className, style, label = UI_TEXT.loading 
           key={index}
           aria-hidden="true"
           className={cn(
-            'rounded-sm bg-surface-muted motion-safe:animate-pulse',
+            'rounded-sm skeleton-shimmer motion-safe:animate-shimmer',
             lines === 1 ? 'h-full min-h-4' : 'h-4',
             lines > 1 && index === lines - 1 && 'w-2/3',
           )}

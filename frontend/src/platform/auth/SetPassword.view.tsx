@@ -2,6 +2,7 @@ import { CheckCircleIcon, ExclamationTriangleIcon } from '@heroicons/react/24/ou
 import { LockClosedIcon } from '@heroicons/react/20/solid'
 import { useState, type FormEvent, type ReactNode } from 'react'
 
+import { useDocumentTitle } from '@/platform/layout/documentTitle.hook'
 import { Button, ButtonLink, Field, IconTile, Input, Spinner, type Tint } from '@/platform/ui'
 import type { IconComponent } from '@/platform/ui/icon'
 
@@ -78,6 +79,7 @@ function SetPasswordForm({ account, complete }: { account: PasswordLinkAccount; 
  * in or out and never redirects: the link, not the session, decides which account it is for.
  */
 export function SetPasswordPage({ appName }: { appName: string }) {
+  useDocumentTitle(TEXT.pageTitle)
   const { state, retry, complete } = usePasswordLink()
   return (
     <AuthLayout appName={appName} aside={state.status === 'ready' ? <PasswordTips /> : undefined}>

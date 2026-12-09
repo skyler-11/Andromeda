@@ -6,6 +6,7 @@ import { applyAccent, captureBrandColours, resolveAccent } from '@/platform/ui/t
 import { applyDensity, readStoredDensity } from '@/platform/ui/theme/density'
 import { applyTheme, readStoredAccent, readThemeMode, resolveTheme } from '@/platform/ui/theme/theme'
 import { installErrorReporting } from '@/platform/errors/reporting'
+import { watchPageVisibility } from '@/platform/ui/motion'
 import { installWebVitals } from '@/platform/vitals/vitals'
 import './index.css'
 
@@ -22,6 +23,8 @@ captureBrandColours()
 const stored = readStoredAccent()
 applyAccent(resolveAccent(stored.accent, stored.customAccent))
 applyDensity(readStoredDensity())
+// Pause CSS animations (loaders, hero decorations) while the tab is hidden.
+watchPageVisibility()
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')

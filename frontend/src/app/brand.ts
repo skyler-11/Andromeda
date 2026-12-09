@@ -20,6 +20,9 @@
  *   app's CHANGELOG.md (the same notes as What's new); nothing shows while it has no release.
  * To turn it off:
  *   export const LANDING: LandingConfig | null = null
+ *
+ * The app icon and favicon are not set here: they are the static files frontend/public/
+ * brand-mark.svg, favicon.svg, favicon-32.png and apple-touch-icon.png; see the note in brand.css.
  */
 import { LifebuoyIcon, ShieldCheckIcon, SparklesIcon } from '@heroicons/react/24/outline'
 
@@ -36,6 +39,5 @@ export const LANDING: LandingConfig | null = {
   headline: 'Your team’s everyday work in one place',
   text: 'Sign in to pick up where you left off, keep track of what needs doing and find help when you need it.',
   tiles: SIGN_IN_TILES,
-  // Off: release notes are written for signed-in users and this page is public.
-  showWhatsNew: false,
+  showWhatsNew: true,
 }

@@ -113,8 +113,9 @@ No other gradients: cards, tables and forms stay flat.
 - **Forms:** create and edit in centered dialogs.
 - **Notices:** a calm inline banner with a status tint, a status hairline and an icon.
 - **Empty states:** an icon in a soft tile, a one-line reason and the next action.
-- **Density:** a per-user setting in Personalize, Comfortable (default) or Compact (rows 44 or
-  36px).
+- **Density:** a per-user setting in Personalize, Comfortable (default) or Compact. Compact
+  tightens rows (44 to 36px), cells, controls (36 to 32px), card padding, sidebar entries and tiles,
+  tabs and section gaps; text keeps its size and targets stay at least 24px.
 
 ## "What's new": the release timeline
 The source is `CHANGELOG.md`, versioned with the code.
@@ -129,10 +130,35 @@ The source is `CHANGELOG.md`, versioned with the code.
 - **Mobile:** the rail becomes a disclosure at the top.
 
 ## Motion
-- **Timing:** standard 200 ms, enter 300 ms decelerating, exit 200 ms accelerating.
-- **Animated in and out:** menus, dialogs, drawers and the tab indicator.
-- **Respected settings:** `prefers-reduced-motion` and `prefers-reduced-transparency`.
-
+Motion explains what changed; it never decorates work screens or slows anyone down. Tokens,
+utilities and rules are in `frontend/src/platform/ui/theme/motion.css` (details in
+`docs/frontend-design-system.md`, Motion).
+- **Timing:** instant 80 ms (a press), fast 150 ms (quick exits), standard 200 ms (state changes),
+  enter 300 ms decelerating, exit 200 ms accelerating, slow 400 ms (large surfaces), slower
+  600 ms (hero entrances, data reveals). Exits are quicker than entrances.
+- **Easing:** standard for state changes, enter (decelerate) for appearing, exit (accelerate) for
+  leaving, and a gentle spring only for small floating layers (menus, dialogs, popovers).
+- **When to use each category:**
+  - *Enter and exit*: pages fade up slightly; menus and dialogs spring in and leave quickly;
+    toasts rise from their edge; the drawer slides. Use slides only for panels that come from an
+    edge.
+  - *Lists*: a list or table staggers only the first time its rows arrive (40 ms a step, at most
+    12 steps); paging, sorting and refreshes do not replay it.
+  - *Feedback*: once per event and only where it carries meaning (a shake for a wrong password,
+    attention for something new); never on a timer.
+  - *Loading*: skeletons shimmer, spinners turn; these may repeat while loading lasts.
+  - *Data*: numbers count up and bars grow once, when the page opens; live refreshes jump to the
+    new value.
+  - *Decorative*: only behind hero sections (Home, landing): a slow, faint aurora and float.
+    Never on work screens.
+- **Performance:** animate transform and opacity only (backgrounds for shimmer and aurora); nothing
+  repeats except loaders and hero decorations, and every animation pauses in a hidden tab.
+- **Pressed buttons** sink to 98% while held.
+- **Reduced motion** (`prefers-reduced-motion`): transitions finish at once, entrances become a
+  short fade (150 ms), exits a short fade-out, and feedback, loaders, count-ups, staggers and
+  decorations stand still. `prefers-reduced-transparency` is respected as well.
+- **Left out on purpose:** glitch, colour-shake, click ripples and glowing rings:
+  they do not suit a business app.
 ## Decisions made while implementing (redesign v1, kept)
 - **Input borders** use the stronger values above, for the WCAG 1.4.11 3:1 contrast.
 - **Radius names:** Tailwind's radius names are redefined to the scale above.
@@ -157,8 +183,10 @@ The source is `CHANGELOG.md`, versioned with the code.
   word by word.
 - **Inter** ships as its variable file (48 kB), smaller than its four static weights; Plus Jakarta
   Sans (600, 700) and Geist Mono (400, 500) ship as static weights. 800 is not used.
-- **Section tints:** Main primary, Administration secondary, as before; the active entry fills its
-  tile, and hovering an entry rings its tile in gold.
+- **Section tints:** Main tiles use the accent tint; Administration tiles use a calm companion of
+  the accent (same hue, half the chroma, icon at 3:1), which is the brand secondary tile when no
+  personal accent is set. The active entry, in every section, always uses the accent: a solid accent
+  tile, accent text and bar. Hovering an entry rings its tile in gold.
 - **"New since your last visit"** marks the releases after the version this browser last opened;
   on a first visit only the newest release is marked. The unreleased section is never marked.
 - **Release kinds:** Added success, Changed primary, Deprecated warning, Removed neutral, Fixed

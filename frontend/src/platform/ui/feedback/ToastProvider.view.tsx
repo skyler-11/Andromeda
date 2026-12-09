@@ -1,5 +1,5 @@
-import { CheckCircleIcon, InformationCircleIcon, XCircleIcon, XMarkIcon } from '@heroicons/react/20/solid'
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { InformationCircleIcon, XCircleIcon, XMarkIcon } from '@heroicons/react/20/solid'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
 import { cn } from '@/platform/ui/cn'
 import { ErrorReference } from '@/platform/ui/core/ErrorReference.view'
@@ -18,7 +18,25 @@ type ToastEntry = {
   leaving: boolean
 }
 
-const icons = { success: CheckCircleIcon, error: XCircleIcon, info: InformationCircleIcon }
+/** A filled circle whose check draws itself in (shown whole under reduced motion). */
+function DrawnCheckIcon(props: ComponentProps<'svg'>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="currentColor" {...props}>
+      <circle cx="10" cy="10" r="8" />
+      <path
+        pathLength={1}
+        d="M6.5 10.25 L9 12.75 L13.5 7.5"
+        fill="none"
+        strokeWidth={1.75}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="animate-check-draw stroke-surface-raised"
+      />
+    </svg>
+  )
+}
+
+const icons = { success: DrawnCheckIcon, error: XCircleIcon, info: InformationCircleIcon }
 const iconTones = { success: noticeIconClasses.success, error: noticeIconClasses.danger, info: noticeIconClasses.info }
 
 function ToastCard({ toast, onDismiss }: { toast: ToastEntry; onDismiss: (id: number) => void }) {

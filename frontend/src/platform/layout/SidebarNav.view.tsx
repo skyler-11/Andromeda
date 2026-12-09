@@ -3,11 +3,11 @@ import { useId } from 'react'
 import { NavLink } from 'react-router'
 
 import type { NavItem } from '@/platform/registry/registry'
-import { cn, tintClass } from '@/platform/ui'
+import { cn } from '@/platform/ui'
 
 import { useClosedSections } from './layout.hook'
 import { LAYOUT_TEXT } from './layout.messages'
-import { accentOf, type NavGroup } from './nav'
+import { accentOf, navTintClass, type NavGroup } from './nav'
 
 type SidebarNavProps = {
   groups: readonly NavGroup[]
@@ -17,12 +17,13 @@ type SidebarNavProps = {
 }
 
 /**
- * Each entry has a tinted icon tile, one tint per section. The active entry gets a soft accent fill
- * with an accent bar, accent text and a filled tile; hovering an entry rings its tile in gold.
+ * Each entry has a tinted icon tile: the accent's tint in the main section, its calm companion in
+ * Administration. The active entry, in every section, uses the accent: a soft accent fill with an
+ * accent bar, accent text and an accent-filled tile; hovering an entry rings its tile in gold.
  */
 const entryClass = (active: boolean, collapsed: boolean) =>
   cn(
-    'group relative flex h-10 items-center gap-3 rounded-md text-sm transition-colors',
+    'group relative flex h-nav items-center gap-3 rounded-md text-sm transition-colors',
     collapsed ? 'mx-auto w-11 justify-center' : 'pr-2.5 pl-1.5',
     active
       ? 'bg-accent-quiet font-semibold text-accent before:absolute before:inset-y-2 before:-left-1.5 before:w-1 before:rounded-full before:bg-accent'
@@ -33,15 +34,17 @@ const entryClass = (active: boolean, collapsed: boolean) =>
 
 const tileClass = (active: boolean) =>
   cn(
-    'inline-flex size-8 shrink-0 items-center justify-center rounded-md transition',
-    active ? 'bg-(--tint-solid) text-(--tint-on-solid)' : 'bg-(--tint-tile) text-(--tint-fg) group-hover:ring-1 group-hover:ring-gold',
+    'inline-flex size-tile shrink-0 items-center justify-center rounded-md transition',
+    active
+      ? 'bg-(--app-tint-primary-solid) text-(--app-tint-primary-on-solid)'
+      : 'bg-(--tint-tile) text-(--tint-fg) group-hover:ring-1 group-hover:ring-gold',
   )
 
 function NavEntry({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boolean; onNavigate?: () => void }) {
   const Icon = item.icon
   const tint = accentOf(item)
   return (
-    <li className={tintClass[tint]} data-accent={tint}>
+    <li className={navTintClass[tint]} data-accent={tint}>
       <NavLink
         to={item.path}
         end={item.path === '/'}

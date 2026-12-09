@@ -1,13 +1,13 @@
 import { ArrowRightIcon } from '@heroicons/react/20/solid'
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 
-import { cardClasses, cn } from '@/platform/ui'
+import { cardClasses, cn, useCountUp } from '@/platform/ui'
 import type { IconComponent } from '@/platform/ui/icon'
 
 import type { DashboardCard } from './dashboard.api'
-import { useCountUp } from './dashboard.hook'
 
-type StatCardProps = { card: DashboardCard; icon: IconComponent; featured?: boolean; className?: string }
+type StatCardProps = { card: DashboardCard; icon: IconComponent; featured?: boolean; className?: string; style?: CSSProperties }
 
 // Colour with purpose: only cards that ask for attention carry a status dot.
 const ATTENTION_DOTS: Partial<Record<DashboardCard['tone'], string>> = {
@@ -43,17 +43,17 @@ function StatContent({ card, icon: Icon, featured }: StatCardProps) {
 }
 
 /** One number from `GET /dashboard` on a hairline card; the whole card links to `href`. */
-export function StatCard({ card, icon, featured = false, className }: StatCardProps) {
-  const classes = cn(cardClasses({ interactive: Boolean(card.href) }), 'group flex flex-col justify-between p-5', className)
+export function StatCard({ card, icon, featured = false, className, style }: StatCardProps) {
+  const classes = cn(cardClasses({ interactive: Boolean(card.href) }), 'group flex flex-col justify-between p-card', className)
   if (card.href) {
     return (
-      <Link to={card.href} className={classes}>
+      <Link to={card.href} className={classes} style={style}>
         <StatContent card={card} icon={icon} featured={featured} />
       </Link>
     )
   }
   return (
-    <div className={classes}>
+    <div className={classes} style={style}>
       <StatContent card={card} icon={icon} featured={featured} />
     </div>
   )

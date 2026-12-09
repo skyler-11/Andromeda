@@ -11,8 +11,9 @@ import { UiProvider } from '@/platform/ui'
 import { testUser } from '@/test/api'
 
 import { AppShell } from './AppShell.view'
+import { setDocumentAppName } from './documentTitle.hook'
 import { SECTIONS_STORAGE_KEY, SIDEBAR_STORAGE_KEY } from './layout.hook'
-import { PLATFORM_NAV } from './nav'
+import { navItemFor, PLATFORM_NAV } from './nav'
 
 const NAV: NavItem[] = [
   ...PLATFORM_NAV,
@@ -21,7 +22,7 @@ const NAV: NavItem[] = [
   { label: 'System settings', path: '/admin/settings', section: 'admin', minRole: 'SUPER_ADMIN', accent: 'warning' },
 ]
 
-function renderShell(role: Role = 'USER') {
+function renderShell(role: Role = 'USER', path = '/') {
   const auth: Auth = {
     state: { status: 'signedIn', user: testUser({ role }) as CurrentUser },
     signIn: vi.fn(),
@@ -38,10 +39,11 @@ function renderShell(role: Role = 'USER') {
         children: [
           { index: true, element: <h1>Home page</h1> },
           { path: 'reports', element: <h1>Reports page</h1> },
+          { path: 'admin/audit', element: <h1>Audit page</h1> },
         ],
       },
     ],
-    { initialEntries: ['/'] },
+    { initialEntries: [path] },
   )
   return render(
     <UiProvider>
@@ -58,23 +60,49 @@ function expectSidebarLinks(names: string[]) {
   names.forEach((name, index) => expect(links[index]).toHaveAccessibleName(name))
 }
 
+describe('tab title', () => {
+  it('titles each page after its nav entry by default', () => {
+    setDocumentAppName('Test App')
+    renderShell('SUPER_ADMIN', '/admin/audit')
+    expect(document.title).toBe('Audit log · Test App')
+  })
+
+  it('finds the nav entry of a path, its sub-pages included, and never matches Home by prefix', () => {
+    expect(navItemFor(NAV, '/')?.label).toBe('Home')
+    expect(navItemFor(NAV, '/reports/42')?.label).toBe('Reports')
+    expect(navItemFor(NAV, '/admin/users/')?.label).toBe('Users')
+    expect(navItemFor(NAV, '/account/password')).toBeUndefined()
+  })
+})
+
 describe('sidebar', () => {
-  it('gives each section its own tile tint, lets an entry override it, and fills the active tile', () => {
+  it('tints main tiles with the accent and Administration with its companion, lets an entry override it, and fills the active tile with the accent', () => {
     renderShell('SUPER_ADMIN')
     const tintOf = (name: string) =>
       within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name }).closest('li')?.getAttribute('data-accent')
     expect(['Home', 'Reports', 'Users', 'Audit log', 'System settings'].map(tintOf)).toEqual([
       'primary',
       'primary',
-      'secondary',
-      'secondary',
+      'companion',
+      'companion',
       'warning',
     ])
     const home = within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Home' })
     expect(home).toHaveAttribute('aria-current', 'page')
-    expect(home.querySelector('[aria-hidden="true"]')?.className).toContain('bg-(--tint-solid)')
+    expect(home.querySelector('[aria-hidden="true"]')?.className).toContain('bg-(--app-tint-primary-solid)')
     const reports = within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Reports' })
     expect(reports.querySelector('[aria-hidden="true"]')?.className).toContain('bg-(--tint-tile)')
+  })
+
+  it('fills an active Administration tile with the accent, not the companion', () => {
+    renderShell('SUPER_ADMIN', '/admin/audit')
+    const audit = within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Audit log' })
+    expect(audit).toHaveAttribute('aria-current', 'page')
+    expect(audit.closest('li')).toHaveClass('tint-companion')
+    const tile = audit.querySelector('[aria-hidden="true"]')?.className ?? ''
+    expect(tile).toContain('bg-(--app-tint-primary-solid)')
+    expect(tile).not.toContain('--tint-tile')
+    expect(audit).toHaveClass('text-accent')
   })
 
   it.each<[Role, string[]]>([

@@ -4,6 +4,7 @@ import { useId, useMemo } from 'react'
 import { Navigate } from 'react-router'
 
 import { useAuth } from '@/platform/auth/auth.hook'
+import { useDocumentTitle } from '@/platform/layout/documentTitle.hook'
 import { MarkdownContent } from '@/platform/content/Markdown.view'
 import { Loading } from '@/platform/pages/pages.view'
 import { Badge, BrandMark, ButtonLink, cn, IconTile, PAGE_GUTTERS, PAGE_WIDTH, ThemeToggle } from '@/platform/ui'
@@ -64,7 +65,7 @@ function Orbit({ appName }: { appName: string }) {
       <span className="absolute right-[10%] bottom-[30%] size-2 rounded-full bg-ring" />
       <span className="absolute bottom-[12%] left-[30%] size-1.5 rounded-full bg-ring" />
       <span className="absolute top-[38%] right-[2%] size-1.5 rounded-full bg-gold" />
-      <span className="absolute inset-0 flex items-center justify-center">
+      <span className="absolute inset-0 flex items-center justify-center motion-safe:animate-float-md">
         <BrandMark name={appName} size="lg" className="size-20 rounded-2xl text-2xl shadow-float" />
       </span>
     </div>
@@ -84,6 +85,7 @@ type LandingPageProps = {
  * nothing that needs a session; a signed-in visitor goes straight to Home.
  */
 export function LandingPage({ appName, config, changelog = '' }: LandingPageProps) {
+  useDocumentTitle(TEXT.pageTitle)
   const { state } = useAuth()
   const latest = useMemo(() => (config.showWhatsNew ? latestHighlights(changelog, LANDING_HIGHLIGHTS) : null), [config.showWhatsNew, changelog])
   if (state.status === 'loading') return <Loading />
@@ -103,6 +105,8 @@ export function LandingPage({ appName, config, changelog = '' }: LandingPageProp
           aria-labelledby="landing-heading"
           className="relative isolate grid items-center gap-10 overflow-hidden rounded-2xl border border-border px-6 py-12 hero-glow motion-safe:animate-rise sm:px-10 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,26rem)] lg:px-14 lg:py-20"
         >
+          {/* A slow drift of light behind the content; only with motion, paused in hidden tabs. */}
+          <div aria-hidden="true" className="hero-aurora hidden motion-safe:block motion-safe:animate-aurora" />
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-sm font-medium text-accent">
               <SparklesIcon aria-hidden="true" className="size-4 text-gold" />

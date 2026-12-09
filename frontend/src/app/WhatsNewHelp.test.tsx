@@ -40,8 +40,9 @@ describe("what's new", () => {
     await userEvent.click(item)
     expect(await screen.findByRole('heading', { level: 1, name: "What's new" })).toBeInTheDocument()
     expect(screen.getByText(/You are using version 0\.0\.0/)).toBeInTheDocument()
-    // The template's own changelog has no releases yet: a friendly empty state.
-    expect(screen.getByText('No release notes yet')).toBeInTheDocument()
+    // The shipped CHANGELOG.md (sample notes a new app replaces) renders its releases.
+    expect(screen.queryByText('No release notes yet')).not.toBeInTheDocument()
+    expect(screen.getAllByText(/0\.2\.0/).length).toBeGreaterThan(0)
     expect(window.localStorage.getItem(WHATS_NEW_STORAGE_KEY)).toBe('0.0.0')
 
     await userEvent.click(screen.getByRole('button', { name: 'Alice Doe' }))
