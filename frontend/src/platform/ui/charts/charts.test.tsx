@@ -16,11 +16,11 @@ tokens.textContent = ':root { --app-chart-1: #111111; } .dark { --app-chart-1: #
 
 afterEach(() => tokens.remove())
 
-function DarkButton() {
+function LightButton() {
   const { setMode } = useTheme()
   return (
-    <button type="button" onClick={() => setMode('dark')}>
-      Go dark
+    <button type="button" onClick={() => setMode('light')}>
+      Go light
     </button>
   )
 }
@@ -30,16 +30,17 @@ describe('charts', () => {
     document.head.append(tokens)
     render(
       <ThemeProvider>
-        <DarkButton />
+        <LightButton />
         <BarChart title="Requests per month" series={[{ name: 'Requests', data: [1, 2] }]} categories={['Jan', 'Feb']} />
       </ThemeProvider>,
     )
     expect(screen.getByRole('status')).toHaveTextContent('Loading…')
-    expect(await screen.findByTestId('chart')).toHaveTextContent('bar #111111')
+    // Dark is the default theme.
+    expect(await screen.findByTestId('chart')).toHaveTextContent('bar #222222')
     expect(screen.getByRole('img', { name: 'Requests per month' })).toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Go dark' }))
-    expect(screen.getByTestId('chart')).toHaveTextContent('bar #222222')
+    await userEvent.click(screen.getByRole('button', { name: 'Go light' }))
+    expect(screen.getByTestId('chart')).toHaveTextContent('bar #111111')
   })
 })

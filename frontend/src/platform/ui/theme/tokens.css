@@ -1,8 +1,9 @@
 /*
- * Andromeda design tokens. Apps re-brand in src/app/brand.css, which is imported after this file.
- * Components use the semantic colours (canvas, surface, fg, action ...) so that both themes and
- * re-branding work without touching component code. The contrast test reads this file: keep it to
- * flat blocks of custom properties.
+ * Andromeda design tokens (docs/design-language.md, "cosmic, disciplined"). Apps re-brand in
+ * src/app/brand.css, which is imported after this file and repeats the brand's values. Components
+ * use the semantic colours (canvas, surface, fg, action ...) so that both themes and re-branding
+ * work without touching component code. The contrast test reads this file: keep it to flat blocks
+ * of custom properties.
  */
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -13,18 +14,21 @@
   --color-white: #ffffff;
   --color-black: #000000;
 
+  /* Sky blue: action, links, focus. */
   --color-primary-50: #f0f8ff;
   --color-primary-100: #dcefff;
   --color-primary-200: #bfe2ff;
   --color-primary-300: #9cd1ff;
   --color-primary-400: #75c0ff;
-  --color-primary-500: #4ea5ee;
+  --color-primary-500: #4f9fe8;
   --color-primary-600: #2f87d3;
-  --color-primary-700: #226bad;
+  --color-primary-700: #1f6fc2;
   --color-primary-800: #1e578b;
   --color-primary-900: #1c4870;
   --color-primary-950: #132e4a;
 
+  /* Cosmic navy. The darkest steps are the dark theme's surfaces: 975 inset, 950 page, 900 surface,
+     800 raised. */
   --color-secondary-50: #eff0fa;
   --color-secondary-100: #e1e3f6;
   --color-secondary-200: #c6c9ee;
@@ -33,21 +37,28 @@
   --color-secondary-500: #5c60bf;
   --color-secondary-600: #4547a5;
   --color-secondary-700: #2b2d80;
-  --color-secondary-800: #252769;
-  --color-secondary-900: #1e1f52;
-  --color-secondary-950: #131435;
+  --color-secondary-800: #23275a;
+  --color-secondary-900: #1b1e45;
+  --color-secondary-950: #0f1126;
+  --color-secondary-975: #0b0d20;
 
-  --color-neutral-50: #f8fafc;
-  --color-neutral-100: #f1f5f9;
-  --color-neutral-200: #e2e8f0;
-  --color-neutral-300: #cbd5e1;
-  --color-neutral-400: #94a3b8;
-  --color-neutral-500: #64748b;
-  --color-neutral-600: #475569;
-  --color-neutral-700: #334155;
-  --color-neutral-800: #1e293b;
-  --color-neutral-900: #0f172a;
-  --color-neutral-950: #020617;
+  /* Comet gold: a rare highlight for borders, badges, icons and hover. Never for text labels. */
+  --color-gold-400: #dbba67;
+  --color-gold-600: #b08d3a;
+  --color-gold-800: #8a6a1f;
+
+  /* Cool neutrals with a hint of navy: the light theme's page, lines and text. */
+  --color-neutral-50: #f5f7fc;
+  --color-neutral-100: #eef2f9;
+  --color-neutral-200: #dde3ef;
+  --color-neutral-300: #c4ccdb;
+  --color-neutral-400: #8e9bb5;
+  --color-neutral-500: #7c8595;
+  --color-neutral-600: #5b6683;
+  --color-neutral-700: #414a66;
+  --color-neutral-800: #2c3350;
+  --color-neutral-900: #1c2139;
+  --color-neutral-950: #11132e;
 
   --color-danger-50: #fef2f2;
   --color-danger-100: #fee2e2;
@@ -101,28 +112,39 @@
 /*
  * Accent roles per theme. Defaults follow the brand scale; a personal accent (Personalize menu)
  * overrides these and the primary scale on <html> at runtime, through the CSSOM so CSP allows it.
- * Declared on :root only, so themed subtrees (.light / .dark) inherit an override.
+ * Labels on light fills are navy, never white. Declared on :root only, so themed subtrees
+ * (.light / .dark) inherit an override.
  */
 :root {
   --accent-action-light: var(--color-primary-400);
   --accent-action-hover-light: var(--color-primary-300);
+  --accent-action-to-light: var(--color-primary-500);
   --accent-action-edge-light: var(--color-primary-600);
-  --accent-on-action-light: var(--color-secondary-700);
+  --accent-on-action-light: var(--color-secondary-950);
   --accent-text-light: var(--color-primary-700);
   --accent-ring-light: var(--color-primary-600);
   --accent-action-dark: var(--color-primary-400);
   --accent-action-hover-dark: var(--color-primary-300);
+  --accent-action-to-dark: var(--color-primary-500);
   --accent-action-edge-dark: var(--color-primary-400);
-  --accent-on-action-dark: var(--color-secondary-700);
-  --accent-text-dark: var(--color-primary-300);
+  --accent-on-action-dark: var(--color-secondary-950);
+  --accent-text-dark: var(--color-primary-400);
   --accent-ring-dark: var(--color-primary-400);
 }
 
 /*
- * Calm base, colour with purpose (docs/design-language.md): neutral surfaces separated by
- * hairlines; the accent marks the primary action, the active navigation item, focus and links;
- * status colours mark status only. `--app-border` is a decorative hairline; `--app-border-strong`
- * outlines controls and keeps 3:1 against every control surface (WCAG 1.4.11).
+ * The brand's fixed gradient stops (top bar). They are the same in both themes: the bar is always
+ * a navy-to-sky band with white text.
+ */
+:root {
+  --app-bar-from: #181a42;
+  --app-bar-via: var(--color-secondary-700);
+  --app-bar-to: #2f6fb3;
+}
+
+/*
+ * Light theme. `--app-border` is a decorative hairline; `--app-border-strong` outlines controls
+ * and keeps 3:1 against every control surface (WCAG 1.4.11).
  */
 :root,
 .light {
@@ -130,20 +152,25 @@
   --app-surface: var(--color-white);
   --app-surface-muted: var(--color-neutral-100);
   --app-surface-raised: var(--color-white);
-  --app-row-hover: #f8fafc;
-  --app-fg: var(--color-neutral-900);
+  --app-inset: var(--color-neutral-100);
+  --app-row-hover: var(--color-neutral-50);
+  --app-fg: var(--color-neutral-950);
   --app-fg-muted: var(--color-neutral-600);
-  --app-border: #e5e7eb;
-  --app-border-strong: #7c8595;
+  --app-border: var(--color-neutral-200);
+  --app-border-strong: var(--color-neutral-500);
   --app-ring: var(--accent-ring-light);
   --app-accent: var(--accent-text-light);
   --app-action: var(--accent-action-light);
   --app-action-hover: var(--accent-action-hover-light);
+  --app-action-to: var(--accent-action-to-light);
   --app-action-edge: var(--accent-action-edge-light);
   --app-on-action: var(--accent-on-action-light);
   --app-action-alt: var(--color-secondary-700);
   --app-action-alt-hover: var(--color-secondary-800);
   --app-on-action-alt: var(--color-white);
+  /* Gold for highlights on surfaces (borders, badges, icons); gold-strong where it must carry meaning. */
+  --app-gold: var(--color-gold-600);
+  --app-gold-strong: var(--color-gold-800);
   --app-danger-solid: var(--color-danger-700);
   --app-danger-solid-hover: var(--color-danger-800);
   --app-on-danger-solid: var(--color-white);
@@ -168,9 +195,9 @@
   --app-warning-line: color-mix(in srgb, var(--color-warning-500) 45%, var(--app-surface));
   --app-danger-wash: color-mix(in srgb, var(--color-danger-500) 4%, var(--app-surface));
   --app-danger-line: color-mix(in srgb, var(--color-danger-500) 40%, var(--app-surface));
-  /* The active navigation row and selected tiles. */
-  --app-accent-quiet: color-mix(in srgb, var(--color-primary-400) 8%, var(--app-surface));
-  --app-accent-hairline: color-mix(in srgb, var(--color-primary-400) 20%, var(--app-surface));
+  /* The active tab, the active navigation row and selected tiles: a soft accent fill. */
+  --app-accent-quiet: color-mix(in srgb, var(--color-primary-400) 12%, var(--app-surface));
+  --app-accent-hairline: color-mix(in srgb, var(--color-primary-400) 45%, var(--app-surface));
   /* Charts: the accent and neutrals; status colours only where a series is a status. */
   --app-chart-1: var(--color-primary-600);
   --app-chart-2: var(--color-neutral-500);
@@ -181,13 +208,15 @@
   /* The brand mark (logo monogram): the brand's own colour, with white text. */
   --app-mark: var(--color-secondary-700);
   --app-on-mark: var(--color-white);
-  /* Brand moments only (sign-in page, Home hero). The glows are decorative and never sit under text alone. */
-  --app-hero-from: color-mix(in srgb, var(--color-primary-400) 22%, var(--app-surface));
-  --app-hero-to: color-mix(in srgb, var(--color-secondary-400) 14%, var(--app-surface));
-  --app-glow-1: color-mix(in srgb, var(--color-primary-400) 38%, transparent);
-  --app-glow-2: color-mix(in srgb, var(--color-secondary-400) 26%, transparent);
-  --app-scrim: rgb(15 23 42 / 0.32);
-  --app-shadow-float: 0 12px 32px -6px rgb(15 23 42 / 0.16), 0 0 0 1px rgb(15 23 42 / 0.02);
+  /* Brand moments (sign-in, Home hero): the surface plus a radial starlight glow, and on sign-in a
+     faint gold glow. The glows are translucent; `-solid` is the brightest point under text. */
+  --app-hero: var(--app-surface);
+  --app-glow: color-mix(in srgb, var(--color-primary-400) 15%, transparent);
+  --app-glow-solid: color-mix(in srgb, var(--color-primary-400) 15%, var(--app-surface));
+  --app-glow-gold: color-mix(in srgb, var(--color-gold-400) 12%, transparent);
+  --app-auth-glow-solid: color-mix(in srgb, var(--color-primary-400) 15%, var(--app-canvas));
+  --app-scrim: rgb(17 19 46 / 0.36);
+  --app-shadow-float: 0 12px 32px -6px rgb(17 19 46 / 0.18), 0 0 0 1px rgb(17 19 46 / 0.02);
   --app-tint-primary-fg: var(--accent-text-light);
   --app-tint-primary-tile: color-mix(in srgb, var(--color-primary-400) 16%, var(--app-surface));
   --app-tint-primary-soft: color-mix(in srgb, var(--color-primary-400) 10%, var(--app-surface));
@@ -225,26 +254,31 @@
   --app-tint-info-on-solid: var(--color-white);
 }
 
-/* Neutral near-black, not navy: the accent supplies the colour. Raised layers step up in lightness. */
+/* Dark (the default): navy surfaces that step up in lightness, cool off-white text. */
 .dark {
-  --app-canvas: #0a0a0b;
-  --app-surface: #111113;
-  --app-surface-muted: #1d1d20;
-  --app-surface-raised: #18181b;
-  --app-row-hover: #16161a;
-  --app-fg: #fafafa;
-  --app-fg-muted: #a1a1aa;
-  --app-border: rgb(255 255 255 / 0.08);
-  --app-border-strong: #76767f;
+  --app-canvas: var(--color-secondary-950);
+  --app-surface: var(--color-secondary-900);
+  --app-surface-muted: color-mix(in srgb, var(--color-secondary-400) 16%, var(--color-secondary-900));
+  --app-surface-raised: var(--color-secondary-800);
+  --app-inset: var(--color-secondary-975);
+  --app-row-hover: color-mix(in srgb, var(--color-secondary-400) 8%, var(--color-secondary-900));
+  --app-fg: #f4f7fb;
+  --app-fg-muted: var(--color-neutral-400);
+  /* The hairline is translucent (decorative); control outlines are opaque so 3:1 can be checked. */
+  --app-border: rgb(142 155 181 / 0.22);
+  --app-border-strong: #7a85a4;
   --app-ring: var(--accent-ring-dark);
   --app-accent: var(--accent-text-dark);
   --app-action: var(--accent-action-dark);
   --app-action-hover: var(--accent-action-hover-dark);
+  --app-action-to: var(--accent-action-to-dark);
   --app-action-edge: var(--accent-action-edge-dark);
   --app-on-action: var(--accent-on-action-dark);
   --app-action-alt: var(--color-secondary-300);
   --app-action-alt-hover: var(--color-secondary-200);
   --app-on-action-alt: var(--color-secondary-950);
+  --app-gold: var(--color-gold-400);
+  --app-gold-strong: var(--color-gold-400);
   --app-danger-solid: var(--color-danger-600);
   --app-danger-solid-hover: var(--color-danger-700);
   --app-on-danger-solid: var(--color-white);
@@ -269,56 +303,76 @@
   --app-danger-wash: color-mix(in srgb, var(--color-danger-500) 6%, var(--app-surface));
   --app-danger-line: color-mix(in srgb, var(--color-danger-500) 40%, var(--app-surface));
   --app-accent-quiet: color-mix(in srgb, var(--color-primary-400) 12%, var(--app-surface));
-  --app-accent-hairline: color-mix(in srgb, var(--color-primary-400) 28%, var(--app-surface));
+  --app-accent-hairline: color-mix(in srgb, var(--color-primary-400) 45%, var(--app-surface));
   --app-chart-1: var(--color-primary-400);
-  --app-chart-2: #a1a1aa;
+  --app-chart-2: var(--color-neutral-400);
   --app-chart-3: var(--color-primary-200);
   --app-chart-4: var(--color-secondary-300);
-  --app-chart-5: #76767f;
+  --app-chart-5: #7a85a4;
   --app-chart-6: var(--color-secondary-200);
   --app-mark: var(--color-secondary-600);
   --app-on-mark: var(--color-white);
-  --app-hero-from: color-mix(in srgb, var(--color-primary-400) 16%, var(--app-surface));
-  --app-hero-to: color-mix(in srgb, var(--color-secondary-400) 22%, var(--app-surface));
-  --app-glow-1: color-mix(in srgb, var(--color-primary-400) 22%, transparent);
-  --app-glow-2: color-mix(in srgb, var(--color-secondary-400) 22%, transparent);
-  --app-scrim: rgb(0 0 0 / 0.6);
-  --app-shadow-float: 0 16px 40px -8px rgb(0 0 0 / 0.7);
+  --app-hero: var(--app-surface);
+  --app-glow: color-mix(in srgb, var(--color-primary-400) 15%, transparent);
+  --app-glow-solid: color-mix(in srgb, var(--color-primary-400) 15%, var(--app-surface));
+  --app-glow-gold: color-mix(in srgb, var(--color-gold-400) 10%, transparent);
+  --app-auth-glow-solid: color-mix(in srgb, var(--color-primary-400) 15%, var(--app-canvas));
+  --app-scrim: rgb(5 6 18 / 0.66);
+  --app-shadow-float: 0 16px 40px -8px rgb(3 4 14 / 0.7);
   --app-tint-primary-fg: var(--accent-text-dark);
-  --app-tint-primary-tile: color-mix(in srgb, var(--color-primary-400) 22%, var(--app-surface));
-  --app-tint-primary-soft: color-mix(in srgb, var(--color-primary-400) 14%, var(--app-surface));
+  --app-tint-primary-tile: color-mix(in srgb, var(--color-primary-400) 20%, var(--app-surface));
+  --app-tint-primary-soft: color-mix(in srgb, var(--color-primary-400) 12%, var(--app-surface));
   --app-tint-primary-solid: var(--accent-action-dark);
   --app-tint-primary-on-solid: var(--accent-on-action-dark);
-  --app-tint-secondary-fg: var(--color-secondary-300);
-  --app-tint-secondary-tile: color-mix(in srgb, var(--color-secondary-400) 22%, var(--app-surface));
-  --app-tint-secondary-soft: color-mix(in srgb, var(--color-secondary-400) 14%, var(--app-surface));
+  --app-tint-secondary-fg: var(--color-secondary-200);
+  --app-tint-secondary-tile: color-mix(in srgb, var(--color-secondary-400) 28%, var(--app-surface));
+  --app-tint-secondary-soft: color-mix(in srgb, var(--color-secondary-400) 16%, var(--app-surface));
   --app-tint-secondary-solid: var(--color-secondary-300);
   --app-tint-secondary-on-solid: var(--color-secondary-950);
-  --app-tint-neutral-fg: #d4d4d8;
-  --app-tint-neutral-tile: #232327;
-  --app-tint-neutral-soft: #1a1a1d;
-  --app-tint-neutral-solid: #d4d4d8;
-  --app-tint-neutral-on-solid: #0a0a0b;
+  --app-tint-neutral-fg: var(--color-neutral-300);
+  --app-tint-neutral-tile: color-mix(in srgb, var(--color-neutral-400) 16%, var(--app-surface));
+  --app-tint-neutral-soft: color-mix(in srgb, var(--color-neutral-400) 8%, var(--app-surface));
+  --app-tint-neutral-solid: var(--color-neutral-300);
+  --app-tint-neutral-on-solid: var(--color-secondary-950);
   --app-tint-success-fg: var(--color-success-300);
-  --app-tint-success-tile: color-mix(in srgb, var(--color-success-400) 22%, var(--app-surface));
-  --app-tint-success-soft: color-mix(in srgb, var(--color-success-400) 14%, var(--app-surface));
+  --app-tint-success-tile: color-mix(in srgb, var(--color-success-400) 20%, var(--app-surface));
+  --app-tint-success-soft: color-mix(in srgb, var(--color-success-400) 12%, var(--app-surface));
   --app-tint-success-solid: var(--color-success-400);
-  --app-tint-success-on-solid: var(--color-neutral-950);
+  --app-tint-success-on-solid: var(--color-secondary-950);
   --app-tint-warning-fg: var(--color-warning-300);
-  --app-tint-warning-tile: color-mix(in srgb, var(--color-warning-400) 22%, var(--app-surface));
-  --app-tint-warning-soft: color-mix(in srgb, var(--color-warning-400) 14%, var(--app-surface));
+  --app-tint-warning-tile: color-mix(in srgb, var(--color-warning-400) 20%, var(--app-surface));
+  --app-tint-warning-soft: color-mix(in srgb, var(--color-warning-400) 12%, var(--app-surface));
   --app-tint-warning-solid: var(--color-warning-400);
-  --app-tint-warning-on-solid: var(--color-neutral-950);
+  --app-tint-warning-on-solid: var(--color-secondary-950);
   --app-tint-danger-fg: var(--color-danger-300);
-  --app-tint-danger-tile: color-mix(in srgb, var(--color-danger-400) 22%, var(--app-surface));
-  --app-tint-danger-soft: color-mix(in srgb, var(--color-danger-400) 14%, var(--app-surface));
+  --app-tint-danger-tile: color-mix(in srgb, var(--color-danger-400) 20%, var(--app-surface));
+  --app-tint-danger-soft: color-mix(in srgb, var(--color-danger-400) 12%, var(--app-surface));
   --app-tint-danger-solid: var(--color-danger-400);
-  --app-tint-danger-on-solid: var(--color-neutral-950);
+  --app-tint-danger-on-solid: var(--color-secondary-950);
   --app-tint-info-fg: var(--color-info-300);
-  --app-tint-info-tile: color-mix(in srgb, var(--color-info-400) 22%, var(--app-surface));
-  --app-tint-info-soft: color-mix(in srgb, var(--color-info-400) 14%, var(--app-surface));
+  --app-tint-info-tile: color-mix(in srgb, var(--color-info-400) 20%, var(--app-surface));
+  --app-tint-info-soft: color-mix(in srgb, var(--color-info-400) 12%, var(--app-surface));
   --app-tint-info-solid: var(--color-info-400);
-  --app-tint-info-on-solid: var(--color-neutral-950);
+  --app-tint-info-on-solid: var(--color-secondary-950);
+}
+
+/*
+ * The top bar: the brand gradient with white text in both themes. Inside it the semantic text,
+ * focus and hover tokens switch to values that read on every stop of the gradient; hover darkens,
+ * because a lighter wash would pull white text under 4.5:1 at the sky end. Menus and tooltips
+ * opened from the bar render in a portal, so they keep the page's theme.
+ */
+@utility topbar {
+  --app-fg: #ffffff;
+  --app-fg-muted: #eef2fa;
+  --app-accent: #ffffff;
+  --app-ring: #ffffff;
+  --app-border: rgb(255 255 255 / 0.2);
+  --app-border-strong: rgb(255 255 255 / 0.6);
+  --app-surface-muted: rgb(11 13 32 / 0.3);
+  --app-accent-quiet: rgb(11 13 32 / 0.36);
+  color: #ffffff;
+  background-image: linear-gradient(90deg, var(--app-bar-from), var(--app-bar-via) 55%, var(--app-bar-to));
 }
 
 @theme inline {
@@ -335,8 +389,12 @@
   --color-accent: var(--app-accent);
   --color-accent-quiet: var(--app-accent-quiet);
   --color-accent-hairline: var(--app-accent-hairline);
+  --color-inset: var(--app-inset);
+  --color-gold: var(--app-gold);
+  --color-gold-strong: var(--app-gold-strong);
   --color-action: var(--app-action);
   --color-action-hover: var(--app-action-hover);
+  --color-action-to: var(--app-action-to);
   --color-action-edge: var(--app-action-edge);
   --color-on-action: var(--app-on-action);
   --color-action-alt: var(--app-action-alt);
@@ -400,19 +458,21 @@
   --radius-xl: 16px;
   --radius-2xl: 24px;
 
-  /* Type roles; Inter throughout. Body is text-sm (14px). Use tabular-nums for figures. */
-  --text-hero: clamp(2.25rem, 1.6rem + 1.6vw, 2.75rem);
-  --text-hero--line-height: 1.08;
-  --text-hero--letter-spacing: -0.032em;
+  /* Type roles. Headings (h1-h3, base.css) use Plus Jakarta Sans; body is Inter text-sm (14px) at
+     normal letter spacing. The hero shrinks on phones so a greeting does not wrap word by word.
+     Use tabular-nums for figures. */
+  --text-hero: clamp(2rem, 1.55rem + 1.2vw, 2.5rem);
+  --text-hero--line-height: 1.15;
   --text-hero--font-weight: 700;
   --text-title: 1.5rem;
   --text-title--line-height: 2rem;
-  --text-title--letter-spacing: -0.02em;
-  --text-title--font-weight: 650;
-  --text-section: 1rem;
-  --text-section--line-height: 1.5rem;
-  --text-section--letter-spacing: -0.01em;
+  --text-title--font-weight: 700;
+  --text-section: 1.125rem;
+  --text-section--line-height: 1.75rem;
   --text-section--font-weight: 600;
+  /* Logs, request IDs and code (Geist Mono). */
+  --text-code: 0.78125rem;
+  --text-code--line-height: 1.25rem;
 }
 
 /* Tints: one hue per class, for badges and empty-state tiles. Components use bg-(--tint-tile),
@@ -480,8 +540,9 @@
 }
 
 /*
- * Frosted glass, only on small floating layers and the sticky top bar. Blur is slow on remote
- * desktops, so it stays light; with prefers-reduced-transparency the solid surface is used.
+ * Frosted glass, only on small floating layers (menus, Personalize, the sign-in card). Blur is
+ * slow on remote desktops, so it stays light; with prefers-reduced-transparency the solid surface
+ * is used.
  */
 @utility surface-glass {
   background-color: color-mix(in srgb, var(--app-surface) 82%, transparent);
@@ -508,13 +569,34 @@
   }
 }
 
-/* Brand moment (sign-in and the pages around it): the neutral page with a soft glow of the brand
-   colours, drawn with gradients only. Text never sits on the glow alone: it is under a frosted card. */
+/*
+ * Gradients and glows, only where design-language.md lists them. Text never relies on a glow for
+ * contrast: the contrast test checks it against the glow's brightest point (`--app-glow-solid`).
+ */
+
+/* Sign-in and the pages around it: the page with a starlight glow and a second, faint gold glow. */
 @utility auth-glow {
   background:
-    radial-gradient(46rem 30rem at 12% -6%, var(--app-glow-1), transparent 70%),
-    radial-gradient(40rem 28rem at 96% 104%, var(--app-glow-2), transparent 70%),
+    radial-gradient(46rem 30rem at 12% -6%, var(--app-glow), transparent 70%),
+    radial-gradient(36rem 26rem at 96% 104%, var(--app-glow-gold), transparent 70%),
     var(--app-canvas);
+}
+
+/* The Home hero: the surface with a starlight glow. */
+@utility hero-glow {
+  background:
+    radial-gradient(40rem 24rem at 88% -20%, var(--app-glow), transparent 70%),
+    radial-gradient(24rem 16rem at 0% 120%, var(--app-glow), transparent 70%),
+    var(--app-hero);
+}
+
+/* Primary buttons: the action colour to a deeper shade at 135deg, navy text; brighter on hover. */
+@utility action-gradient {
+  background-color: var(--app-action);
+  background-image: linear-gradient(135deg, var(--app-action), var(--app-action-to));
+  &:hover:not(:disabled, [aria-disabled='true']) {
+    background-image: linear-gradient(135deg, var(--app-action-hover), var(--app-action));
+  }
 }
 
 /* Horizontal scroll areas (tab lists) scroll without showing a scrollbar. */
@@ -592,7 +674,8 @@
 
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+  --font-display: 'Plus Jakarta Sans', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);

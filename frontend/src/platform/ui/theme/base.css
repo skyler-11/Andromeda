@@ -1,10 +1,58 @@
-/* Inter (SIL OFL 1.1), self-hosted from @fontsource-variable/inter: latin subset only. */
+/*
+ * Self-hosted fonts (SIL OFL 1.1; licence next to each file in src/assets/fonts), Latin subset,
+ * only the weights the type scale uses. Sources and versions: docs/frontend-design-system.md.
+ * Inter is the variable file: one 48 kB file is smaller than its four static weights.
+ */
 @font-face {
   font-family: 'Inter Variable';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+  src: url('@/assets/fonts/inter/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@/assets/fonts/plus-jakarta-sans/plus-jakarta-sans-latin-600-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@/assets/fonts/plus-jakarta-sans/plus-jakarta-sans-latin-700-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@/assets/fonts/geist-mono/geist-mono-latin-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@/assets/fonts/geist-mono/geist-mono-latin-500-normal.woff2') format('woff2');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -26,7 +74,7 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Calm base: a plain neutral page. Gradients belong to the sign-in page and the Home hero only. */
+  /* The page is the navy (or light) base; gradients live only where design-language.md lists them. */
   body {
     min-height: 100vh;
     color: var(--app-fg);
@@ -35,10 +83,25 @@
     line-height: 1.25rem;
   }
 
+  /* Headings use the display face; sizes and weights come from the text-hero/title/section roles. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+
   /* Figures line up in tables, metrics and times. */
   table,
   time {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Logs, request IDs and code: Geist Mono; `text-code` is its 12.5px size. */
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
   }
 
   /* One visible focus style for every focusable element, in the brand's ring colour. */

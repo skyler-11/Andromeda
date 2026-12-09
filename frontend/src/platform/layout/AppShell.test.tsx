@@ -18,7 +18,7 @@ const NAV: NavItem[] = [
   ...PLATFORM_NAV,
   { label: 'Reports', path: '/reports' },
   { label: 'Audit log', path: '/admin/audit', icon: ClipboardDocumentListIcon, section: 'admin', minRole: 'ADMIN' },
-  { label: 'System settings', path: '/admin/settings', section: 'admin', minRole: 'SUPER_ADMIN' },
+  { label: 'System settings', path: '/admin/settings', section: 'admin', minRole: 'SUPER_ADMIN', accent: 'warning' },
 ]
 
 function renderShell(role: Role = 'USER') {
@@ -59,6 +59,24 @@ function expectSidebarLinks(names: string[]) {
 }
 
 describe('sidebar', () => {
+  it('gives each section its own tile tint, lets an entry override it, and fills the active tile', () => {
+    renderShell('SUPER_ADMIN')
+    const tintOf = (name: string) =>
+      within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name }).closest('li')?.getAttribute('data-accent')
+    expect(['Home', 'Reports', 'Users', 'Audit log', 'System settings'].map(tintOf)).toEqual([
+      'primary',
+      'primary',
+      'secondary',
+      'secondary',
+      'warning',
+    ])
+    const home = within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Home' })
+    expect(home).toHaveAttribute('aria-current', 'page')
+    expect(home.querySelector('[aria-hidden="true"]')?.className).toContain('bg-(--tint-solid)')
+    const reports = within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Reports' })
+    expect(reports.querySelector('[aria-hidden="true"]')?.className).toContain('bg-(--tint-tile)')
+  })
+
   it.each<[Role, string[]]>([
     ['USER', ['Home', 'Reports']],
     ['ADMIN', ['Home', 'Reports', 'Users', 'Audit log']],

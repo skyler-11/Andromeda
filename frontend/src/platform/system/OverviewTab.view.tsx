@@ -61,7 +61,7 @@ function StatCard({ icon: Icon, label, value, detail }: { icon: IconComponent; l
         <p className="text-sm font-medium text-fg-muted">{label}</p>
         <Icon aria-hidden="true" className="size-5 shrink-0 text-fg-muted" />
       </div>
-      <div className="text-2xl font-semibold tracking-tight text-fg tabular-nums">{value}</div>
+      <div className="font-display text-2xl font-bold text-fg tabular-nums">{value}</div>
       <p className="text-xs text-fg-muted">{detail}</p>
     </Card>
   )

@@ -5,6 +5,8 @@ export type ResolvedTheme = 'light' | 'dark'
 
 export const THEME_MODES: readonly ThemeMode[] = ['light', 'dark', 'system']
 export const THEME_STORAGE_KEY = appStorageKey('theme')
+/** Dark is the brand's default: for a browser with no stored choice and before preferences load. */
+export const DEFAULT_THEME_MODE: ThemeMode = 'dark'
 
 function isThemeMode(value: unknown): value is ThemeMode {
   return THEME_MODES.some((mode) => mode === value)
@@ -12,7 +14,7 @@ function isThemeMode(value: unknown): value is ThemeMode {
 
 export function readThemeMode(): ThemeMode {
   const stored = readStorage(THEME_STORAGE_KEY)
-  return isThemeMode(stored) ? stored : 'system'
+  return isThemeMode(stored) ? stored : DEFAULT_THEME_MODE
 }
 
 export function saveThemeMode(mode: ThemeMode): void {

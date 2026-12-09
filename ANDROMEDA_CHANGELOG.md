@@ -170,6 +170,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - New settings: `APP_APDEX_THRESHOLD_MS`, `APP_MONITOR_INTERVAL_SECONDS`, `APP_ALERT_EMAILS`
     and `APP_ALERT_MEMORY_MB`.
   - **New dependencies:** `psutil` (BSD-3-Clause) and `openpyxl` (MIT).
+- Design v2, the "cosmic" look (frontend; see `docs/design-language.md`):
+  - **Dark by default:** deep navy background (`#0F1126`), sky-blue primary (`#75C0FF`) with navy
+    text, comet gold (`#DBBA67`) for borders, badges and icons only, never text. Light mode stays
+    available; new accounts start dark, and the first paint is dark too.
+  - **Re-branding in one file:** `frontend/src/app/brand.css` holds the colour sets and the top-bar
+    gradient.
+  - **Gradients** only on the top bar, sign-in and Home glows, primary buttons, sidebar tiles and
+    the active tab or navigation item.
+  - **Fonts:** Plus Jakarta Sans for headings, Inter for text, Geist Mono for code, self-hosted
+    under the SIL Open Font License (`@fontsource-variable/inter` removed).
+  - **Full-width pages** up to 1920 px; narrow forms and articles get a side panel on wide
+    screens (password rules, request summary and timeline, more help topics).
+  - **Pill tabs** with icons, a sliding indicator (still under reduced motion) and full keyboard
+    support; they scroll sideways on phones.
+  - **What's new** is a release timeline: grouped by year and month with search, a page per
+    release (`/whats-new/<version>`) with Older and Newer, "New since your last visit" and a
+    phone layout. `APP_CHANGELOG_FILE` lets a build show a different changelog (used by e2e).
+  - Contrast tests cover both palettes and the top bar; new Playwright checks cover fonts under
+    the CSP, gradients, tabs, page widths and the timeline.
 
 ### Fixed (design and user experience)
 

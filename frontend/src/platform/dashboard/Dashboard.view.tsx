@@ -1,5 +1,5 @@
 import { ArrowRightIcon } from '@heroicons/react/20/solid'
-import { CheckBadgeIcon } from '@heroicons/react/24/outline'
+import { CheckBadgeIcon, SparklesIcon } from '@heroicons/react/24/outline'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -25,22 +25,37 @@ type DashboardPageProps = {
   icons: Readonly<Record<string, IconComponent>>
 }
 
-/** The Home hero: a brand moment (Apple): large type on a soft gradient of the brand colours. */
+/**
+ * The Home hero, a brand moment: the surface with a starlight glow, the greeting in the display
+ * face and, on wide screens, today's facts beside it. Text uses the primary colour: muted text is
+ * kept off the glow (contrast). The eyebrow is accent, never gold; gold marks only the icon.
+ */
 function Hero({ appName, modules }: Pick<DashboardPageProps, 'appName' | 'modules'>) {
   const user = useCurrentUser()
   // Read once per visit: the greeting should not change while the page is open.
   const [now] = useState(() => new Date())
   return (
-    <section className="relative isolate overflow-hidden rounded-2xl border border-border bg-linear-120 from-(--app-hero-from) to-(--app-hero-to) px-6 py-10 motion-safe:animate-rise sm:px-10 sm:py-14">
-      {/* Soft decorative light; the text never relies on it for contrast. */}
-      <div aria-hidden="true" className="pointer-events-none absolute -top-32 -right-24 -z-10 size-96 rounded-full bg-(--app-glow-1) blur-3xl" />
-      <p className="text-sm font-medium text-accent">{appName}</p>
-      <h1 className="mt-2 max-w-3xl text-hero text-fg">{DASHBOARD_TEXT.greeting(dayPart(now), user.displayName)}</h1>
-      <p className="mt-3 max-w-2xl text-base text-fg-muted">{DASHBOARD_TEXT.subtitle}</p>
-      <p className="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
-        <time dateTime={now.toISOString()}>{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</time>
-        <span>{modules.length > 0 ? DASHBOARD_TEXT.modules(modules) : DASHBOARD_TEXT.noModules}</span>
-      </p>
+    <section className="relative isolate grid gap-8 overflow-hidden rounded-2xl border border-border px-6 py-10 hero-glow motion-safe:animate-rise sm:px-10 sm:py-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+      <div className="min-w-0">
+        <p className="flex items-center gap-2 text-sm font-medium text-accent">
+          <SparklesIcon aria-hidden="true" className="size-4 text-gold" />
+          {appName}
+        </p>
+        <h1 className="mt-3 max-w-4xl text-hero text-fg">{DASHBOARD_TEXT.greeting(dayPart(now), user.displayName)}</h1>
+        <p className="mt-3 max-w-2xl text-base text-fg">{DASHBOARD_TEXT.subtitle}</p>
+      </div>
+      <dl className="grid min-w-64 gap-3 rounded-xl border border-border bg-surface/70 p-4 text-sm sm:grid-cols-2 lg:grid-cols-1">
+        <div>
+          <dt className="text-xs font-medium text-fg">{DASHBOARD_TEXT.today}</dt>
+          <dd className="mt-0.5 font-semibold text-fg">
+            <time dateTime={now.toISOString()}>{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</time>
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-fg">{DASHBOARD_TEXT.modulesLabel}</dt>
+          <dd className="mt-0.5 font-semibold text-fg">{modules.length > 0 ? DASHBOARD_TEXT.modules(modules) : DASHBOARD_TEXT.noModules}</dd>
+        </div>
+      </dl>
     </section>
   )
 }
@@ -107,13 +122,13 @@ function QuickLinks({ nav }: Pick<DashboardPageProps, 'nav'>) {
       <h2 id="quick-links-heading" className="text-section text-fg">
         {DASHBOARD_TEXT.quickLinksHeading}
       </h2>
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {items.map((item) => {
           const Icon = item.icon ?? FALLBACK_DASHBOARD_ICON
           return (
             <li key={item.path}>
               <Link to={item.path} className={cn(cardClasses({ interactive: true }), 'group flex h-full items-start gap-3 p-4')}>
-                <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-fg-muted transition-colors group-hover:text-accent" />
+                <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-fg-muted transition-colors group-hover:text-gold" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium text-fg">{item.label}</span>
                   {item.description && <span className="mt-0.5 block text-sm text-fg-muted">{item.description}</span>}

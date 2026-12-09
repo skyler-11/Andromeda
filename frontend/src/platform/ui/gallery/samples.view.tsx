@@ -1,3 +1,4 @@
+import { DocumentTextIcon, NoSymbolIcon, Squares2X2Icon as OverviewIcon } from '@heroicons/react/16/solid'
 import { ArrowDownTrayIcon, PencilSquareIcon, TrashIcon } from '@heroicons/react/20/solid'
 import { Cog6ToothIcon, InboxIcon, ListBulletIcon, Squares2X2Icon, TableCellsIcon } from '@heroicons/react/24/outline'
 import { useId, useState, type ReactNode } from 'react'
@@ -97,9 +98,9 @@ export function CoreSamples() {
             <Tabs
               label="Example tabs"
               tabs={[
-                { id: 'one', label: 'Overview', content: <p>Overview content.</p> },
-                { id: 'two', label: 'Details', content: <p>Details content.</p> },
-                { id: 'three', label: 'Disabled', content: null, disabled: true },
+                { id: 'one', label: 'Overview', icon: OverviewIcon, content: <p>Overview content.</p> },
+                { id: 'two', label: 'Details', icon: DocumentTextIcon, content: <p>Details content.</p> },
+                { id: 'three', label: 'Disabled', icon: NoSymbolIcon, content: null, disabled: true },
               ]}
             />
           </CardBody>

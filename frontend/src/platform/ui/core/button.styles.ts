@@ -8,8 +8,8 @@ const base =
   'disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60'
 
 const variants: Record<ButtonVariant, string> = {
-  // The accent fill may be light, so it carries the derived label colour and an edge for a 3:1 boundary.
-  primary: 'border-action-edge bg-action text-on-action hover:bg-action-hover',
+  // The accent gradient with the derived (navy) label, and an edge for a 3:1 boundary on light pages.
+  primary: 'border-action-edge text-on-action action-gradient',
   secondary: 'border-transparent bg-action-alt text-on-action-alt hover:bg-action-alt-hover',
   // Text-labelled buttons are identified by their text, so a hairline is enough (inputs keep 3:1).
   outline: 'border-border bg-surface text-fg hover:border-border-strong hover:bg-surface-muted',

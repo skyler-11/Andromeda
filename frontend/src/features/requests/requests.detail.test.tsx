@@ -58,6 +58,22 @@ const decided = (status: 'approved' | 'rejected', note: string | null): RequestI
 })
 
 describe('Request detail', () => {
+  it('shows a summary and a timeline beside the request, with the open step last while pending', async () => {
+    stubApi({ '/api/v1/requests/7': envelope(requestItem({ id: 7 })) })
+    renderPage(
+      <Routes>
+        <Route path="/requests/:requestId" element={<RequestDetailPage />} />
+      </Routes>,
+      {},
+      { at: '/requests/7' },
+    )
+    const timeline = await screen.findByRole('list', { name: 'Timeline' })
+    const steps = within(timeline).getAllByRole('listitem')
+    expect(steps.map((step) => step.querySelector('p')?.textContent)).toEqual([expect.stringMatching(/^Submitted by /), 'Waiting for review'])
+    expect(steps[0]?.querySelector('time')).toHaveAttribute('dateTime', '2026-03-01T09:00:00Z')
+    expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument()
+  })
+
   it('lets the owner cancel a pending request after confirming, and shows no decision actions', async () => {
     const cancelled = requestItem({ status: 'cancelled', canCancel: false })
     const { calls } = stubDetail(requestItem(), () => saved(cancelled, 'Request cancelled'))
@@ -95,7 +111,9 @@ describe('Request detail', () => {
 
     expect(await screen.findByText('Request approved')).toBeInTheDocument()
     expect(calls).toEqual([{ action: 'approve', body: { note: null } }])
-    expect(await screen.findByText('Approved by Alice Doe', { exact: false })).toBeInTheDocument()
+    // Said in the decision card and as the last step of the timeline.
+    expect(await screen.findAllByText('Approved by Alice Doe', { exact: false })).toHaveLength(2)
+    expect(within(screen.getByRole('list', { name: 'Timeline' })).getAllByRole('listitem').at(-1)).toHaveTextContent('Approved by Alice Doe')
     expect(screen.getByText('No note.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
   })
@@ -120,7 +138,9 @@ describe('Request detail', () => {
 
     expect(await screen.findByText('Request rejected')).toBeInTheDocument()
     expect(calls).toEqual([{ action: 'reject', body: { note: 'No budget this quarter' } }])
-    expect(await screen.findByText('Rejected by Alice Doe', { exact: false })).toBeInTheDocument()
+    // Said in the decision card and as the last step of the timeline.
+    expect(await screen.findAllByText('Rejected by Alice Doe', { exact: false })).toHaveLength(2)
+    expect(within(screen.getByRole('list', { name: 'Timeline' })).getAllByRole('listitem').at(-1)).toHaveTextContent('Rejected by Alice Doe')
     expect(screen.getByText('No budget this quarter')).toBeInTheDocument()
   })
 
@@ -149,7 +169,9 @@ describe('Request detail', () => {
 
     expect(await screen.findByText(/already been decided/)).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(await screen.findByText('Approved by Carol Poe', { exact: false })).toBeInTheDocument()
+    // Said in the decision card and as the last step of the timeline.
+    expect(await screen.findAllByText('Approved by Carol Poe', { exact: false })).toHaveLength(2)
+    expect(within(screen.getByRole('list', { name: 'Timeline' })).getAllByRole('listitem').at(-1)).toHaveTextContent('Approved by Carol Poe')
     expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
   })
 

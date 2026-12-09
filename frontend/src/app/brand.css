@@ -1,9 +1,16 @@
 /*
- * This app's brand: the one file to edit when re-branding. Replace both scales (keep every step,
- * 50-950, light to dark); semantic tokens in src/platform/ui/theme/tokens.css follow automatically.
- * Filled buttons use step 400 with secondary-700 text, links use primary-700, focus rings use
- * primary-600 (light) and primary-400 (dark). Semantic variables such as --app-action can also be
- * overridden here in `:root, .light` or `.dark` blocks.
+ * This app's brand: the one file to edit when re-branding (docs/design-language.md).
+ *
+ * - primary: the action colour (sky blue). Buttons fill with step 400 to 500 with navy
+ *   (secondary-950) text; links use 700 in light mode and 400 in dark mode; focus rings 600 / 400.
+ * - secondary: the navy. Its darkest steps are the dark theme's surfaces (975 inset, 950 page,
+ *   900 surface, 800 raised); 700 is the brand mark and the middle of the top bar.
+ * - gold: a rare highlight for borders, badges, icons and hover; never for text labels.
+ * - the top bar's gradient stops, below.
+ *
+ * Keep every step of each scale (light to dark). Semantic tokens in
+ * src/platform/ui/theme/tokens.css follow automatically; semantic variables such as --app-action
+ * can also be overridden here in `:root, .light` or `.dark` blocks.
  * After changing colours run `npm test`: src/app/brand.test.ts checks text and focus contrast.
  */
 
@@ -13,9 +20,9 @@
   --color-primary-200: #bfe2ff;
   --color-primary-300: #9cd1ff;
   --color-primary-400: #75c0ff;
-  --color-primary-500: #4ea5ee;
+  --color-primary-500: #4f9fe8;
   --color-primary-600: #2f87d3;
-  --color-primary-700: #226bad;
+  --color-primary-700: #1f6fc2;
   --color-primary-800: #1e578b;
   --color-primary-900: #1c4870;
   --color-primary-950: #132e4a;
@@ -28,7 +35,19 @@
   --color-secondary-500: #5c60bf;
   --color-secondary-600: #4547a5;
   --color-secondary-700: #2b2d80;
-  --color-secondary-800: #252769;
-  --color-secondary-900: #1e1f52;
-  --color-secondary-950: #131435;
+  --color-secondary-800: #23275a;
+  --color-secondary-900: #1b1e45;
+  --color-secondary-950: #0f1126;
+  --color-secondary-975: #0b0d20;
+
+  --color-gold-400: #dbba67;
+  --color-gold-600: #b08d3a;
+  --color-gold-800: #8a6a1f;
+}
+
+/* The top bar: white text must reach 4.5:1 on every stop. */
+:root {
+  --app-bar-from: #181a42;
+  --app-bar-via: var(--color-secondary-700);
+  --app-bar-to: #2f6fb3;
 }

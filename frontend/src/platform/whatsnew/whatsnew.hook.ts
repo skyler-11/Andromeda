@@ -20,7 +20,8 @@ const read = () => readStorage(WHATS_NEW_STORAGE_KEY)
 
 /**
  * Whether the notes for `version` are new to this browser, once per version: true until the user
- * opens What's new. Stored locally, so another browser shows the dot again.
+ * opens What's new. Stored locally, so another browser shows the dot again. `seen` is the version
+ * last opened here (null: never), so What's new can mark the releases that came after it.
  */
 export function useWhatsNew(version: string | undefined) {
   const seen = useSyncExternalStore(subscribe, read, () => null)
@@ -29,5 +30,5 @@ export function useWhatsNew(version: string | undefined) {
     writeStorage(WHATS_NEW_STORAGE_KEY, version)
     window.dispatchEvent(new Event(CHANGED))
   }, [version])
-  return { unseen: Boolean(version) && seen !== version, markSeen }
+  return { unseen: Boolean(version) && seen !== version, seen, markSeen }
 }

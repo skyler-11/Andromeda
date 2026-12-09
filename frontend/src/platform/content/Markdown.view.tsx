@@ -49,7 +49,7 @@ const COMPONENTS: Components = {
   a: MarkdownLink,
   strong: (props) => <strong className="font-semibold text-fg" {...withoutNode(props)} />,
   code: (props) => <code className="rounded bg-surface-muted px-1.5 py-0.5 text-[0.85em] [overflow-wrap:anywhere]" {...withoutNode(props)} />,
-  pre: (props) => <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-surface-muted p-4 text-sm [&_code]:bg-transparent [&_code]:p-0" {...withoutNode(props)} />,
+  pre: (props) => <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-inset p-4 text-code [&_code]:bg-transparent [&_code]:p-0" {...withoutNode(props)} />,
   blockquote: (props) => <blockquote className="mt-3 border-l-4 border-border-strong pl-4 text-fg-muted" {...withoutNode(props)} />,
   hr: () => <hr className="my-6 border-border" />,
   mark: (props) => <mark className="rounded bg-warning-200 px-0.5 text-neutral-950" {...withoutNode(props)} />,

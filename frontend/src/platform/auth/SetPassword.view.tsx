@@ -11,6 +11,7 @@ import { PASSWORD_LINK_ERROR_CODES, PASSWORD_MIN_LENGTH, SET_PASSWORD_TEXT as TE
 import { errorCode, errorMessage, failureOf, type Failure } from './form'
 import { FormError } from './form.view'
 import { usePasswordLink } from './passwordLink.hook'
+import { PasswordTips } from './PasswordTips.view'
 
 type FieldErrors = { password?: string; repeat?: string }
 
@@ -79,7 +80,7 @@ function SetPasswordForm({ account, complete }: { account: PasswordLinkAccount; 
 export function SetPasswordPage({ appName }: { appName: string }) {
   const { state, retry, complete } = usePasswordLink()
   return (
-    <AuthLayout appName={appName}>
+    <AuthLayout appName={appName} aside={state.status === 'ready' ? <PasswordTips /> : undefined}>
       {state.status === 'checking' && (
         <p role="status" className="flex items-center justify-center gap-3 py-4 text-fg-muted">
           <Spinner label={null} />

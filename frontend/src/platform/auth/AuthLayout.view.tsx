@@ -16,6 +16,8 @@ type AuthLayoutProps = {
   tiles?: readonly AuthTile[]
   /** Wider card for pages with more to say (e.g. maintenance). */
   size?: 'sm' | 'md'
+  /** A panel beside the card on wide screens (under it on small ones), e.g. password tips. */
+  aside?: ReactNode
   className?: string
 }
 
@@ -31,7 +33,7 @@ function Tiles({ tiles }: { tiles: readonly AuthTile[] }) {
           style={{ animationDelay: `${120 + index * 80}ms` }}
           className="flex gap-3 rounded-2xl border border-border p-4 surface-frost motion-safe:animate-rise"
         >
-          <IconTile icon={tile.icon} size="sm" />
+          <IconTile icon={tile.icon} size="sm" tint="primary" />
           <div className="min-w-0 space-y-0.5">
             <p className="text-sm font-semibold text-fg">{tile.title}</p>
             <p className="text-xs text-fg-muted">{tile.text}</p>
@@ -44,30 +46,40 @@ function Tiles({ tiles }: { tiles: readonly AuthTile[] }) {
 
 /**
  * The frame of sign-in and the pages around it (set password, maintenance, standalone errors):
- * a neutral full-screen background with a soft glow of the brand colours, and one centered frosted
- * card with the brand mark. Optional bento tiles sit under it on wide screens.
+ * the page with a starlight glow and a faint gold glow, and one centered frosted card with the
+ * brand mark. Optional bento tiles sit under it, or a side panel beside it, on wide screens.
  */
-export function AuthLayout({ appName, children, tiles, size = 'sm', className }: AuthLayoutProps) {
+export function AuthLayout({ appName, children, tiles, size = 'sm', aside, className }: AuthLayoutProps) {
+  const card = (
+    <div
+      className={cn(
+        'w-full rounded-xl border border-border p-7 shadow-float surface-frost motion-safe:animate-rise sm:p-9',
+        widths[size],
+        className,
+      )}
+    >
+      {appName && (
+        <div className="mb-6 flex justify-center">
+          <BrandMark name={appName} size="lg" />
+        </div>
+      )}
+      {children}
+    </div>
+  )
   return (
     <div className="relative isolate flex min-h-screen flex-col overflow-hidden text-fg auth-glow">
       <div className="absolute top-3 right-3 z-10">
         <ThemeToggle />
       </div>
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-16 sm:py-20">
-        <div
-          className={cn(
-            'w-full rounded-xl border border-border p-7 shadow-float surface-frost motion-safe:animate-rise sm:p-9',
-            widths[size],
-            className,
-          )}
-        >
-          {appName && (
-            <div className="mb-6 flex justify-center">
-              <BrandMark name={appName} size="lg" />
-            </div>
-          )}
-          {children}
-        </div>
+        {aside ? (
+          <div className="flex w-full max-w-4xl flex-col items-center gap-6 lg:flex-row lg:items-stretch lg:justify-center">
+            {card}
+            <div className="w-full max-w-[26rem] rounded-xl border border-border p-7 surface-frost motion-safe:animate-rise lg:max-w-sm">{aside}</div>
+          </div>
+        ) : (
+          card
+        )}
         {tiles && tiles.length > 0 && <Tiles tiles={tiles} />}
       </main>
     </div>

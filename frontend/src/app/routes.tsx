@@ -63,6 +63,7 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): 
         { path: 'help', element: <HelpPagesRoute modules={meta.modules} /> },
         { path: 'help/:slug', element: <HelpPagesRoute modules={meta.modules} /> },
         { path: 'whats-new', element: <WhatsNewPageRoute version={meta.version} /> },
+        { path: 'whats-new/:version', element: <WhatsNewPageRoute version={meta.version} /> },
         {
           path: 'admin/users',
           element: (

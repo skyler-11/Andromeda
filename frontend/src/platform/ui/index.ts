@@ -10,7 +10,7 @@ export { useTheme, type ThemeState } from './theme/theme.hook'
 export { THEME_MODES, type ResolvedTheme, type ThemeMode } from './theme/theme'
 export { ACCENT_PALETTES, applyAccent, CUSTOM_ACCENT, deriveAccent, resolveAccent, type DerivedAccent } from './theme/accent'
 export { contrast, normalizeHex } from './theme/color'
-export { PAGE_GUTTERS } from './layout.styles'
+export { PAGE_GUTTERS, PAGE_WIDTH } from './layout.styles'
 
 export { Alert, type AlertProps, type AlertTone } from './core/Alert.view'
 export { Badge, type BadgeProps } from './core/Badge.view'

@@ -8,11 +8,14 @@ import { cn, menuItemClasses, menuPanelClasses } from '@/platform/ui'
 import { LAYOUT_TEXT } from './layout.messages'
 import type { NavGroup } from './nav'
 
-/** Neutral entries in the top bar; the accent marks only the active one. */
+/**
+ * Entries in the gradient top bar (its `topbar` tokens keep white text readable on every stop):
+ * the active one is a soft filled pill with a light ring, bold text and `aria-current`.
+ */
 const entryClass = (active: boolean) =>
   cn(
-    'inline-flex h-8 items-center gap-1.5 rounded-sm px-2.5 text-sm whitespace-nowrap transition-colors',
-    active ? 'bg-accent-quiet font-semibold text-accent' : 'font-medium text-fg-muted hover:bg-surface-muted hover:text-fg',
+    'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm whitespace-nowrap transition-colors',
+    active ? 'bg-accent-quiet font-semibold text-accent ring-1 ring-white/40 ring-inset' : 'font-medium text-fg-muted hover:bg-surface-muted hover:text-fg',
   )
 
 const isActive = (item: NavItem, pathname: string) =>

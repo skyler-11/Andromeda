@@ -30,7 +30,7 @@ function TopicCard({ page, query }: { page: HelpPage; query: string }) {
   const Icon = page.minRole ? ShieldCheckIcon : LifebuoyIcon
   return (
     <Link to={pageLink(page.slug, query)} className={cn(cardClasses({ interactive: true }), 'group flex items-start gap-3 p-4')}>
-      <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-fg-muted transition-colors group-hover:text-accent" />
+      <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-fg-muted transition-colors group-hover:text-gold" />
       <span className="min-w-0 flex-1">
         <span className="block font-medium text-fg">{page.title}</span>
         <span className="mt-0.5 block text-sm text-fg-muted">{page.summary}</span>
@@ -127,7 +127,7 @@ function HelpIndex({ pages }: { pages: readonly HelpPage[] }) {
             .map((group) => (
               <section key={group.label} className="space-y-3">
                 <h2 className="text-section text-fg">{group.label}</h2>
-                <ul className="grid gap-3 md:grid-cols-2">
+                <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
                   {group.items.map((page) => (
                     <li key={page.slug}>
                       <TopicCard page={page} query="" />
@@ -142,7 +142,9 @@ function HelpIndex({ pages }: { pages: readonly HelpPage[] }) {
   )
 }
 
-function HelpArticle({ page }: { page: HelpPage }) {
+function HelpArticle({ page, pages }: { page: HelpPage; pages: readonly HelpPage[] }) {
+  // Other topics of the same audience, for the side panel.
+  const related = pages.filter((other) => other.slug !== page.slug && Boolean(other.minRole) === Boolean(page.minRole))
   const [params] = useSearchParams()
   const query = params.get('q') ?? ''
   const terms = useMemo(() => searchTerms(query), [query])
@@ -157,8 +159,34 @@ function HelpArticle({ page }: { page: HelpPage }) {
         title={page.title}
         description={page.summary}
       />
-      <div className={cn(cardClasses(), 'px-6 py-6 sm:px-8')}>
-        <MarkdownContent highlight={terms}>{page.body}</MarkdownContent>
+      {/* A readable column, with more topics beside it on wide screens. */}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,52rem)_minmax(16rem,22rem)]">
+        <div className={cn(cardClasses(), 'px-6 py-6 sm:px-8')}>
+          <MarkdownContent highlight={terms}>{page.body}</MarkdownContent>
+        </div>
+        {related.length > 0 && (
+          <nav aria-labelledby="help-more-topics" className={cn(cardClasses(), 'p-5')}>
+            <h2 id="help-more-topics" className="text-section text-fg">
+              {TEXT.moreTopics}
+            </h2>
+            <ul className="mt-3 space-y-1">
+              {related.map((other) => (
+                <li key={other.slug}>
+                  <Link
+                    to={pageLink(other.slug, '')}
+                    className="group flex items-start gap-2 rounded-md px-2 py-2 text-sm text-fg transition-colors hover:bg-surface-muted"
+                  >
+                    <ArrowRightIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-fg-muted transition-colors group-hover:text-gold" />
+                    <span>
+                      <span className="block font-medium">{other.title}</span>
+                      <span className="block text-fg-muted">{other.summary}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </div>
     </article>
   )
@@ -183,5 +211,5 @@ export function HelpCenter({ pages }: { pages: readonly HelpPage[] }) {
       />
     )
   }
-  return <HelpArticle key={page.slug} page={page} />
+  return <HelpArticle key={page.slug} page={page} pages={pages} />
 }

@@ -24,7 +24,14 @@ function run(command, args, options) {
 }
 
 // npm is a .cmd script on Windows, so it needs a shell; a fixed string avoids passing arguments.
-const build = spawnSync('npm run build', { cwd: frontend, stdio: 'inherit', shell: true })
+// What's new is built from the test fixture (several releases), since the template's own app
+// changelog is empty; the empty state is covered by the frontend unit tests.
+const build = spawnSync('npm run build', {
+  cwd: frontend,
+  stdio: 'inherit',
+  shell: true,
+  env: { ...process.env, APP_CHANGELOG_FILE: 'src/test/fixtures/CHANGELOG.fixture.md' },
+})
 if (build.status !== 0) throw new Error(`Frontend build failed with exit code ${build.status}`)
 
 // Playwright stops this script abruptly, so earlier runs' databases are removed here instead.

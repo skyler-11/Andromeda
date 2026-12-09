@@ -50,7 +50,10 @@ function ItemContent({ item }: { item: ItemBase }) {
       </span>
       {item.badge && ' '}
       {item.badge && (
-        <span className="tint-primary rounded-full bg-(--tint-solid) px-2 py-0.5 text-[0.7rem] font-semibold text-(--tint-on-solid)">{item.badge}</span>
+        <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.7rem] font-semibold text-fg ring-1 ring-gold ring-inset">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-gold" />
+          {item.badge}
+        </span>
       )}
       {item.selected && (
         <>

@@ -8,7 +8,8 @@ account, so they follow you to other browsers and devices. Every change applies 
 - **Light** or **Dark** keeps that look.
 - **System** follows your computer's setting and switches when it does.
 
-The sign-in page uses the theme last used in that browser.
+The sign-in page uses the theme last used in that browser, and the dark theme in a browser that
+has not chosen one yet.
 
 ## Accent colour
 

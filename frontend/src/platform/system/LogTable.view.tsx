@@ -22,13 +22,13 @@ function Details({ entry }: { entry: LogEntry }) {
         {entry.logger && (
           <>
             <dt className="text-fg-muted">{TEXT.logger}</dt>
-            <dd className="font-mono text-xs break-all text-fg">{entry.logger}</dd>
+            <dd className="font-mono text-code break-all text-fg">{entry.logger}</dd>
           </>
         )}
         {entry.requestId && (
           <>
             <dt className="text-fg-muted">{TEXT.fullRequestId}</dt>
-            <dd className="flex items-center gap-1 font-mono text-xs break-all text-fg">
+            <dd className="flex items-center gap-1 font-mono text-code break-all text-fg">
               {entry.requestId}
               <CopyButton value={entry.requestId} label={SYSTEM_TEXT.errors.copy(entry.requestId)} />
             </dd>
@@ -36,17 +36,17 @@ function Details({ entry }: { entry: LogEntry }) {
         )}
         {inline.map(([key, value]) => (
           <Fragment key={key}>
-            <dt className="font-mono text-xs text-fg-muted">{key}</dt>
-            <dd className="font-mono text-xs break-all text-fg">{value}</dd>
+            <dt className="font-mono text-code text-fg-muted">{key}</dt>
+            <dd className="font-mono text-code break-all text-fg">{value}</dd>
           </Fragment>
         ))}
       </dl>
       {fields.length === 0 && <p className="text-sm text-fg-muted">{TEXT.noFields}</p>}
       {blocks.map(([key, value]) => (
         <div key={key} className="space-y-1">
-          <p className="font-mono text-xs text-fg-muted">{key}</p>
+          <p className="font-mono text-code text-fg-muted">{key}</p>
           {/* Tracebacks keep their lines; long ones scroll inside the block, not the page. */}
-          <pre tabIndex={0} className="max-h-72 overflow-auto rounded-md border border-border bg-surface-muted p-3 font-mono text-xs leading-5 text-fg">
+          <pre tabIndex={0} className="max-h-72 overflow-auto rounded-md border border-border bg-inset p-3 font-mono text-code leading-5 text-fg">
             {value}
           </pre>
         </div>
@@ -87,7 +87,7 @@ function LogRow({ entry, index, onRequestId }: { entry: LogEntry; index: number;
         <td className={cellClass}>
           <Badge tone={LEVEL_TONES[entry.level] ?? 'neutral'}>{entry.level}</Badge>
         </td>
-        <th scope="row" className={cn(cellClass, 'truncate font-mono text-xs font-medium text-fg')} title={entry.event}>
+        <th scope="row" className={cn(cellClass, 'truncate font-mono text-code font-medium text-fg')} title={entry.event}>
           {entry.event}
         </th>
         <td className={cn(cellClass, 'whitespace-nowrap')}>
@@ -97,7 +97,7 @@ function LogRow({ entry, index, onRequestId }: { entry: LogEntry; index: number;
               onClick={() => onRequestId(entry.requestId ?? '')}
               aria-label={TEXT.filterByRequest(entry.requestId)}
               title={entry.requestId}
-              className="rounded-sm font-mono text-xs text-accent underline-offset-2 hover:underline"
+              className="rounded-sm font-mono text-code text-accent underline-offset-2 hover:underline"
             >
               {entry.requestId.length > 12 ? `${entry.requestId.slice(0, 12)}…` : entry.requestId}
             </button>
@@ -106,7 +106,7 @@ function LogRow({ entry, index, onRequestId }: { entry: LogEntry; index: number;
           )}
         </td>
         <td className={cellClass}>
-          <span className="block truncate font-mono text-xs text-fg-muted" title={summary}>
+          <span className="block truncate font-mono text-code text-fg-muted" title={summary}>
             {summary}
           </span>
         </td>

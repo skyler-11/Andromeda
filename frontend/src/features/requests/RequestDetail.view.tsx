@@ -7,7 +7,7 @@ import { useCurrentUser } from '@/platform/auth/auth.hook'
 import { errorCode, errorMessage, toastFailure } from '@/platform/auth/form'
 import { FormError } from '@/platform/auth/form.view'
 import { ErrorPage } from '@/platform/errors/ErrorPage.view'
-import { Alert, Breadcrumb, Button, ButtonLink, Card, CardBody, CardHeader, PageHeader, Spinner, useConfirm, useToast } from '@/platform/ui'
+import { Alert, Breadcrumb, Button, ButtonLink, Card, CardBody, CardHeader, cn, PageHeader, Spinner, useConfirm, useToast } from '@/platform/ui'
 import { formatDateTime } from '@/platform/ui/format'
 
 import { DecisionDialog, type DecisionKind } from './DecisionDialog.view'
@@ -47,6 +47,48 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
       <dt className="text-sm text-fg-muted">{term}</dt>
       <dd className="font-medium text-fg">{children}</dd>
     </div>
+  )
+}
+
+type TimelineEvent = { key: string; label: string; at: string | null; current?: boolean }
+
+/** What happened to the request, oldest first; the open step of a pending request comes last. */
+function timelineOf(request: RequestItem): TimelineEvent[] {
+  const events: TimelineEvent[] = [{ key: 'submitted', label: TEXT.timelineSubmitted(request.requester.displayName), at: request.createdAt }]
+  if (request.status === 'pending') events.push({ key: 'waiting', label: TEXT.timelineWaiting, at: null, current: true })
+  else if (request.status === 'cancelled') events.push({ key: 'cancelled', label: TEXT.timelineCancelled, at: request.updatedAt })
+  else {
+    events.push({
+      key: 'decided',
+      label: TEXT.decidedBy(REQUESTS_TEXT.statuses[request.status], request.decidedBy ?? '-'),
+      at: request.decidedAt ?? request.updatedAt,
+    })
+  }
+  return events
+}
+
+/** A dot-and-line timeline; the open step has a hollow dot. */
+function Timeline({ request }: { request: RequestItem }) {
+  return (
+    <ol aria-label={TEXT.timeline}>
+      {timelineOf(request).map((event, index, all) => (
+        <li key={event.key} className="relative flex gap-3 pb-5 last:pb-0">
+          {index < all.length - 1 && <span aria-hidden="true" className="absolute top-3 bottom-0 left-[0.3125rem] w-px bg-border" />}
+          <span
+            aria-hidden="true"
+            className={cn('relative mt-1 size-2.5 shrink-0 rounded-full', event.current ? 'border-2 border-gold bg-surface' : 'bg-accent')}
+          />
+          <div className="min-w-0 space-y-0.5">
+            <p className="font-medium text-fg">{event.label}</p>
+            {event.at && (
+              <p className="text-xs text-fg-muted">
+                <Time iso={event.at} />
+              </p>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -174,12 +216,13 @@ function RequestDetail({ requestId, backTo }: { requestId: number; backTo: strin
         }
         actions={actions}
       />
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      {/* The main column (its text kept to a readable measure) with the summary and timeline beside it. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] 2xl:grid-cols-[minmax(0,1fr)_28rem]">
+        <div className="space-y-6">
           <Card>
             <CardHeader title={TEXT.details} />
             <CardBody>
-              <p className="break-words whitespace-pre-wrap text-fg">{request.details || TEXT.noDetails}</p>
+              <p className="max-w-[72ch] break-words whitespace-pre-wrap text-fg">{request.details || TEXT.noDetails}</p>
             </CardBody>
           </Card>
           <Card>
@@ -189,23 +232,31 @@ function RequestDetail({ requestId, backTo }: { requestId: number; backTo: strin
             </CardBody>
           </Card>
         </div>
-        <Card>
-          <CardHeader title={TEXT.summary} />
-          <CardBody>
-            <dl className="space-y-4">
-              <Fact term={TEXT.requester}>
-                {request.requester.displayName} <span className="font-normal text-fg-muted">({request.requester.username})</span>
-              </Fact>
-              <Fact term={TEXT.category}>{category}</Fact>
-              <Fact term={TEXT.submitted}>
-                <Time iso={request.createdAt} />
-              </Fact>
-              <Fact term={TEXT.updated}>
-                <Time iso={request.updatedAt} />
-              </Fact>
-            </dl>
-          </CardBody>
-        </Card>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader title={TEXT.summary} />
+            <CardBody>
+              <dl className="space-y-4">
+                <Fact term={TEXT.requester}>
+                  {request.requester.displayName} <span className="font-normal text-fg-muted">({request.requester.username})</span>
+                </Fact>
+                <Fact term={TEXT.category}>{category}</Fact>
+                <Fact term={TEXT.submitted}>
+                  <Time iso={request.createdAt} />
+                </Fact>
+                <Fact term={TEXT.updated}>
+                  <Time iso={request.updatedAt} />
+                </Fact>
+              </dl>
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title={TEXT.timeline} />
+            <CardBody>
+              <Timeline request={request} />
+            </CardBody>
+          </Card>
+        </div>
       </div>
       {deciding && (
         <DecisionDialog

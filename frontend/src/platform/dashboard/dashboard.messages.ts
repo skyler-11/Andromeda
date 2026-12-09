@@ -3,8 +3,10 @@ export type DayPart = 'morning' | 'afternoon' | 'evening'
 export const DASHBOARD_TEXT = {
   greeting: (part: DayPart, name: string) => `Good ${part}, ${name}`,
   subtitle: 'Here is an overview of what needs your attention.',
-  modules: (names: readonly string[]) => `Enabled modules: ${names.join(', ')}`,
-  noModules: 'No optional modules are enabled.',
+  today: 'Today',
+  modulesLabel: 'Enabled modules',
+  modules: (names: readonly string[]) => names.join(', '),
+  noModules: 'None',
   statsHeading: 'At a glance',
   quickLinksHeading: 'Quick links',
   loading: 'Loading overview…',

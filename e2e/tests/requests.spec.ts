@@ -53,7 +53,9 @@ test('a user submits a request, an administrator rejects it with a reason, the u
   await expect(row).toContainText('Rejected')
   await row.getByRole('link', { name: title }).click()
   // The CLI-created administrator's display name is its username.
-  await expect(page.getByText(`Rejected by ${ADMIN.username}`, { exact: false })).toBeVisible()
+  await expect(page.getByText(`Rejected by ${ADMIN.username}`, { exact: false }).first()).toBeVisible()
+  // The timeline beside the request ends with the decision.
+  await expect(page.getByRole('list', { name: 'Timeline' }).getByRole('listitem').last()).toContainText(`Rejected by ${ADMIN.username}`)
   await expect(page.getByText(reason)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Cancel request' })).toHaveCount(0)
 })

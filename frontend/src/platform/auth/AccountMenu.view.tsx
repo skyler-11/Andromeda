@@ -33,7 +33,7 @@ export function AccountMenu({ version }: { version?: string }) {
             className="relative flex size-7 items-center justify-center rounded-full border border-border bg-surface-muted text-[0.7rem] font-semibold text-fg"
           >
             {initials(user.displayName)}
-            {unseen && <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-action-edge ring-2 ring-surface" />}
+            {unseen && <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-gold-400 ring-2 ring-secondary-900" />}
           </span>
           <span className="sr-only max-w-48 truncate text-sm font-medium sm:not-sr-only">{user.displayName}</span>
         </>

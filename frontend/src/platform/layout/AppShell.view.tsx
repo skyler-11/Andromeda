@@ -9,7 +9,7 @@ import { PageErrorBoundary } from '@/platform/errors/PageErrorBoundary.view'
 import { MaintenanceBanner } from '@/platform/maintenance/Maintenance.view'
 import { usePreferences } from '@/platform/preferences/preferences.hook'
 import type { NavItem } from '@/platform/registry/registry'
-import { BrandMark, cn, IconButton, PAGE_GUTTERS, ThemeToggle } from '@/platform/ui'
+import { BrandMark, cn, IconButton, PAGE_GUTTERS, PAGE_WIDTH, ThemeToggle } from '@/platform/ui'
 
 import { useSidebarCollapsed } from './layout.hook'
 import { LAYOUT_TEXT } from './layout.messages'
@@ -32,7 +32,7 @@ type AppShellProps = {
 const DESKTOP_QUERY = '(min-width: 64rem)'
 
 /** One content width for the page, its header and the top bar's navigation, so edges line up. */
-const CONTENT = cn('mx-auto w-full max-w-7xl', PAGE_GUTTERS)
+const CONTENT = cn(PAGE_WIDTH, PAGE_GUTTERS)
 
 function Version({ version }: { version?: string }) {
   if (!version) return null
@@ -42,8 +42,9 @@ function Version({ version }: { version?: string }) {
 function HomeLink({ appName }: { appName: string }) {
   return (
     <Link to="/" className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-sm py-1 pr-1">
-      <BrandMark name={appName} size="sm" />
-      <span className="truncate text-sm font-semibold tracking-tight text-fg">{appName}</span>
+      {/* A light ring separates the navy mark from the bar's navy end. */}
+      <BrandMark name={appName} size="sm" className="ring-1 ring-white/30" />
+      <span className="truncate font-display text-[0.9375rem] font-semibold text-fg">{appName}</span>
     </Link>
   )
 }
@@ -84,9 +85,10 @@ function MobileDrawer({ appName, version, groups, open, onClose }: DrawerProps) 
 }
 
 /**
- * Signed-in layout: one 56px top bar on a neutral surface with a hairline (brand, the navigation
- * when the user chose the top layout, then Personalize and the account menu), and the page in one
- * content width. Navigation is a collapsible left sidebar by default; small screens use a drawer.
+ * Signed-in layout: one 56px top bar in the brand gradient with white text (brand, the navigation
+ * when the user chose the top layout, then Personalize and the account menu), and the page at full
+ * width with gutters, capped at 1920px. Navigation is a collapsible left sidebar by default; small
+ * screens use a drawer.
  */
 export function AppShell({ appName, nav, account, personalize, version }: AppShellProps) {
   const user = useCurrentUser()
@@ -106,7 +108,7 @@ export function AppShell({ appName, nav, account, personalize, version }: AppShe
       >
         {LAYOUT_TEXT.skipToContent}
       </a>
-      <header className="sticky top-0 z-30 border-b border-border surface-glass">
+      <header className="topbar sticky top-0 z-30">
         <div className={cn('flex h-14 items-center gap-2', top ? CONTENT : 'px-3 sm:px-4')}>
           {/* The wrapper, not the button, is hidden: the tooltip's wrapper would otherwise keep a gap. */}
           <div className="-ml-1 lg:hidden">

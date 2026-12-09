@@ -106,7 +106,7 @@ const ERROR_COLUMNS: Column<RecentError>[] = [
           <Link
             to={{ search: systemTabSearch('logs', row.requestId) }}
             aria-label={ERRORS.showInLogs(row.requestId)}
-            className="font-mono text-xs text-accent underline-offset-2 hover:underline"
+            className="font-mono text-code text-accent underline-offset-2 hover:underline"
           >
             {row.requestId}
           </Link>

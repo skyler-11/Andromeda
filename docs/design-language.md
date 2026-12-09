@@ -2,140 +2,165 @@
 
 The agreed visual direction for Andromeda. `frontend-design-system.md` explains how to use the
 components; this file says how they should look and why. Apps re-brand through
-`frontend/src/app/brand.css` and keep these rules.
+`frontend/src/app/brand.css` and `brand.ts` and keep these rules.
 
-We take principles from well-known products, not their assets: no Apple fonts or icons, and no
-copied CSS from Linear, Stripe or Raycast.
+We take principles from other products, never their assets.
 
-## One idea: calm base, colour with purpose
+## Idea: a cosmic, disciplined brand
 
-Surfaces are neutral and separated by 1px hairlines. Colour carries meaning:
-- **Accent:** the primary action, the active navigation item, focus rings and links.
-- **Status colours:** success, warning, danger and info, and nothing else.
-- **Gradients:** only in brand moments, the sign-in page and the Home hero.
+- **Palette:** deep navy for the base, sky blue for action, and comet gold as a rare highlight.
+- **The 60-30-10 rule:**
+  - **60%:** navy backgrounds;
+  - **30%:** surfaces and text;
+  - **10%:** sky blue and gold, for buttons, links, the active state and highlights.
+- **Gradients and glows are part of the brand,** used in fixed places only (see Gradients). Status
+  colours mean status and nothing else.
 
-## Styles by area
+## Palette
 
-| Area | Reference | What that means here |
+### Dark (the default)
+| Role | Value | Notes |
 | --- | --- | --- |
-| Sign-in and the pages around it (set password, maintenance, errors) | Apple + Raycast | Full-screen neutral background with a soft brand-colour glow; one centered frosted card (16px corners); large title; generous spacing; optional bento tiles |
-| Dialogs and onboarding | Raycast | Centered focus card (16px corners), frosted backdrop, one clear primary action |
-| Workspace: shell, navigation, lists | Linear | One top bar on a neutral surface with a hairline; compact hairline borders; quick hover states; collapsible sidebar |
-| Data and settings: forms, System Health, tables | Stripe | Soft neutral page background, crisp cards, clear form hierarchy with labels above fields and help below |
-| Home hero, "What's new", empty states | Apple | Large type, generous padding, bento grids |
+| Page background | `#0F1126` | Darkened brand navy; prevents eye strain |
+| Surface (cards, sidebar, menus) | `#1B1E45` | Containers and elevated areas |
+| Raised (hover, dialogs, popovers) | `#23275A` | |
+| Inset (code, logs, inputs) | `#0B0D20` | |
+| Hairline | `rgb(142 155 181 / 0.22)` | Dividers and card borders |
+| Input border | `rgb(142 155 181 / 0.55)` | Meets the 3:1 non-text contrast rule |
+| Primary text | `#F4F7FB` | Cool off-white |
+| Muted text | `#8E9BB5` | Timestamps, metadata, help |
+| Primary / call to action | `#75C0FF` | Text on it is always navy `#0F1126`, never white |
+| Secondary highlight (comet gold) | `#DBBA67` | Rare: active borders, badges, icons, hover. **Never** for body text, labels or headings |
 
-Internal apps have no marketing site, so "landing page" means the sign-in page and the Home hero.
+### Light
+| Role | Value |
+| --- | --- |
+| Page background | `#F5F7FC` |
+| Surface | `#FFFFFF` |
+| Raised | `#FFFFFF` with the floating shadow |
+| Inset | `#EEF2F9` |
+| Hairline | `#DDE3EF` |
+| Input border | `#7C8595` |
+| Primary text | `#11132E` |
+| Muted text | `#5B6683` |
+| Primary button | `#75C0FF` fill with navy text |
+| Links and accent text | `#1F6FC2`, because sky blue text fails contrast on white |
+| Gold | `#B08D3A` for borders and icons only; `#8A6A1F` if gold must carry meaning as text |
 
-## Tokens
+Personalize accents replace the sky blue. The brand palette is the default, and other accents keep
+the same rules, including navy text on light fills.
 
-### Surfaces
-| Token | Light | Dark |
+## Gradients and glow (only these places)
+| Where | Gradient |
+| --- | --- |
+| Top bar | `#181A42` to `#2B2D80` (55%) to `#2F6FB3`, with white text |
+| Sign-in and Home hero | The surface plus a radial starlight glow `rgb(117 192 255 / 0.15)`; on sign-in, a second faint gold glow |
+| Primary button | `#75C0FF` to `#4F9FE8` at 135°, navy text; slightly brighter on hover |
+| Active tab and active navigation item | A soft accent fill (12–16%) with an accent ring or bar; the accent icon and text |
+| Sidebar icon tiles | Tinted tiles, one tint per section, as before |
+
+No other gradients: cards, tables and forms stay flat.
+
+## Typography
+| Role | Font | Size and weight |
 | --- | --- | --- |
-| Page background | `#F8FAFC` | `#0A0A0B` |
-| Surface (cards, top bar, sidebar) | `#FFFFFF` | `#111113` |
-| Raised (menus, dialogs, hover) | `#FFFFFF` | `#18181B` |
-| Hairline | `#E5E7EB` (slate-200) | `rgb(255 255 255 / 0.08)` |
-| Strong hairline (inputs) | `#CBD5E1` (slate-300) | `rgb(255 255 255 / 0.14)` |
+| Hero (sign-in, Home) | Plus Jakarta Sans | 40px / 700 |
+| Page title | Plus Jakarta Sans | 24px / 700 |
+| Section and card titles | Plus Jakarta Sans | 16–20px / 600–700 |
+| Body, forms, tables | Inter | 14px / 400–600, **normal letter spacing** |
+| Small, metadata | Inter | 12–13px / 500 |
+| Logs, request IDs, code | Geist Mono | 12.5px / 400–500 |
 
-Dark mode is neutral near-black, not navy. The accent supplies colour.
+- **Self-hosted:** all three fonts are self-hosted (SIL OFL), and only the weights used are shipped.
+- **Figures:** tables, metrics and times use `tabular-nums`.
+- **Labels:** eyebrow labels (for example "Good morning") use the muted colour or the accent, never gold.
 
-### Corner radius
+## Layout and space
+- **Full width:** pages use the full width with gutters `px-4 sm:px-6 lg:px-8`, capped at
+  **1920px** on very wide screens.
+- **Data pages fill it:** tables, dashboards, System Health and logs use full-width tables and
+  responsive grids of up to 4–6 columns.
+- **Narrow content uses the space too:** forms and articles keep a readable column (about 720px)
+  with a help, summary or preview panel beside it on wide screens. They never float alone in the
+  middle.
+- **Shell:** one 56px gradient top bar, and a full-height sticky sidebar that collapses to an
+  icon rail.
+
+## Corner radius
 | Token | Value | Use |
 | --- | --- | --- |
-| `radius-sm` | 6px | Buttons, inputs, selects, small badges |
-| `radius-md` | 8px | Menus, popovers, inner panels, table frames, tabs |
-| `radius-lg` | 12px | Workspace cards |
-| `radius-xl` | 16px | Dialogs, the sign-in card |
-| `radius-2xl` | 24px | Home hero, bento tiles |
+| `rounded-sm` | 6px | Buttons, inputs, small badges |
+| `rounded-md` | 8px | Menus, inner panels, tabs inside the tab container, table frames |
+| `rounded-lg` | 12px | Cards, the tab container |
+| `rounded-xl` | 16px | Dialogs, the sign-in card |
+| `rounded-2xl` | 24px | Heroes, bento tiles |
 
-Pills and avatars stay fully round.
+## Depth
+- **Hairlines first.** One soft shadow for floating layers (menus, dialogs, toasts, the sign-in
+  card).
+- **Frosted glass** only on small floating layers, with a solid fallback under
+  `prefers-reduced-transparency` (blur is slow on Citrix/VDI).
 
-### Depth
-- **Inside the workspace:** hairlines, no shadows.
-- **Floating layers only** (menus, dialogs, toasts, the sign-in card): one soft shadow.
-- **Frosted glass** (`backdrop-blur`) only on small floating layers: dialog backdrops, menus and
-  the sticky top bar. Blur is slow on remote desktops (Citrix, VDI). With
-  `prefers-reduced-transparency`, use the solid surface instead.
-
-### Type
-Inter throughout, self-hosted.
-
-| Role | Size / weight |
-| --- | --- |
-| Hero (sign-in, Home) | 36–44px / 700, tight tracking |
-| Page title | 24px / 650 |
-| Section title | 16px / 600 |
-| Body | 14px / 400 |
-| Small, table headers | 12–13px / 500 |
-
-Use tabular figures (`tabular-nums`) in tables, metrics and times.
-
-### Density
-A per-user setting in Personalize: **Comfortable** (the default) or **Compact**.
-
-| | Comfortable | Compact |
-| --- | --- | --- |
-| Table row | 44px | 36px |
-| List item padding | 12px | 8px |
-
-Touch targets stay at least 24px (WCAG 2.2) in both.
-
-### Motion
-Use the existing tokens: standard 200 ms, enter 300 ms decelerating, exit 200 ms accelerating.
-- Menus, dialogs and drawers animate both in **and out**.
-- Scroll reveals only on the sign-in page and the Home hero, never hiding content that has not
-  animated yet.
-- Everything respects `prefers-reduced-motion`.
-
-## Patterns
-- **Top bar:** one row, 56px, neutral surface with a bottom hairline. Logo and app name, then the
-  navigation (top layout) or the page context (sidebar layout), then Personalize and the account
-  menu. The active item uses the accent.
-- **Sidebar:** neutral, monochrome icons; the active item gets an accent tint and a 2px accent
-  bar. Collapses to an icon rail that is never clipped.
-- **Page header:** title and one-line description on the left, the primary action on the right,
-  aligned to the same content width as everything below.
-- **Content width:** one container (`max-w-7xl`) with the page gutters. Narrow forms (change
-  password, settings) center in it.
-- **Forms:** create and edit in a centered dialog, not inline above lists. Labels above fields,
-  help or error below, the primary button on the right of the footer.
-- **Tables:** hairline-framed, sticky header, right-aligned row actions. Actions collapse into
-  a "More" menu when space is short, never a horizontal scrollbar on desktop. Tooltips render
-  in a portal so containers never clip them.
-- **Tabs:** an underline style with no scrollbars. On narrow screens they scroll sideways with
-  fade edges, or turn into a select.
-- **Notices:** a calm inline banner with a 4% status tint, a hairline in the status colour and an
-  icon. No heavy coloured blocks.
+## Components
+- **Tabs:** pill tabs in a rounded container (surface tint plus hairline, 4px padding). Each
+  tab has an icon and a label. The active tab is a filled pill with the accent icon and text,
+  with a **sliding indicator** that animates between tabs (reduced motion: no slide).
+- **Tab behaviour:** full ARIA tablist behaviour with arrow keys. On narrow screens the tabs
+  scroll sideways with fade edges, never a scrollbar.
+- **Tables:** hairline-framed, sticky header, Comfortable/Compact density, and row actions that
+  fold into "More". Tooltips render in a portal.
+- **Forms:** create and edit in centered dialogs.
+- **Notices:** a calm inline banner with a status tint, a status hairline and an icon.
 - **Empty states:** an icon in a soft tile, a one-line reason and the next action.
+- **Density:** a per-user setting in Personalize, Comfortable (default) or Compact (rows 44 or
+  36px).
 
-## Decisions made while implementing
+## "What's new": the release timeline
+The source is `CHANGELOG.md`, versioned with the code.
+- **Release rail:** a sticky rail grouped by year and month with a connecting line. Each release
+  shows its version and date, with small coloured dots for the kinds of change it contains, and
+  a search that filters releases.
+- **Release panel:** the selected release shows its version, date and a "New since your last
+  visit" badge. Each section (Added, Changed, Fixed, Security, Removed, Deprecated) has a
+  coloured badge, and entries sit on a dot-and-line timeline. Long entries expand.
+- **Navigation:** each release has its own address (`/whats-new/1.2.0`) and buttons for older and
+  newer releases.
+- **Mobile:** the rail becomes a disclosure at the top.
 
-Recorded when the spec left room or a rule had to win over a value above.
+## Motion
+- **Timing:** standard 200 ms, enter 300 ms decelerating, exit 200 ms accelerating.
+- **Animated in and out:** menus, dialogs, drawers and the tab indicator.
+- **Respected settings:** `prefers-reduced-motion` and `prefers-reduced-transparency`.
 
-- **Control boundaries keep 3:1.** Inputs, selects and switches use a strong hairline of
-  `#7C8595` (light) and `#76767F` (dark) instead of `#CBD5E1` and `rgb(255 255 255 / 0.14)`,
-  because WCAG 1.4.11 and the contrast tests require 3:1 against every control surface.
-  Text-labelled buttons use the ordinary hairline: their text identifies them.
-- **Radius names are Tailwind's.** `rounded-sm` … `rounded-2xl` are redefined to the scale above
-  (6, 8, 12, 16 and 24px), so the class names match the token names.
-- **Dark surfaces.** The table's values are used as given; hover and muted fills are `#1D1D20`
-  and row hover `#16161A`; secondary text is `#A1A1AA` (4.5:1 on every dark surface, including the
-  hero). Notice washes are 6% in dark mode, because 4% is invisible on near-black.
-- **The brand mark is solid.** The monogram uses the brand's own colour, not a gradient, so
-  gradients stay in the two brand moments.
-- **Top bar in the sidebar layout** shows nothing between the brand and the controls; the page
-  header already says where the user is.
-- **Tabs scroll sideways** with faded edges on narrow screens rather than turning into a select,
-  so arrow-key navigation and the tab semantics stay the same everywhere.
-- **Tables:** row actions fold into a "More" menu when the table would be wider than its frame,
-  and always below a 640px frame. On phones, secondary columns (for example username and role in
-  Users) are hidden rather than scrolled to. Role pills are neutral: a role is not a status.
-- **Density** changes table rows and list items (signed-in devices); menus, navigation and form
-  controls keep one size so touch targets never shrink.
-- **Home stat cards** keep monochrome icons; only a card that asks for attention (warning or
-  danger, with a value above zero) gets a small status dot.
-- **Sign-in** reads "Welcome back" with "Sign in to {app}" below it. The bento tiles show from
-  768px up and are hidden on phones.
-- **References.** A failed request shows its request ID (first 8 characters on screen, the full
-  value read out and copied). A crash shows the reference of its browser error report, an ID the
-  browser chooses (`web-…`) and the server logs as that report's request ID.
+## Decisions made while implementing (redesign v1, kept)
+- **Input borders** use the stronger values above, for the WCAG 1.4.11 3:1 contrast.
+- **Radius names:** Tailwind's radius names are redefined to the scale above.
+- **Dark notices:** the status wash is 6% in dark mode.
+- **Tables:** row actions fold into "More" when the frame is under 640px or overflows.
+- **Sign-in tiles** show from 768px up.
+
+## Decisions made while implementing (design v2)
+- **Dark input border:** the 55% hairline measures about 2.6:1 on the surface, so control
+  outlines use the opaque `#7A85A4` (3:1 on every dark surface, including the active fill); the
+  decorative hairline keeps `rgb(142 155 181 / 0.22)`.
+- **Muted text** stays off the 12% accent fill and the 15% glows, where `#8E9BB5` falls just under
+  4.5:1 in dark mode; the Home hero uses primary text throughout.
+- **Active fill:** 12% in both themes, the low end of the range, so text on it keeps 4.5:1.
+- **Top bar:** inside the bar, hover and the active top-navigation item darken (a navy wash) instead
+  of lightening, because white text over a light wash falls under 4.5:1 at the sky end; the focus
+  ring is white there. The active top-navigation item has a light ring rather than a gold one (gold
+  measures 2.8:1 on the sky stop).
+- **Gold on light:** `#B08D3A` reaches 3:1 on white but not on the `#F5F7FC` page, so light-mode gold
+  marks sit on surfaces (cards, sidebar, menus), not directly on the page.
+- **Hero size:** 40px from desktop widths, scaling down to 32px on phones so greetings do not break
+  word by word.
+- **Inter** ships as its variable file (48 kB), smaller than its four static weights; Plus Jakarta
+  Sans (600, 700) and Geist Mono (400, 500) ship as static weights. 800 is not used.
+- **Section tints:** Main primary, Administration secondary, as before; the active entry fills its
+  tile, and hovering an entry rings its tile in gold.
+- **"New since your last visit"** marks the releases after the version this browser last opened;
+  on a first visit only the newest release is marked. The unreleased section is never marked.
+- **Release kinds:** Added success, Changed primary, Deprecated warning, Removed neutral, Fixed
+  info, Security danger. The rail's unreleased group is "Coming next".
+- **Dark for new accounts** needs the backend's preference default to change from `system` to
+  `dark`; until then, new accounts follow the operating system once signed in.

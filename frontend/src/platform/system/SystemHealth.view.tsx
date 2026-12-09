@@ -1,3 +1,4 @@
+import { ArchiveBoxIcon, ChartBarIcon, CommandLineIcon, ExclamationTriangleIcon, Squares2X2Icon } from '@heroicons/react/16/solid'
 import { useSearchParams } from 'react-router'
 
 import { PageHeader, Tabs } from '@/platform/ui'
@@ -26,12 +27,12 @@ export function SystemHealthPage() {
         selectedIndex={selected}
         onChange={(index) => setParams(index === 0 ? {} : { tab: TABS[index] ?? 'overview' }, { replace: true })}
         tabs={[
-          { id: 'overview', label: TEXT.tabs.overview, content: <OverviewTab /> },
-          { id: 'performance', label: TEXT.tabs.performance, content: <PerformanceTab /> },
-          { id: 'errors', label: TEXT.tabs.errors, content: <ErrorsTab /> },
-          { id: 'backups', label: TEXT.tabs.backups, content: <BackupsTab /> },
+          { id: 'overview', label: TEXT.tabs.overview, icon: Squares2X2Icon, content: <OverviewTab /> },
+          { id: 'performance', label: TEXT.tabs.performance, icon: ChartBarIcon, content: <PerformanceTab /> },
+          { id: 'errors', label: TEXT.tabs.errors, icon: ExclamationTriangleIcon, content: <ErrorsTab /> },
+          { id: 'backups', label: TEXT.tabs.backups, icon: ArchiveBoxIcon, content: <BackupsTab /> },
           // Keyed by the linked request, so following another link starts a fresh filter.
-          { id: 'logs', label: TEXT.tabs.logs, content: <LogsTab key={requestId} requestId={requestId} /> },
+          { id: 'logs', label: TEXT.tabs.logs, icon: CommandLineIcon, content: <LogsTab key={requestId} requestId={requestId} /> },
         ]}
       />
     </div>

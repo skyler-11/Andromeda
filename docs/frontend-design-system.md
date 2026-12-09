@@ -27,28 +27,41 @@ text is in `errors/errors.messages.ts`.
 
 ## Visual language
 
-The agreed direction is [design-language.md](design-language.md): calm base, colour with purpose.
-In short:
+The agreed direction is [design-language.md](design-language.md) ("design v2"): a cosmic,
+disciplined brand. In short:
 
-- **Hairlines, not shadows.** Workspace cards, tables and panels are neutral surfaces with a 1px
-  hairline (`border-border`) and the radius scale (`rounded-lg` cards, `rounded-md` table frames,
-  menus and tabs, `rounded-sm` buttons and inputs). Only floating layers (menus, dialogs, toasts,
-  the sign-in card) carry one soft shadow, `shadow-float`.
-- **Colour with purpose.** The accent marks the primary action, the active navigation item, focus
-  rings and links. Status colours mark status only. Icons in the workspace are monochrome.
-- **Gradients only in brand moments:** the sign-in page and the pages around it (`auth-glow`), and
-  the Home hero. The brand mark is solid.
-- **Dark mode** is neutral near-black (`#0A0A0B` page, `#111113` surface, `#18181B` raised), not
-  navy.
-- **Motion** comes from the motion tokens below; menus, dialogs, the drawer and toasts animate in
-  **and** out. All of it is switched off under `prefers-reduced-motion`.
-- **Frosted glass** (`surface-glass`, `surface-frost`, `backdrop-scrim`) only on the sticky top
-  bar, small floating layers, dialog backdrops and the sign-in card; under
-  `prefers-reduced-transparency` they use the solid surface.
-- **Type.** Inter (variable, SIL Open Font License 1.1) is self-hosted from
-  `@fontsource-variable/inter`; only the latin file (about 48 kB) is bundled, declared in
-  `base.css`. Roles: `text-hero` (sign-in and Home, 36-44px bold), `text-title` (page titles, 24px
-  650), `text-section` (16px 600), body 14px. Tables and `<time>` use tabular figures.
+- **Palette.** Deep navy for the base, sky blue for action, comet gold as a rare highlight
+  (60-30-10). **Dark is the default** (`#0F1126` page, `#1B1E45` surface, `#23275A` raised,
+  `#0B0D20` inset); light mode is available (`#F5F7FC` page, white surfaces).
+- **Gradients only in fixed places:** the top bar (`topbar`), the sign-in and Home starlight glows
+  (`auth-glow`, `hero-glow`; sign-in adds a faint gold glow), the primary button
+  (`action-gradient`), the active tab and navigation item (a soft accent fill), and the tinted
+  sidebar icon tiles. Cards, tables and forms stay flat with hairlines.
+- **Gold is never text.** `gold` marks active borders, "New" badges (`Badge highlight`), icons
+  and hover (interactive cards get a gold edge). Eyebrow labels use the accent or muted colour.
+  `gold-strong` exists for the rare case where gold must carry meaning as text.
+- **Depth:** one soft shadow, `shadow-float`, on floating layers only. Frosted glass
+  (`surface-glass`, `surface-frost`, `backdrop-scrim`) only on small floating layers, dialog
+  backdrops and the sign-in card; under `prefers-reduced-transparency` they use the solid surface.
+- **Motion** comes from the motion tokens below; menus, dialogs, the drawer, toasts and the tab
+  indicator animate. All of it is switched off under `prefers-reduced-motion`.
+
+### Type
+
+Three self-hosted families (SIL Open Font License 1.1), Latin subset, `font-display: swap`, only
+the weights used. Files and licence texts live in `frontend/src/assets/fonts/<family>/`; the
+`@font-face` rules are in `base.css`.
+
+| Family | Utility | Use | Files | Source and version |
+| --- | --- | --- | --- | --- |
+| Inter | `font-sans` (default) | Body, forms, tables: 14px, 400-600, normal letter spacing | `inter-latin-wght-normal.woff2` (variable, 48 kB: smaller than four static weights) | Fontsource `@fontsource-variable/inter` 5.3.1, Google Fonts v20 |
+| Plus Jakarta Sans | `font-display`; h1-h3 by default | Hero 40px/700, page title 24px/700, section and card titles 18px/600 | `plus-jakarta-sans-latin-600-normal.woff2`, `-700-` (12 kB each) | Fontsource `@fontsource/plus-jakarta-sans` 5.3.1, Google Fonts v12 |
+| Geist Mono | `font-mono`; `code`, `pre`, `kbd` | Logs, request IDs, code: `text-code` (12.5px), 400-500 | `geist-mono-latin-400-normal.woff2`, `-500-` (10 kB each) | Fontsource `@fontsource/geist-mono` 5.3.1, Google Fonts v6 |
+
+Roles: `text-hero` (sign-in and Home; 32px on phones up to 40px), `text-title` (page titles),
+`text-section` (section and card titles), body `text-sm`, `text-code`. No negative tracking.
+Tables and `<time>` use tabular figures. To add a weight, copy its Latin `woff2` from the same
+Fontsource package version and add an `@font-face` rule; never load fonts from a CDN.
 
 ## Motion tokens
 
@@ -70,20 +83,28 @@ near zero.
 
 ## Surfaces, spacing and density
 
-- **Content width:** one container (`max-w-7xl` with `PAGE_GUTTERS`, `px-4 sm:px-6 lg:px-8`) for
-  the page, its header, banners and, in the top layout, the top bar, so edges line up. Narrow forms
-  (change password, What's new) centre a narrower column in it.
+- **Content width:** pages use the full width with `PAGE_GUTTERS` (`px-4 sm:px-6 lg:px-8`), capped
+  at 1920px (`PAGE_WIDTH`), for the page, its header, banners and, in the top layout, the top bar,
+  so edges line up. Data pages (lists, System health, logs, Help) fill it; dashboards use grids of
+  up to four columns.
+- **Narrow content** keeps a readable column with a panel beside it on wide screens (under it on
+  small ones), never a lone centred column: change password and set password show the password
+  rules and tips (`PasswordTips`), a request shows its summary and timeline, a help article shows
+  more topics.
 - **Density** (Personalize): `data-density="comfortable"` (default) or `"compact"` on `<html>`
   sets `--density-row` (44px / 36px) and `--density-item` (12px / 8px). Use `h-row` on table rows
   and `py-item` on list items. Menus, navigation and form controls keep one size.
-- **Quiet accent:** `bg-accent-quiet` (accent at 8% on the surface; 12% in dark mode) with
-  `border-accent-hairline`, for the active navigation row and selected tiles.
-- Cards are opaque `surface`; menus and dialogs use `surface-raised`.
+- **Quiet accent:** `bg-accent-quiet` (accent at 12% on the surface) with `accent-hairline`, for
+  the active tab, the active navigation row and selected tiles. It carries accent or primary text,
+  never muted text.
+- Cards are opaque `surface`; menus and dialogs use `surface-raised`; code, logs and dark-mode
+  inputs use `inset`.
 
 ## Colours and re-branding
 
 `tokens.css` replaces Tailwind's default palette with these scales (50-950):
-`primary` (brand `#75C0FF` at 400), `secondary` (brand `#2B2D80` at 700), `neutral`, `danger`,
+`primary` (sky, `#75C0FF` at 400), `secondary` (navy: `#2B2D80` at 700, the dark surfaces at
+800-975), `gold` (400, 600, 800), `neutral` (cool grey with a hint of navy), `danger`,
 `warning`, `success` and `info`. Utilities such as `bg-red-500` therefore do not exist; use the
 scales or, preferably, the semantic tokens below.
 
@@ -91,17 +112,19 @@ Components use **semantic tokens**, which switch with the theme:
 
 | Utility suffix | Use |
 | --- | --- |
-| `canvas`, `surface`, `surface-muted`, `surface-raised`, `row-hover` | Page background, cards and panels, subtle fills, menus and dialogs, table row hover |
+| `canvas`, `surface`, `surface-muted`, `surface-raised`, `inset`, `row-hover` | Page background, cards and panels, subtle fills and hover, menus and dialogs, code/logs/dark inputs, table row hover |
 | `fg`, `fg-muted` | Body text, secondary text |
 | `border`, `border-strong` | Decorative hairlines; control outlines (3:1) |
 | `ring`, `accent`, `accent-quiet`, `accent-hairline` | Focus ring; link and highlight text; the active row's tint and edge |
-| `action`, `on-action`, `action-edge` | Filled primary button: accent fill, readable label, 3:1 edge |
+| `action`, `action-to`, `action-hover`, `on-action`, `action-edge` | Primary button: the gradient's ends and hover, its navy label, a 3:1 edge |
+| `gold`, `gold-strong` | Highlights (borders, badges, icons, hover); gold as text only where it must carry meaning |
 | `action-alt`, `on-action-alt` | Secondary (navy) button |
 | `danger-solid`, `{info,success,warning,danger}-soft[-fg/-border]` | Danger button; status text colours |
 | `{info,success,warning,danger}-wash`, `-line` | Notices: a 4% status wash and a hairline in the status colour |
 | `mark`, `on-mark` | The brand mark (logo monogram) |
 | `scrim` | Dialog and drawer backdrop |
-| `--app-hero-from/-to`, `--app-glow-1/-2` | Brand moments only: Home hero and the sign-in glow |
+| `--app-hero`, `--app-glow`, `--app-glow-gold` | Brand moments only: the Home hero and the sign-in glows |
+| `--app-bar-from/-via/-to` | The top bar's gradient stops (same in both themes) |
 
 **Tints.** Each `.tint-<name>` class (`primary`, `secondary`, `neutral`, `info`,
 `success`, `warning`, `danger`) sets five variables that components read with Tailwind's
@@ -111,10 +134,12 @@ colour (`color-mix`), so they stay opaque and testable. Use a status tint only f
 
 **Depth.** `shadow-float` (one soft shadow) on floating layers only; the workspace uses hairlines.
 
-To re-brand an app, edit `src/app/brand.css`: replace both `primary` and `secondary` scales (all
-steps, light to dark). Filled buttons use `primary-400` with `secondary-700` text; links use
-`primary-700`; focus rings use `primary-600` (light) and `primary-400` (dark); the brand mark uses
-`secondary-700` (`secondary-600` in dark mode) with white initials. Semantic variables (`--app-*`)
+To re-brand an app, edit `src/app/brand.css`, the one file: the `primary`, `secondary` and `gold`
+scales (all steps, light to dark) and the top bar's gradient stops. Primary buttons run from
+`primary-400` to `primary-500` with `secondary-950` (navy) text; links use `primary-700` (light)
+and `primary-400` (dark); focus rings `primary-600` / `primary-400`; the dark theme's surfaces are
+`secondary-975` to `secondary-800`; the brand mark uses `secondary-700` (`secondary-600` in dark
+mode) with white initials. Semantic variables (`--app-*`)
 may also be overridden there in `:root, .light` or `.dark` blocks. The sign-in tiles live next to
 it, in `src/app/brand.ts` (`SIGN_IN_TILES`: up to three `{ title, text, icon }`, or `[]`). Then run
 `npm test`: `src/app/brand.test.ts` fails if the new colours break text or focus contrast.
@@ -123,12 +148,18 @@ it, in `src/app/brand.ts` (`SIGN_IN_TILES`: up to three `{ title, text, icon }`,
 
 - Modes: light, dark and system. Signed in, the choice is part of the account's preferences
   (Personalize, below); the sign-in and other signed-out pages keep a local theme menu.
+- **Dark is the default**: with nothing stored, and before preferences load, the app is dark.
+  `index.html` ships `<html class="dark">` and `<meta name="color-scheme" content="dark light">`
+  so even the first paint is dark. *System* still follows the operating system live.
 - Stored in `localStorage` under `<short name>:theme`. The short name is the optional build-time
   variable `VITE_APP_SHORT_NAME`; without it the key is `andromeda:theme`. The backend's
   `shortName` cannot be used because the theme is applied before `/meta` loads. When storage is
   blocked the choice lasts for the page only.
 - System mode follows `prefers-color-scheme` live.
 - The local copy only avoids a flash before `/auth/me` answers; once signed in, the account wins.
+  New accounts get the backend's preference default, which `CONTRACT.md` ?7 still gives as
+  `system`; dark for new accounts needs that default changed on the backend (open with the backend
+  owner).
 - `main.tsx` sets the `dark` class on `<html>` before React renders (no flash, no inline script,
   so a strict Content-Security-Policy remains possible).
 - Tailwind's `dark:` variant works (`.dark` on an ancestor), but components should prefer semantic
@@ -136,23 +167,28 @@ it, in `src/app/brand.ts` (`SIGN_IN_TILES`: up to three `{ title, text, icon }`,
 
 ## Layout and navigation
 
-The shell (`AppShell`) has one 56px top bar on a neutral, lightly frosted surface with a bottom
-hairline: the menu button on small screens, the brand mark and app name, then the navigation (top
-layout) or nothing (sidebar layout), then **Personalize** and the account menu (**Change
-password**, **Signed-in devices**, **What's new**, **Help** and **Sign out**). There is no second
-bar. Navigation has sections **Main** and **Administration**: a left sidebar by default, or links
-in the top bar when the user picks *Top bar* in Personalize (`TopNav`: Main entries as links, every
-other section as a menu); below `lg` both layouts use the drawer. Section headers fold their
-section away (remembered as `<short name>:sidebar-closed-sections`). Entries are neutral with
-monochrome icons; the active entry gets an accent tint, a 2px accent bar, an accent icon, bold text
-and `aria-current="page"`. The sidebar footer shows the app version from `/meta` and the collapse
+The shell (`AppShell`) has one 56px top bar in the brand gradient (`topbar`: navy to sky, the same
+in both themes) with white text: the menu button on small screens, the brand mark and app name,
+then the navigation (top layout) or nothing (sidebar layout), then **Personalize** and the account
+menu (**Change password**, **Signed-in devices**, **What's new**, **Help** and **Sign out**).
+Inside the bar the `topbar` utility switches the text, focus-ring and hover tokens to values that
+reach 4.5:1 (3:1 for the ring) on every stop of the gradient; hover darkens instead of lightening.
+Menus and tooltips opened from the bar render in a portal and keep the page's theme. There is no
+second bar. Navigation has sections **Main** and **Administration**: a full-height sticky sidebar
+by default, or links in the top bar when the user picks *Top bar* in Personalize (`TopNav`: Main
+entries as links, every other section as a menu); below `lg` both layouts use the drawer. Section
+headers fold their section away (remembered as `<short name>:sidebar-closed-sections`). Each entry
+has an icon in a tinted tile, one tint per section (`SECTION_ACCENTS`: Main primary,
+Administration secondary; an entry's `accent` overrides it); hovering rings the tile in gold. The
+active entry gets the soft accent fill, an accent bar, accent text, a filled tile and
+`aria-current="page"`. The sidebar footer shows the app version from `/meta` and the collapse
 button. The sidebar collapses to a 64px icon rail on desktop (remembered as
 `<short name>:sidebar-collapsed`); its list scrolls with a thin scrollbar and never scrolls
 sideways, so icons are never cut off. A skip link leads to `#main`. Each page renders inside an
 error boundary: a crash shows the 500 page in the shell, and navigating away clears it.
 
 Modules and features add entries through their `nav` arrays (`FrontendModule.nav`, `FEATURE_NAV`).
-Each entry is `{ label, path, icon?, section?: 'main' | 'admin', minRole?: 'USER' | 'ADMIN' | 'SUPER_ADMIN', description? }`;
+Each entry is `{ label, path, icon?, section?: 'main' | 'admin', minRole?: 'USER' | 'ADMIN' | 'SUPER_ADMIN', accent?: Tint, description? }`;
 `description` is the line shown on the entry's home-page quick-link card;
 `section` defaults to `'main'` and entries without `minRole` are visible to every signed-in user.
 Platform entries (Home; Users for ADMIN and above) use the same mechanism. Hiding an entry and
@@ -179,7 +215,8 @@ follow the user to other browsers:
 colour: an 11-step scale at fixed OKLCH lightness with the colour's hue, then per-theme roles
 (button fill, hover, label, text, focus ring) corrected for contrast. The fill is moved to the
 nearest lightness that reaches 3:1 against every surface it sits on (WCAG 1.4.11) with a white or
-near-black label at 4.5:1; text and rings likewise reach 4.5:1 and 3:1, including on tinted tiles.
+navy label at 4.5:1 (light fills always get navy text, as the brand does); the gradient's far end
+is a shade towards the label that keeps 4.5:1; text and rings likewise reach 4.5:1 and 3:1, including on tinted tiles.
 When the fill differs from the chosen colour in either theme, Personalize says **Adjusted for
 readability** and shows the shades used. `applyAccent()` sets `--color-primary-*` and
 `--accent-*-light|dark` on `<html>` through the CSSOM (allowed by the CSP); `tokens.css` maps them
@@ -195,18 +232,19 @@ secondary colours and the brand mark stay the brand's.
 
 `DashboardPage` (`platform/dashboard`) shows:
 
-- a hero, one of the two brand moments: "Good morning/afternoon/evening, {display name}" in large
-  type (by the browser's local time) on a soft gradient of the brand colours, with the app name,
-  today's date and the enabled modules;
+- a hero, one of the two brand moments: "Good morning/afternoon/evening, {display name}" in the
+  display face (by the browser's local time) on the surface with a starlight glow (`hero-glow`),
+  the app name as an accent eyebrow with a gold icon, and today's date and the enabled modules
+  beside it on wide screens. Hero text uses the primary text colour (muted text stays off glows);
 - stat cards from `GET /api/v1/dashboard` (`data.cards[]`: `key`, `label`, `value`, `tone`,
   `description?`, `href?`) in a bento grid (`bento.ts`: balanced rows of up to three, one card
-  wider, so every row is full). Cards are hairline cards with a monochrome icon picked by `key`;
+  wider, so every row is full). Cards are hairline cards with an icon picked by `key`;
   a `warning` or `danger` card with a value above zero gets a status dot, and a card with `href` is
   a link. Numbers count up once; the exact value is in screen-reader text. Loading shows
   skeletons, errors show an alert with **Try again** and the reference, and an empty list (users
   without administrative cards) shows a "You're all set" panel;
-- quick links: a hairline card with a monochrome icon for every navigation entry the user may open,
-  except Home, with its `description`.
+- quick links: a hairline card with an icon (gold on hover) for every navigation entry the user may
+  open, except Home, with its `description`, in up to four columns.
 
 Icons come from `PLATFORM_DASHBOARD_ICONS` plus each enabled module's `dashboardIcons`
 (`FrontendModule.dashboardIcons: Record<cardKey, Icon>`) and the features' `FEATURE_DASHBOARD_ICONS`;
@@ -306,11 +344,11 @@ Core (`ui/core`)
 - `IconTile` - `<IconTile icon={InboxIcon} size="sm|md|lg" tint="success" />`; decorative icon in a soft tile, neutral unless it carries a status. For empty states and the sign-in tiles, not for navigation or cards.
 - `BrandMark` - `<BrandMark name={appName} size="sm|md|lg" />`; generated monogram of the app name in the brand colour (no image asset).
 - `Card`, `CardHeader`, `CardBody`, `CardFooter` - `<Card><CardHeader title="Details" actions={…} /><CardBody>…</CardBody><CardFooter>{buttons}</CardFooter></Card>`; hairline card; `interactive` strengthens the edge on hover; `cardClasses()` styles a link as a card.
-- `Badge` - `<Badge tone="success" dot>Active</Badge>`; pill in any tint.
+- `Badge` - `<Badge tone="success" dot>Active</Badge>`; pill in any tint. `<Badge highlight>New</Badge>` is the comet-gold "New" mark: a gold ring and dot with primary text (gold never colours text).
 - `Alert` - `<Alert tone="danger" role="alert" title="Failed" reference={requestId} onDismiss={…}>…</Alert>`; a calm notice (4% wash, status hairline, icon); pass `role="alert"` or `role="status"` when it appears after an action; `reference` adds "Reference: …" with a copy button.
 - `ErrorReference` - `<ErrorReference value={requestId} />`; "Reference: 4f1c2a9e…" with a copy button; the full value is read out and copied.
 - `Modal` - `<Modal open onClose title description footer onSubmit busy>…</Modal>`; the centered focus card (16px corners, frosted backdrop): focus trap, Escape and backdrop close, focus returns to the trigger, animates in and out. With `onSubmit` the body and footer are one `<form>`, so a `type="submit"` footer button submits; `busy` keeps it open while saving. Put the primary action last in `footer` (it sits on the right). Create and edit forms belong in a Modal, not inline above a list.
-- `Tabs` - `<Tabs label="Sections" tabs={[{ id, label, content }]} />`; underlined, arrow-key navigation; never shows a scrollbar: on narrow screens it scrolls sideways with faded edges (`data-overflow` says which).
+- `Tabs` - `<Tabs label="Sections" tabs={[{ id, label, icon, content }]} />`; pill tabs in a rounded container (surface, hairline, 4px padding), each with an icon (16px solid heroicons) and a label. The selected tab is a soft accent pill with accent icon and text; the pill slides between tabs (`tabs.hook.ts` measures the tab; no slide under reduced motion, and the tab fills itself until layout is known). Headless UI gives `tablist`/`tab`/`tabpanel` roles, roving focus, arrow keys that wrap, and Home/End. It never shows a scrollbar: on narrow screens it scrolls sideways with faded edges (`data-overflow` says which). Inactive icons turn gold on hover.
 - `Dropdown` - `<Dropdown trigger="Actions" items={[{ label, onSelect }, { label, to, badge: 'New' }, { label, description, disabled }, { separator: true }]} />`; `badge` is a short pill that is part of the item's name; `description` is a second line (e.g. why it is unavailable). `menuPanelClasses` and `menuItemClasses` style other Headless UI menus the same way.
 - `Tooltip` - `<Tooltip content="More"><IconButton … /></Tooltip>`; supplementary text only. Rendered in a portal on `<body>` and kept inside the viewport, so table frames and scroll areas never clip it.
 - `Spinner`, `Skeleton` - loading indicators announced as a status.
@@ -442,9 +480,11 @@ HTTP layer (typed calls, CSRF, the single 401 refresh, maintenance and reconnect
 ## Sign-in and the pages around it
 
 `AuthLayout` (`platform/auth`) is the frame of the sign-in page, set password, the maintenance page,
-the startup error and standalone error pages: a neutral full-screen background with a soft glow of
-the brand colours (`auth-glow`, gradients only), the theme menu, and one centered frosted card
-(16px corners) with the brand mark. `AuthHeading` gives the large title, the app line and short help.
+the startup error and standalone error pages: the page with a starlight glow and a faint gold glow
+(`auth-glow`), the theme menu, and one centered frosted card (16px corners) with the brand mark.
+`AuthHeading` gives the large title, the app line and short help. An optional `aside` sits beside
+the card from `lg` (under it on smaller screens): the forced password change and set password use
+it for `PasswordTips`.
 
 - **Sign-in:** "Welcome back", "Sign in to {app}", fields with leading icons and one strong button.
   A 429 turns the button into a countdown ("Try again in 12 s") from `Retry-After`; a wrong
@@ -452,7 +492,7 @@ the brand colours (`auth-glow`, gradients only), the theme menu, and one centere
   maintenance shows a calm notice. Errors carry their reference.
 - **Bento tiles:** up to three tiles under the card on screens from 768px, from `SIGN_IN_TILES` in
   `src/app/brand.ts` (app-owned; passed down by `app/routes.tsx`, since the platform cannot import
-  the app). Hidden on phones.
+  the app), with primary-tinted icon tiles. Hidden on phones.
 
 ## Signing in: return address
 
@@ -480,13 +520,36 @@ origin. Anything else goes to `/`. Tested in `returnTo.test.ts`, `DataLayer.test
 
 ## What's new
 
-`/whats-new` (account menu) renders the app's root `CHANGELOG.md`: only its release sections, with
-empty ones (a bare *Unreleased*) and link definitions dropped. The file is read at build time by
-the `app-changelog` plugin in `vite.config.ts` as `virtual:app-changelog` (a virtual module rather
-than `?raw`, so the dev server never has to serve files outside `frontend/`). The account menu shows
-a dot and a **New** item until the user opens the notes for the current `meta.version`; the seen
-version is kept per browser (`<short name>:whats-new-seen`). Write entries for users, in Keep a
-Changelog sections.
+`/whats-new` (account menu) is a release timeline built from the app's root `CHANGELOG.md`
+(`platform/whatsnew`):
+
+- **Parser** (`changelog.ts`, `parseChangelog`): one release per `## [version] - YYYY-MM-DD`
+  heading with its `### Added/Changed/Deprecated/Removed/Fixed/Security` sections and list entries
+  (indented lines continue an entry). The preamble, link definitions and empty releases (a bare
+  *Unreleased*) are dropped. It is forgiving: headings without brackets or dates, other dashes,
+  `[YANKED]`, unknown section names and entries outside a section still show; an impossible date
+  reads as undated; repeated versions get distinct addresses.
+- **Addresses:** each release is `/whats-new/<version>` (`/whats-new/unreleased` for the
+  unreleased section); `/whats-new` opens the newest release. An unknown version says so and links
+  to the latest. The panel has **Older** and **Newer** links.
+- **Rail** (`ReleaseRail.view.tsx`): sticky beside the notes on wide screens, a disclosure at the
+  top on small ones. Releases are grouped by year and month on a connecting line, each with its
+  date and coloured dots for its kinds of change (their names are read out; a legend explains the
+  colours), and a search over versions, dates and text.
+- **Panel** (`ReleasePanel.view.tsx`): version, date, and **New since your last visit** (gold
+  `Badge highlight`) for releases after the version this browser last opened (on a first visit,
+  the newest). Each section has a coloured badge (`KIND_TINTS`) and its entries sit on a
+  dot-and-line timeline; entries over 280 characters or three lines fold with **Show more**.
+- **Seen state:** the account menu shows a gold dot and a **New** item until the user opens the
+  notes for the current `meta.version`; the seen version is kept per browser
+  (`<short name>:whats-new-seen`).
+- **Source:** the file is read at build time by the `app-changelog` plugin in `vite.config.ts` as
+  `virtual:app-changelog` (a virtual module rather than `?raw`, so the dev server never has to serve
+  files outside `frontend/`). `APP_CHANGELOG_FILE` (a path relative to `frontend/`) swaps in another
+  file at build time: the e2e suite uses `src/test/fixtures/CHANGELOG.fixture.md`, a made-up history
+  of four releases. The template's own app changelog is empty, so it shows the empty state.
+
+Write entries for users, in Keep a Changelog sections.
 
 **Markdown** (help and changelog) is rendered by `MarkdownContent` (`platform/content`) on
 `react-markdown`: elements, never `innerHTML`; raw HTML is dropped; URLs are sanitised; in-app links
@@ -518,15 +581,15 @@ The backend sends this Content-Security-Policy on every response, including the 
 connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`.
 Frontend code must work under it:
 
-- **No inline scripts or styles in HTML.** `index.html` holds only the Vite entry `<script src>`
-  and stylesheet link. Do not add `<script>…</script>`, `<style>`, `style="…"` attributes or
+- **No inline scripts or styles in HTML.** `index.html` holds only the Vite entry `<script src>`,
+  the stylesheet link and static attributes (`<html class="dark">`, the `color-scheme` meta). Do not add `<script>…</script>`, `<style>`, `style="…"` attributes or
   `on…=` handlers to it. Work that must run before React (such as applying the theme class) goes in
   `main.tsx`.
 - **No `<style>` elements at runtime**, and no libraries that inject them. React `style={{…}}` props
   are fine: they are set through the DOM (CSSOM), which the policy allows. Headless UI, Floating UI
   and Chart.js 4 only use the DOM and are verified under the policy.
 - **No `eval`, `new Function` or string `setTimeout`.** Pick libraries that avoid them.
-- **Self-host everything.** Fonts (Inter from `@fontsource-variable/inter`), icons (inline SVG from
+- **Self-host everything.** Fonts (`src/assets/fonts`, see Type), icons (inline SVG from
   `@heroicons/react`) and images ship in the build; no CDNs, web fonts or remote images. Images may
   also be `data:` URIs.
 - **Same-origin API only** (`connect-src 'self'`), through `platform/api/client.ts`.
@@ -541,14 +604,17 @@ frontend bug; do not relax the policy.
 ## Accessibility rules
 
 - Contrast: text at least 4.5:1, focus rings and control boundaries at least 3:1, in both themes.
-  `platform/ui/theme/contrast.test.ts` and `app/brand.test.ts` compute the key pairs (128 per theme):
-  text, links and focus rings on every surface (including the Home hero and the notice washes),
+  `platform/ui/theme/contrast.test.ts` and `app/brand.test.ts` compute the key pairs (136 per theme,
+  plus 21 for the top bar): text, links and focus rings on every surface (including the brightest
+  point of the glows, the inset and the notice washes), the top bar's text, ring and hover washes
+  on each gradient stop, gold marks on surfaces and gold-strong as text,
   control outlines and button edges on every control surface, labels on filled buttons, status
   text on its wash, the brand mark's initials, the chart series and every tint's text on its tile
   and soft fill. `color-mix(in srgb …)` tokens are resolved in the test, so keep mixes that text
-  sits on opaque (mix with a surface, not `transparent`; only the decorative sign-in glows are
-  translucent). White text on the brand light blue fails (about 2:1); use the navy `on-action`
-  text.
+  sits on opaque (mix with a surface, not `transparent`; only the decorative glows, the dark
+  hairline and the top bar's washes are translucent, and the bar's washes are composited onto each
+  stop in the test). White text on the brand light blue fails (about 2:1); use the navy `on-action`
+  text. Muted text is not used on the accent fill or the glows (about 4.2-4.5:1 in dark mode).
 - Focus: every focusable element gets a 2 px ring in the `ring` colour (`base.css`). Dialogs trap
   focus, close on Escape and return focus to their trigger.
 - Labels: every control has a visible label (`Field`, `Checkbox`, `Switch`) or, for icon-only

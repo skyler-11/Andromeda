@@ -82,7 +82,7 @@ export function Tooltip({ content, children, placement = 'top', decorative = fal
             aria-hidden={decorative || undefined}
             className={cn(
               'pointer-events-none fixed top-0 left-0 z-[80] w-max max-w-72 animate-fade-in rounded-sm px-2 py-1 text-xs font-medium',
-              'bg-neutral-900 text-white shadow-float dark:bg-[#2a2a2e]',
+              'bg-neutral-900 text-white shadow-float dark:bg-secondary-700',
               className,
             )}
           >

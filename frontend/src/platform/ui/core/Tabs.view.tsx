@@ -1,9 +1,19 @@
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from '@headlessui/react'
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { cn } from '@/platform/ui/cn'
+import type { IconComponent } from '@/platform/ui/icon'
 
-export type TabItem = { id: string; label: ReactNode; content: ReactNode; disabled?: boolean }
+import { fadeMask, useIndicator, useOverflow } from './tabs.hook'
+
+export type TabItem = {
+  id: string
+  label: ReactNode
+  content: ReactNode
+  /** Shown before the label; every tab of a list should have one, or none. */
+  icon?: IconComponent
+  disabled?: boolean
+}
 
 type TabsProps = {
   tabs: readonly TabItem[]
@@ -15,80 +25,70 @@ type TabsProps = {
   className?: string
 }
 
-type Overflow = { start: boolean; end: boolean }
-
-const FADE = '28px'
-
-/** Which ends of a horizontally scrolling element hide content. */
-function overflowOf(element: HTMLElement): Overflow {
-  const max = element.scrollWidth - element.clientWidth
-  return { start: element.scrollLeft > 1, end: max - element.scrollLeft > 1 }
-}
-
-/** Fade the edges that hide tabs, so the list reads as scrollable without a scrollbar. */
-function fadeMask({ start, end }: Overflow): CSSProperties | undefined {
-  if (!start && !end) return undefined
-  const mask = `linear-gradient(to right, ${start ? 'transparent' : '#000'}, #000 ${FADE}, #000 calc(100% - ${FADE}), ${end ? 'transparent' : '#000'})`
-  return { maskImage: mask, WebkitMaskImage: mask }
-}
-
-/** Tracks overflow of the tab list on scroll and resize. */
-function useOverflow(): [(element: HTMLElement | null) => void, Overflow] {
-  const [element, setElement] = useState<HTMLElement | null>(null)
-  const [overflow, setOverflow] = useState<Overflow>({ start: false, end: false })
-  const update = useCallback((target: HTMLElement) => {
-    const next = overflowOf(target)
-    setOverflow((current) => (current.start === next.start && current.end === next.end ? current : next))
-  }, [])
-  useEffect(() => {
-    if (!element) return
-    const onChange = () => update(element)
-    const observer = new ResizeObserver(onChange)
-    observer.observe(element)
-    element.addEventListener('scroll', onChange, { passive: true })
-    // The first measurement, once the browser has laid the list out.
-    const frame = requestAnimationFrame(onChange)
-    return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-      element.removeEventListener('scroll', onChange)
-    }
-  }, [element, update])
-  return [setElement, overflow]
-}
-
 /**
- * Underlined tabs. Arrow keys move between tabs; Home/End jump to the first/last. The list never
- * shows a scrollbar: on narrow screens it scrolls sideways (swipe, or the arrow keys, which bring
- * the focused tab into view) with faded edges where tabs are hidden.
+ * Pill tabs in a rounded container. The selected tab is a soft accent pill with the accent icon
+ * and text; the pill slides between tabs (no slide under reduced motion). Headless UI supplies the
+ * tablist/tab/tabpanel roles and keys: arrows move (and wrap), Home/End jump to the first/last.
+ * The list never shows a scrollbar: on narrow screens it scrolls sideways with faded edges.
  */
-export function Tabs({ tabs, label, selectedIndex, defaultIndex, onChange, className }: TabsProps) {
-  const [listRef, overflow] = useOverflow()
+export function Tabs({ tabs, label, selectedIndex, defaultIndex = 0, onChange, className }: TabsProps) {
+  const [list, setList] = useState<HTMLElement | null>(null)
+  const [internal, setInternal] = useState(defaultIndex)
+  const selected = selectedIndex ?? internal
+  const overflow = useOverflow(list)
+  const indicator = useIndicator(list, selected)
+
+  function change(index: number) {
+    setInternal(index)
+    onChange?.(index)
+  }
+
   return (
-    <TabGroup selectedIndex={selectedIndex} defaultIndex={defaultIndex} onChange={onChange} className={className}>
-      <div className="border-b border-border">
+    <TabGroup selectedIndex={selected} onChange={change} className={className}>
+      <div className="max-w-full rounded-lg border border-border bg-surface p-1 sm:inline-flex">
         <TabList
-          ref={listRef}
+          ref={setList}
           aria-label={label}
           data-overflow={[overflow.start && 'start', overflow.end && 'end'].filter(Boolean).join(' ') || undefined}
           style={fadeMask(overflow)}
-          className="scrollbar-none -mx-1 flex gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain px-1"
+          className="scrollbar-none relative isolate flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain"
         >
-          {tabs.map((tab) => (
-            <Tab
-              key={tab.id}
-              disabled={tab.disabled}
-              className={cn(
-                'relative shrink-0 rounded-t-md px-3 pt-2 pb-2.5 text-sm font-medium whitespace-nowrap text-fg-muted transition-colors',
-                'hover:text-fg data-disabled:opacity-50 data-selected:text-fg',
-                // The underline sits inside the tab, so nothing overflows the list vertically.
-                'after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent data-selected:after:bg-action-edge',
-                'focus-visible:outline-offset-[-2px]',
-              )}
-            >
-              {tab.label}
-            </Tab>
-          ))}
+          <span
+            aria-hidden="true"
+            data-tab-indicator=""
+            data-animate={indicator?.animate || undefined}
+            // Position from layout, set through the CSSOM (allowed by the CSP).
+            style={indicator ? { transform: `translateX(${indicator.left}px)`, width: `${indicator.width}px` } : undefined}
+            className={cn(
+              'pointer-events-none absolute inset-y-0 left-0 -z-10 rounded-md bg-accent-quiet ring-1 ring-accent-hairline ring-inset',
+              indicator ? 'opacity-100' : 'opacity-0',
+              indicator?.animate && 'transition-[transform,width] duration-standard ease-standard motion-reduce:transition-none',
+            )}
+          />
+          {tabs.map((tab) => {
+            const Icon = tab.icon
+            return (
+              <Tab
+                key={tab.id}
+                disabled={tab.disabled}
+                className={cn(
+                  'group inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-fg-muted transition-colors',
+                  'hover:text-fg data-disabled:opacity-50 data-selected:text-accent',
+                  // Until the sliding pill has been placed (first paint, no layout), the tab draws its own.
+                  !indicator && 'data-selected:bg-accent-quiet data-selected:ring-1 data-selected:ring-accent-hairline data-selected:ring-inset',
+                  'focus-visible:outline-offset-[-2px]',
+                )}
+              >
+                {Icon && (
+                  <Icon
+                    aria-hidden="true"
+                    className="size-4 shrink-0 transition-colors group-data-hover:text-gold group-data-selected:text-accent!"
+                  />
+                )}
+                {tab.label}
+              </Tab>
+            )
+          })}
         </TabList>
       </div>
       <TabPanels className="pt-6">

@@ -62,3 +62,20 @@ export const PASSWORD_LINK_ERROR_CODES = {
   malformed: 'VALIDATION_FAILED',
   policy: 'PASSWORD_POLICY',
 } as const
+/** The side panel beside password forms: the rules the server applies and how to pick well. */
+export const PASSWORD_TIPS_TEXT = {
+  title: 'A good password',
+  rulesHeading: 'Rules',
+  rules: [
+    `At least ${PASSWORD_MIN_LENGTH} characters (the default; your administrator may require more).`,
+    'Different from your current password.',
+  ],
+  tipsHeading: 'Tips',
+  tips: [
+    'A passphrase of four or more unrelated words is long and easy to remember.',
+    'Do not reuse a password from another site or app.',
+    'A password manager can create and remember it for you.',
+  ],
+  afterHeading: 'After you change it',
+  after: 'Other devices are signed out. This browser stays signed in.',
+} as const

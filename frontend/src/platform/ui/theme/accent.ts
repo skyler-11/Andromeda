@@ -26,6 +26,8 @@ export const CUSTOM_ACCENT = 'custom'
 type Roles = {
   action: string
   actionHover: string
+  /** The far end of the button gradient: a deeper shade with the same label. */
+  actionTo: string
   onAction: string
   text: string
   ring: string
@@ -45,13 +47,13 @@ export type DerivedAccent = {
 const LIGHTNESS: Record<Step, number> = { 50: 0.975, 100: 0.945, 200: 0.9, 300: 0.835, 400: 0.76, 500: 0.67, 600: 0.58, 700: 0.5, 800: 0.43, 900: 0.37, 950: 0.28 }
 const CHROMA: Record<Step, number> = { 50: 0.12, 100: 0.25, 200: 0.45, 300: 0.7, 400: 0.9, 500: 1, 600: 1, 700: 0.9, 800: 0.8, 900: 0.7, 950: 0.6 }
 
-// Platform surfaces (tokens.css). The secondary hue is the default brand's: an app that changes
-// it is still covered by the margins below and by src/app/brand.test.ts.
-const LIGHT = { surface: '#ffffff', canvas: '#f8fafc', muted: '#f1f5f9' } as const
-const DARK = { canvas: '#0a0a0b', surface: '#111113', raised: '#18181b', muted: '#1d1d20', rowHover: '#16161a' } as const
-const NEAR_BLACK = '#020617'
-const SECONDARY_400 = '#7b7fd2'
-const LABELS = ['#ffffff', NEAR_BLACK] as const
+// Platform surfaces (tokens.css). The navy and secondary hue are the default brand's: an app that
+// changes them is still covered by the margins below and by src/app/brand.test.ts.
+const LIGHT = { surface: '#ffffff', canvas: '#f5f7fc', muted: '#eef2f9' } as const
+const DARK = { inset: '#0b0d20', canvas: '#0f1126', surface: '#1b1e45', raised: '#23275a', muted: '#2a2d5c', rowHover: '#232650' } as const
+/** Labels on light fills are the brand navy, never white (design-language.md). */
+export const NAVY = '#0f1126'
+const LABELS = ['#ffffff', NAVY] as const
 
 // A little above the WCAG minimums, so rounding in color-mix() never tips a pair below them.
 const TEXT_MIN = 4.6
@@ -65,32 +67,33 @@ function backgrounds(theme: 'light' | 'dark', tone400: string): { surfaces: stri
         LIGHT.surface,
         LIGHT.canvas,
         LIGHT.muted,
-        // Active navigation row, Home hero ends.
-        mix(tone400, LIGHT.surface, 0.08),
-        mix(tone400, LIGHT.surface, 0.22),
-        mix(SECONDARY_400, LIGHT.surface, 0.14),
+        // Active tab and navigation row; the brightest point of the Home and sign-in glows.
+        mix(tone400, LIGHT.surface, 0.12),
+        mix(tone400, LIGHT.surface, 0.15),
+        mix(tone400, LIGHT.canvas, 0.15),
       ],
       tiles: [mix(tone400, LIGHT.surface, 0.16), mix(tone400, LIGHT.surface, 0.1)],
     }
   }
   return {
     surfaces: [
+      DARK.inset,
       DARK.canvas,
       DARK.surface,
       DARK.raised,
       DARK.muted,
       DARK.rowHover,
       mix(tone400, DARK.surface, 0.12),
-      mix(tone400, DARK.surface, 0.16),
-      mix(SECONDARY_400, DARK.surface, 0.22),
+      mix(tone400, DARK.surface, 0.15),
+      mix(tone400, DARK.canvas, 0.15),
     ],
-    tiles: [mix(tone400, DARK.surface, 0.22), mix(tone400, DARK.surface, 0.14)],
+    tiles: [mix(tone400, DARK.surface, 0.2), mix(tone400, DARK.surface, 0.12)],
   }
 }
 
 const meets = (color: string, against: readonly string[], min: number) => against.every((other) => contrast(color, other) >= min)
 
-/** The label (white or near-black) that reads best on `fill`. */
+/** The label (white or navy) that reads best on `fill`. */
 export function bestLabel(fill: string): string {
   const [white, dark] = LABELS
   return contrast(white, fill) >= contrast(dark, fill) ? white : dark
@@ -110,23 +113,32 @@ function nearestPassing(start: string, ok: (hex: string) => boolean): string {
       if (ok(candidate)) return candidate
     }
   }
-  return bestLabel(start) === LABELS[0] ? NEAR_BLACK : LIGHT.surface
+  return bestLabel(start) === LABELS[0] ? NAVY : LIGHT.surface
 }
 
-/** A shade for hover: further from the label, so the label's contrast only grows. */
-function hoverOf(action: string, label: string): string {
+/** A shade moved `step` in lightness away from the label, so the label's contrast only grows. */
+function awayFromLabel(action: string, label: string, step: number): string {
   const shade = hexToOklch(action)
-  const towards = label === LABELS[0] ? -0.06 : 0.06
+  const towards = label === LABELS[0] ? -step : step
   return oklchToHex({ ...shade, l: Math.min(0.99, Math.max(0.01, shade.l + towards)) })
+}
+
+/** The gradient's far end: a shade towards the label (deeper under navy text), kept while the label still reads. */
+function deeperOf(action: string, label: string): string {
+  const shade = hexToOklch(action)
+  const towards = label === LABELS[0] ? 0.05 : -0.07
+  const deeper = oklchToHex({ ...shade, l: Math.min(0.99, Math.max(0.01, shade.l + towards)) })
+  return contrast(label, deeper) >= TEXT_MIN ? deeper : action
 }
 
 function rolesFor(theme: 'light' | 'dark', base: string, scale: Record<Step, string>): Roles {
   const { surfaces, tiles } = backgrounds(theme, scale[400])
   const action = nearestPassing(base, (hex) => meets(hex, surfaces, UI_MIN) && contrast(bestLabel(hex), hex) >= TEXT_MIN)
   const onAction = bestLabel(action)
+  const actionTo = deeperOf(action, onAction)
   const text = nearestPassing(theme === 'light' ? scale[700] : scale[300], (hex) => meets(hex, [...surfaces, ...tiles], TEXT_MIN))
   const ring = nearestPassing(theme === 'light' ? scale[600] : scale[400], (hex) => meets(hex, surfaces, UI_MIN))
-  return { action, actionHover: hoverOf(action, onAction), onAction, text, ring }
+  return { action, actionHover: awayFromLabel(action, onAction, 0.06), actionTo, onAction, text, ring }
 }
 
 /** Shades 50-950 sharing the base colour's hue, at fixed perceptual lightness. */
@@ -155,6 +167,7 @@ export function resolveAccent(accent: string | null | undefined, customAccent: s
 const ROLE_NAMES: Record<keyof Roles, string> = {
   action: 'action',
   actionHover: 'action-hover',
+  actionTo: 'action-to',
   onAction: 'on-action',
   text: 'text',
   ring: 'ring',

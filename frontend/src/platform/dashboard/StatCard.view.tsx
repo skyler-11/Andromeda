@@ -28,7 +28,7 @@ function StatContent({ card, icon: Icon, featured }: StatCardProps) {
         <Icon aria-hidden="true" className="size-5 shrink-0 text-fg-muted" />
       </div>
       {/* The animated number is decorative; assistive technology gets the exact value once. */}
-      <p className={cn('mt-4 font-semibold tracking-tight text-fg tabular-nums', featured ? 'text-5xl' : 'text-4xl')}>
+      <p className={cn('mt-4 font-display font-bold text-fg tabular-nums', featured ? 'text-5xl' : 'text-4xl')}>
         <span aria-hidden="true">{shown.toLocaleString()}</span>
         <span className="sr-only">{card.value.toLocaleString()}</span>
       </p>

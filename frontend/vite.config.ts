@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
@@ -10,9 +11,13 @@ import { defineConfig } from 'vitest/config'
  * The app's CHANGELOG.md (repository root) as the module `virtual:app-changelog`: its text, read at
  * build time for What's new. A virtual module instead of a `?raw` import, so the dev server does not
  * have to serve files outside frontend/ (which would include backend/.env).
+ *
+ * `APP_CHANGELOG_FILE` (build-time, a path relative to frontend/) swaps in another file; the e2e
+ * suite and screenshots use the test fixture with several releases. Production builds leave it unset.
  */
 function appChangelog(): Plugin {
-  const file = fileURLToPath(new URL('../CHANGELOG.md', import.meta.url))
+  const override = process.env.APP_CHANGELOG_FILE?.trim()
+  const file = override ? resolve(fileURLToPath(new URL('.', import.meta.url)), override) : fileURLToPath(new URL('../CHANGELOG.md', import.meta.url))
   const id = 'virtual:app-changelog'
   return {
     name: 'app-changelog',

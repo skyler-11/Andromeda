@@ -9,10 +9,26 @@ export type BadgeProps = ComponentPropsWithRef<'span'> & {
   tone?: Tint
   /** A small dot before the text, for statuses. */
   dot?: boolean
+  /**
+   * The comet-gold highlight for "New" marks: a gold ring and dot with primary text. Gold never
+   * colours the text itself (design-language.md). Ignores `tone`.
+   */
+  highlight?: boolean
 }
 
 /** Pill label. Text and fill come from the tint tokens, which meet 4.5:1 in both themes. */
-export function Badge({ tone = 'neutral', dot = false, className, children, ...rest }: BadgeProps) {
+export function Badge({ tone = 'neutral', dot = false, highlight = false, className, children, ...rest }: BadgeProps) {
+  if (highlight) {
+    return (
+      <span
+        className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold text-fg ring-1 ring-gold ring-inset', className)}
+        {...rest}
+      >
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-gold" />
+        {children}
+      </span>
+    )
+  }
   return (
     <span
       className={cn(

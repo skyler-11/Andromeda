@@ -17,4 +17,5 @@ export const HELP_TEXT = {
   notFoundTitle: 'Help page not found',
   notFoundMessage: 'This topic does not exist or is not available to you.',
   breadcrumb: 'Help',
+  moreTopics: 'More topics',
 } as const

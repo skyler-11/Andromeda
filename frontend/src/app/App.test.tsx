@@ -32,7 +32,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Test App' })).toHaveAttribute('href', '/')
-    expect(screen.getByText('No optional modules are enabled.')).toBeInTheDocument()
+    expect(screen.getByText('Enabled modules').nextElementSibling).toHaveTextContent('None')
     expect(screen.queryByRole('link', { name: 'Demo' })).not.toBeInTheDocument()
   })
 

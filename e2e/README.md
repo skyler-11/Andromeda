@@ -17,7 +17,12 @@ dependencies (`cd frontend && npm ci`).
 
 - `scripts/start-server.mjs` builds the frontend, creates a temporary database, applies the
   migrations, creates the administrator from `settings.json` and starts Uvicorn. Each run removes
-  earlier runs' databases.
+  earlier runs' databases. The build uses the test changelog
+  (`frontend/src/test/fixtures/CHANGELOG.fixture.md`, through `APP_CHANGELOG_FILE`), so What's new
+  has releases to test.
+- `tests/screenshots.spec.ts` takes the design-review screenshots (light and dark, at 1440px,
+  1920px and 390px). It is skipped unless `SCREENSHOTS_DIR` names an output folder:
+  `$env:SCREENSHOTS_DIR = 'C:\temp\shots'; npx playwright test screenshots`.
 - The test server uses plain HTTP with `AUTH_COOKIE_SECURE=false`. Its email settings point at a
   closed local port with one attempt, so the retry path can be tested within seconds; no email is
   ever sent.

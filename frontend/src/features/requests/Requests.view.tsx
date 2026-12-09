@@ -1,3 +1,4 @@
+import { InboxStackIcon as ReviewIcon, UserIcon } from '@heroicons/react/16/solid'
 import { PlusIcon } from '@heroicons/react/20/solid'
 import { InboxStackIcon } from '@heroicons/react/24/outline'
 import { useMemo, useState } from 'react'
@@ -27,6 +28,7 @@ import { RequestStatusBadge } from './RequestStatusBadge.view'
 
 const TEXT = REQUESTS_TEXT
 const SCOPES: readonly RequestScope[] = ['mine', 'all']
+const SCOPE_ICONS = { mine: UserIcon, all: ReviewIcon } as const
 
 const STATUS_OPTIONS = [
   { value: '', label: TEXT.allStatuses },
@@ -188,7 +190,7 @@ export function RequestsPage() {
           selectedIndex={SCOPES.indexOf(query.scope)}
           onChange={(index) => params.showTab(SCOPES[index] ?? 'mine')}
           // Hidden panels are unmounted, so only the open tab renders (and fetches) its list.
-          tabs={SCOPES.map((scope) => ({ id: scope, label: TEXT.tabs[scope], content: list }))}
+          tabs={SCOPES.map((scope) => ({ id: scope, label: TEXT.tabs[scope], icon: SCOPE_ICONS[scope], content: list }))}
         />
       ) : (
         list

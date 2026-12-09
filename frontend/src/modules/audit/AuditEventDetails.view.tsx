@@ -53,7 +53,7 @@ export function AuditEventDetails({ event, onClose }: Props) {
           )}
           <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
             <span className="font-medium text-fg-muted">{text.requestId}</span>
-            <code className="rounded bg-surface-muted px-2 py-1 break-all">{event.requestId ?? AUDIT_TEXT.none}</code>
+            <code className="rounded bg-inset px-2 py-1 text-code break-all">{event.requestId ?? AUDIT_TEXT.none}</code>
             {event.requestId && (
               <Button variant="ghost" size="sm" icon={ClipboardDocumentIcon} onClick={() => void copyRequestId(event.requestId ?? '')}>
                 {text.copy}

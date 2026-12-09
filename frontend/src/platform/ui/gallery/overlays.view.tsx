@@ -1,3 +1,4 @@
+import { ExclamationTriangleIcon, LockClosedIcon, MagnifyingGlassIcon, WrenchScrewdriverIcon } from '@heroicons/react/16/solid'
 import { useState } from 'react'
 
 import { ForbiddenPage, NotFoundPage, ServerErrorPage, ServiceUnavailablePage } from '@/platform/errors/ErrorPage.view'
@@ -115,10 +116,10 @@ export function ErrorPageSamples() {
           <Tabs
             label="Error pages"
             tabs={[
-              { id: '404', label: '404', content: <NotFoundPage /> },
-              { id: '403', label: '403', content: <ForbiddenPage /> },
-              { id: '500', label: '500', content: <ServerErrorPage onRetry={() => undefined} /> },
-              { id: '503', label: '503', content: <ServiceUnavailablePage onRetry={() => undefined} /> },
+              { id: '404', label: '404', icon: MagnifyingGlassIcon, content: <NotFoundPage /> },
+              { id: '403', label: '403', icon: LockClosedIcon, content: <ForbiddenPage /> },
+              { id: '500', label: '500', icon: ExclamationTriangleIcon, content: <ServerErrorPage onRetry={() => undefined} /> },
+              { id: '503', label: '503', icon: WrenchScrewdriverIcon, content: <ServiceUnavailablePage onRetry={() => undefined} /> },
             ]}
           />
         </CardBody>

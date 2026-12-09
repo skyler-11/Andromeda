@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router'
 
 import type { Role } from '@/platform/auth/auth.api'
+import type { Tint } from '@/platform/ui/core/tone'
 import type { IconComponent } from '@/platform/ui/icon'
 
 export type NavSection = 'main' | 'admin'
@@ -8,12 +9,14 @@ export type NavSection = 'main' | 'admin'
 export type NavItem = {
   label: string
   path: string
-  /** Monochrome icon in the sidebar (alone when it is collapsed); e.g. from `@heroicons/react/24/outline`. */
+  /** Shown in a tinted tile in the sidebar (alone when it is collapsed); e.g. from `@heroicons/react/24/outline`. */
   icon?: IconComponent
   /** Sidebar group; defaults to 'main'. */
   section?: NavSection
   /** Lowest role that sees the entry. Hiding is a convenience; the backend enforces access. */
   minRole?: Role
+  /** Tint of the sidebar's icon tile; defaults to the section's (Main: primary, Administration: secondary). */
+  accent?: Tint
   /** One line shown on the home page's quick-link card. */
   description?: string
 }

@@ -4,36 +4,11 @@ import { describe, expect, it } from 'vitest'
 
 import { MarkdownContent } from '@/platform/content/Markdown.view'
 import { envelope, HOME_HEADING, metaEnvelope, stubApi, testUser } from '@/test/api'
-import { releaseNotes } from '@/platform/whatsnew/changelog'
 import { WHATS_NEW_STORAGE_KEY } from '@/platform/whatsnew/whatsnew.hook'
 
 import { App } from './App'
 
-const CHANGELOG = `# Changelog
-
-Developer notes with a [repository link](docs/RELEASING.md).
-
-## [Unreleased]
-
-## [1.2.0] - 2026-11-30
-
-### Added
-
-- Personalize.
-
-## [1.1.0] - 2026-10-01
-
-- Fixes.
-
-[1.2.0]: https://example.test/compare/v1.1.0...v1.2.0
-`
-
 describe('release notes', () => {
-  it('keeps the version sections that say something, without link brackets or definitions', () => {
-    expect(releaseNotes(CHANGELOG)).toBe('## 1.2.0 - 2026-11-30\n\n### Added\n\n- Personalize.\n\n## 1.1.0 - 2026-10-01\n\n- Fixes.')
-    expect(releaseNotes('# Changelog\n\nNothing yet.\n\n## [Unreleased]\n')).toBe('')
-  })
-
   it('renders Markdown without raw HTML or script URLs', () => {
     render(
       <MarkdownContent>{'Hello <img src=x onerror="alert(1)"> [bad](javascript:alert(1)) [repo](docs/x.md)'}</MarkdownContent>,
@@ -65,6 +40,8 @@ describe("what's new", () => {
     await userEvent.click(item)
     expect(await screen.findByRole('heading', { level: 1, name: "What's new" })).toBeInTheDocument()
     expect(screen.getByText(/You are using version 0\.0\.0/)).toBeInTheDocument()
+    // The template's own changelog has no releases yet: a friendly empty state.
+    expect(screen.getByText('No release notes yet')).toBeInTheDocument()
     expect(window.localStorage.getItem(WHATS_NEW_STORAGE_KEY)).toBe('0.0.0')
 
     await userEvent.click(screen.getByRole('button', { name: 'Alice Doe' }))
