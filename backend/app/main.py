@@ -20,6 +20,7 @@ from app.platform.errors import register_error_handlers
 from app.platform.logging import configure_logging, get_logger
 from app.platform.middleware import RequestContextMiddleware
 from app.platform.modules import LifespanFactory, ModuleSpec, Registrar, resolve_modules
+from app.platform.ops import logs as ops_logs
 from app.platform.ops import routes as ops_routes
 from app.platform.ops.backup import BackupService
 from app.platform.ops.cleanup import clean_up
@@ -109,6 +110,7 @@ PLATFORM_ROUTERS = (
     user_routes.router,
     dashboard_routes.router,
     ops_routes.router,
+    ops_logs.router,
 )
 
 
@@ -156,6 +158,7 @@ def _add_middleware(app: FastAPI, settings: PlatformSettings, ops: Operations) -
         metrics=ops.metrics,
         api_prefix=prefix,
         slow_request_ms=settings.slow_request_ms,
+        access_log=settings.access_log,
     )
     app.add_middleware(
         RequestContextMiddleware,

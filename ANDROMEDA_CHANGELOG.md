@@ -103,6 +103,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - **Cleanup job:** deletes sessions a day after they end (with their browser and address),
     set-password links 7 days after use or expiry, and stale sign-in throttles.
   - **Blackbox mode** now drains requests for up to 30 seconds on Ctrl+C, like the service.
+- Logging and observability (backend):
+  - **One shape:** Uvicorn's and SQLAlchemy's log records go through the same JSON format as
+    the app's own.
+  - **Access lines:** an `http_request` line per API request, with the route template (never the
+    raw URL), status, duration and signed-in `user_id`. Uvicorn's own access log is replaced.
+  - **Log file:** `APP_LOG_DIR` also writes JSON logs to a size-rotated file. The Windows server
+    template sets it to `logs`, so blackbox mode keeps logs after the window closes.
+  - **Browser errors:** `POST /client-errors` writes browser crash reports to the server log.
+  - **Log viewer:** `GET /admin/logs` (SUPER_ADMIN) reads the end of the log file back, filtered
+    by level, text or request ID.
+- An example app feature, **Requests** (`backend/app/features/requests`, `CONTRACT.md` §9a):
+  - users submit and cancel requests; administrators approve or reject others' requests, never
+    their own;
+  - decisions are race-safe, audited and emailed, and the feature adds dashboard cards;
+  - migration `8a9c735f1aa4` creates the `requests` table;
+  - it shows where an app's own code goes. `backend/app/features/requests/README.md` explains
+    how to delete it.
+  - Platform dashboard tests now ignore cards contributed by app features.
 - Display preferences on the account (`preferences` on the current user, `PUT /auth/preferences`):
   theme, accent palette or custom colour, and layout. They follow the user between devices
   (migration `88cfe32031ee` adds `auth_users.preferences`).
@@ -126,6 +144,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
     `react-markdown`.
 
 ### Fixed (design and user experience)
+
+- The test that every non-public API route requires sign-in checked nothing. In this FastAPI
+  version included routers are nested, so it saw no API routes. It now walks nested routers, and
+  enables every optional module so their routes are checked too. The documented public list now
+  includes the password-link and client-error endpoints, which are public on purpose.
 
 - Return-to after sign-in accepted `/\evil.example` and paths with a tab, which browsers treat
   as another site. Only same-origin paths are now accepted.

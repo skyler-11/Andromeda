@@ -17,6 +17,15 @@ export type HelpPage = {
 
 export type HelpHit = { page: HelpPage; score: number; snippet: string }
 
+/** A help page as written: Markdown whose first line is `# Title`, plus who may see it. */
+export type HelpSource = Omit<HelpPage, 'title' | 'body'> & { markdown: string }
+
+/** Split the `# Title` line from the rest of the Markdown. */
+export function helpPageFrom({ markdown, ...entry }: HelpSource): HelpPage {
+  const [first = '', ...rest] = markdown.split('\n')
+  return { ...entry, title: first.replace(/^#\s+/, '').trim(), body: rest.join('\n').trim() }
+}
+
 /** Pages this user may see: role and enabled modules. Hiding is a convenience, not security. */
 export function visibleHelpPages(pages: readonly HelpPage[], role: Role, modules: readonly string[]): HelpPage[] {
   const enabled = new Set(modules)

@@ -22,6 +22,8 @@ class OpsMessages:
     MAINTENANCE_OFF: Final = "Maintenance mode is off"
     BACKUPS: Final = "Backups"
     BACKUP_CREATED: Final = "Backup created"
+    CLIENT_ERROR_RECORDED: Final = "Error report received"
+    LOGS: Final = "Server log"
 
 
 class OpsErrorMessages:
@@ -48,6 +50,8 @@ class OpsAuditActions:
 
 class OpsLogEvents:
     SLOW_REQUEST: Final = "slow_request"
+    HTTP_REQUEST: Final = "http_request"
+    CLIENT_ERROR: Final = "client_error"
     BACKUP_CREATED: Final = "backup_created"
     BACKUP_FAILED: Final = "backup_failed"
     BACKUP_PRUNED: Final = "backup_pruned"

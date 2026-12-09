@@ -85,6 +85,8 @@ authentication codes in §7. Modules and features define their own codes in thei
 | `PUT /api/v1/admin/maintenance` | `SUPER_ADMIN` + CSRF | `{enabled, message?}`; switches maintenance mode (§6.2) |
 | `GET /api/v1/admin/backups` | `SUPER_ADMIN` | `{available, intervalHours, keep, items}`; backups newest first (§6.3) |
 | `POST /api/v1/admin/backups` | `SUPER_ADMIN` + CSRF | Back up the SQLite database now; 201 with the backup, 409 `BACKUP_UNAVAILABLE` otherwise |
+| `GET /api/v1/admin/logs` | `SUPER_ADMIN` | The end of the server log file, newest first (§6.4) |
+| `POST /api/v1/client-errors` | public, rate limited | A browser error report, written to the server log; 202 (§6.4) |
 
 The frontend composes navigation and routes from `meta.modules`. Hiding UI is convenience only:
 a disabled module registers no backend routes.
@@ -162,6 +164,41 @@ Only for a SQLite database file, and only when `APP_BACKUP_ENABLED` is true (the
   copies stay until an operator deletes them.
 
 Other databases are backed up with their own procedure.
+
+### 6.4 Logs
+
+**Format:** every log line is one JSON object (or a readable console line in development, with
+`APP_LOG_JSON=false`):
+- `timestamp` (UTC), `level`, `event`, `logger` and `app`;
+- during a request, `request_id`, the same value as `X-Request-ID`.
+
+Uvicorn's and SQLAlchemy's own messages use the same shape.
+
+**Access lines:** each API request writes one `http_request` line with `method`, `route` (the
+template, never the raw URL or query string), `status`, `duration_ms` and, when signed in,
+`user_id`. Requests slower than `APP_SLOW_REQUEST_MS` are `slow_request` warnings instead. Set
+`APP_ACCESS_LOG=false` to turn the access lines off.
+
+**Log file:** with `APP_LOG_DIR`, lines are also written as JSON to
+`<dir>/<APP_SHORT_NAME>.log`, rotated at `APP_LOG_FILE_MAX_MB` (10) and keeping
+`APP_LOG_FILE_BACKUPS` (10) old files.
+
+**`GET /admin/logs`:**
+- **Source:** reads the last 2 MB of the current file.
+- **Filters:** `level` (minimum: `debug`, `info` (default), `warning`, `error`, `critical`),
+  `search` (case-insensitive text anywhere on the line), `requestId` (exact) and `limit` (1–500,
+  default 200).
+- **Response:** `{available, file, entries}`. `available` is false without `APP_LOG_DIR`.
+- **Entries:** `{timestamp, level, event, logger, requestId, fields}`, where `fields` holds every
+  other key as text (at most 4,000 characters each, including tracebacks).
+
+**`POST /client-errors`:**
+- **Body:** `{kind: error|unhandledrejection|render, message, path, stack?, appVersion?}`, with
+  `message` up to 500 and `stack` up to 4,000 characters. `path` is the page path; any query or
+  fragment is removed.
+- **Result:** logged as a `client_error` warning with the request's ID.
+- **Access:** public, so crashes on the sign-in page are reported, and rate limited like other
+  sensitive endpoints.
 
 ## 7. Authentication and CSRF
 
@@ -427,6 +464,33 @@ Outbox items have `id`, `createdAt`, `recipients` (array), `subject`, `status`, 
 `nextAttemptAt`, `sentAt` and `lastError`. Message bodies are not returned. An invalid `to`
 address is a 422 validation error; a message the server's own checks reject is 400
 `EMAIL_INVALID_MESSAGE`. Audit actions: `email.test` and `email.retry`.
+
+## 9a. Example app feature: Requests (`features/requests`)
+
+An example of an app's own business code, to delete when starting a real app
+(`backend/app/features/requests/README.md`). Anyone signed in submits requests; `ADMIN` and above
+review everyone's requests but never decide their own.
+
+| Endpoint | Access | Purpose |
+| --- | --- | --- |
+| `GET /api/v1/requests` | signed in | `scope=mine` (default) or `scope=all` (reviewers; 403 otherwise); optional `status`, `search`; section 8 pagination, newest first |
+| `POST /api/v1/requests` | signed in + CSRF | `{title, details?, category?}`; 201 with the request |
+| `GET /api/v1/requests/{id}` | owner or reviewer | 404 `REQUEST_NOT_FOUND` for anyone else |
+| `POST /api/v1/requests/{id}/cancel` | owner + CSRF | Pending only; 409 `REQUEST_NOT_PENDING` otherwise |
+| `POST /api/v1/requests/{id}/approve` | reviewer + CSRF | `{note?}`; 403 `REQUEST_OWN_DECISION` for one's own request, 409 if already decided |
+| `POST /api/v1/requests/{id}/reject` | reviewer + CSRF | `{note}`; 400 `REQUEST_NOTE_REQUIRED` without a note |
+
+- **Items:** `{id, title, details, category, status, requester: {id, username, displayName},
+  decidedBy, decisionNote, createdAt, updatedAt, decidedAt, canCancel, canDecide}`.
+- **Values:** `category` is `equipment`, `access`, `training` or `other`; `status` is `pending`,
+  `approved`, `rejected` or `cancelled`.
+- **Permissions:** `canCancel` and `canDecide` say what the caller may do now; the server still
+  checks.
+- **Side effects:** decisions are audited (`requests.create`, `requests.cancel`,
+  `requests.approve`, `requests.reject`). When the email module is on, the requester is emailed,
+  with a link to `/requests/{id}` if `APP_PUBLIC_URL` is set.
+- **Dashboard cards:** `requests_pending_review` (reviewers; pending requests they can decide,
+  so excluding their own) and `requests_mine_open` (everyone).
 
 ## 10. Changing the contract
 

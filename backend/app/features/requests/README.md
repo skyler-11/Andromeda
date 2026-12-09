@@ -1,0 +1,49 @@
+# Requests: example feature
+
+A small, complete example of an app's own business code. It shows where each piece goes and how
+a feature uses the platform without changing it.
+
+| Piece | File | Shows |
+| --- | --- | --- |
+| Table | `models.py` | A model in the central Alembic history, with check constraints and foreign keys |
+| Rules | `service.py` | Business rules, role checks, separation of duties, audit events and emails |
+| Queries | `repository.py` | Filtered paging, and a conditional update so two decisions cannot race |
+| API | `routes.py`, `schemas.py` | Thin routes, validated input, `canCancel`/`canDecide` hints for the UI |
+| Dashboard | `dashboard.py` | Contributing home-page cards through `Registrar.add_dashboard_cards` |
+| Text | `constants.py` | Messages, error codes and audit action names kept out of the code |
+| Wiring | `__init__.py` | The one `register()` function `app/features/__init__.py` calls |
+| Tests | `backend/tests/features/test_requests.py` | Access rules, a concurrent-decision race, audit and email |
+
+The API is described in `CONTRACT.md` §9a. The frontend half lives in
+`frontend/src/features/requests/`.
+
+## Removing the example
+
+Do this when you start a real app, before you add your own features. A disabled or deleted
+feature never drops its data on its own, so the table is removed with a migration.
+
+**Backend**
+1. Delete `backend/app/features/requests/` and `backend/tests/features/test_requests.py`.
+2. In `backend/app/features/__init__.py`, remove `from app.features import requests` and the
+   `requests.register(registrar)` line.
+3. In `backend/app/migrations/env.py`, remove `import app.features.requests.models`.
+4. Create a migration that drops the table:
+   `uv run alembic revision --autogenerate -m "remove requests example"` (it should contain
+   `op.drop_table("requests")`). Keep the old revision that created it: databases already
+   migrated need the history.
+5. Remove section 9a from `CONTRACT.md`, then regenerate the contract:
+   `uv run python -m app.openapi_export`, then `npm run gen:api` in `frontend`.
+
+**Frontend**
+1. Delete `frontend/src/features/requests/` and `e2e/tests/requests.spec.ts`.
+2. In `frontend/src/features/index.ts`, remove `import { requestsFeature } from './requests'` and
+   leave the list empty: `const FEATURES: FrontendFeature[] = []`.
+3. In `frontend/src/features/help.ts`, remove `import { REQUESTS_HELP } from './requests/requests.help'`
+   and leave the list empty: `export const FEATURE_HELP: HelpSource[] = []`.
+4. After the backend steps, run `npm run gen:api` in `frontend`.
+
+The generic feature hooks (`FEATURES`, `FEATURE_HELP`, dashboard icons) stay for your own features;
+`docs/frontend-design-system.md` ("Adding a feature") explains them.
+
+**Check:** run the backend and frontend checks in `AGENTS.md`. The platform's own tests do not
+depend on this feature.

@@ -20,6 +20,8 @@ from app.platform.logging import get_logger
 from app.platform.ops.constants import OpsLogEvents
 
 RESPONSE_TIME_HEADER = "X-Response-Time"
+# request.state key holding the signed-in user's ID, for the access log line.
+USER_ID_STATE = "user_id"
 UNMATCHED_ROUTE = "(unmatched)"
 OTHER_ROUTES = "(other routes)"
 SAMPLES_PER_ROUTE = 1000
@@ -127,15 +129,21 @@ class RequestMetrics:
 
 
 class MetricsMiddleware:
-    """Adds X-Response-Time, logs slow requests and records API timings per route."""
+    """Adds X-Response-Time, logs each API request and slow requests, and records timings."""
 
     def __init__(
-        self, app: ASGIApp, metrics: RequestMetrics, api_prefix: str, slow_request_ms: int
+        self,
+        app: ASGIApp,
+        metrics: RequestMetrics,
+        api_prefix: str,
+        slow_request_ms: int,
+        access_log: bool = True,
     ) -> None:
         self.app = app
         self.metrics = metrics
         self.api_prefix = api_prefix
         self.slow_request_ms = slow_request_ms
+        self.access_log = access_log
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -160,13 +168,27 @@ class MetricsMiddleware:
     def _finish(self, scope: Scope, status: int, duration_ms: float) -> None:
         route = route_of(scope)
         method: Any = scope.get("method", "")
-        if scope.get("path", "").startswith(self.api_prefix):
+        is_api = scope.get("path", "").startswith(self.api_prefix)
+        if is_api:
             self.metrics.record(method, route, status, duration_ms)
-        if duration_ms >= self.slow_request_ms:
-            get_logger().warning(
-                OpsLogEvents.SLOW_REQUEST,
-                method=method,
-                route=route,
-                status=status,
-                duration_ms=round(duration_ms, 1),
-            )
+        slow = duration_ms >= self.slow_request_ms
+        if not (slow or (is_api and self.access_log)):
+            return
+        # The route template, not the URL: no IDs or query strings (which may hold search terms).
+        fields: dict[str, Any] = {
+            "method": method,
+            "route": route,
+            "status": status,
+            "duration_ms": round(duration_ms, 1),
+        }
+        # Set by the auth dependencies; the request ID is already bound to the log context.
+        user_id = scope.get("state", {}).get(USER_ID_STATE)
+        if user_id is not None:
+            fields["user_id"] = user_id
+        log = get_logger()
+        if slow:
+            log.warning(OpsLogEvents.SLOW_REQUEST, **fields)
+        elif status >= 500:
+            log.error(OpsLogEvents.HTTP_REQUEST, **fields)
+        else:
+            log.info(OpsLogEvents.HTTP_REQUEST, **fields)

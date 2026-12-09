@@ -202,7 +202,8 @@ the brand's.
   `description`.
 
 Icons come from `PLATFORM_DASHBOARD_ICONS` plus each enabled module's `dashboardIcons`
-(`FrontendModule.dashboardIcons: Record<cardKey, Icon>`); unknown keys get a chart icon. The
+(`FrontendModule.dashboardIcons: Record<cardKey, Icon>`) and the features' `FEATURE_DASHBOARD_ICONS`;
+unknown keys get a chart icon. The
 backend adds cards with `Registrar.add_dashboard_cards` (see `CONTRACT.md` section 6).
 
 ## How a module adds UI
@@ -240,7 +241,54 @@ export const auditModule: FrontendModule = {
 Register the module in `frontend/src/modules/index.ts` (`MODULE_CATALOG`); it appears only when
 `/api/v1/meta` lists it. Test pages with `renderPage()` from `src/test/render.tsx` and the
 `stubApi()` helpers; module visibility per role is tested in `src/app/modules.test.tsx`. App
-features (`src/features/`) use the same pieces through `FEATURE_ROUTES` and `FEATURE_NAV`.
+features (`src/features/`) use the same pieces; see the next section.
+
+## Adding a feature
+
+A feature is the app's own business code, always on (no `/meta` switch). The template ships one
+example, **Requests** (`frontend/src/features/requests/`, API in `CONTRACT.md` §9a): anyone
+submits and cancels their own requests; administrators review everyone's and approve or reject
+them, but never their own. Copy its shape, then delete it.
+
+| File | Role |
+| --- | --- |
+| `requests.api.ts` | Typed calls and types from `schema.gen.ts`; `unwrapWithMessage` so toasts show the server's message |
+| `requests.hook.ts` | List state in the address bar (`?scope=&status=&search=&page=`, so links open the right view), `useQuery` lists and detail, mutations that refresh the lists and the home page |
+| `Requests.view.tsx`, `RequestDetail.view.tsx` | The list (tabs, filters, paging) and the detail page with its actions |
+| `NewRequestDialog.view.tsx`, `DecisionDialog.view.tsx`, `RequestStatusBadge.view.tsx` | Form dialogs and the status pill |
+| `requests.messages.ts` | All text and the error codes the screens map |
+| `RequestsRoute.view.tsx` | Lazy-loaded route elements |
+| `index.tsx` | The `FrontendFeature`: `nav`, `routes`, `dashboardIcons` |
+| `requests.help.ts`, `requests.md` | Its help page |
+| `requests.test.tsx`, `requests.detail.test.tsx`, `requests.test-data.ts` | Tests and their data |
+
+Patterns worth copying:
+
+- **Hints, not rules.** The server sends `canCancel`/`canDecide` per item and the screen shows only
+  those actions; the "To review" tab follows the role. The server still checks everything.
+- **Errors by code.** `REQUEST_NOTE_REQUIRED` and 422 field details go on the field;
+  `REQUEST_NOT_PENDING`, `REQUEST_OWN_DECISION` and `REQUEST_NOT_FOUND` close the dialog, show the
+  server's message and reload the request; a 404 page load shows a friendly not-found.
+- **Drafts survive.** The new-request dialog stays mounted while closed, so closing it by mistake
+  keeps what was typed.
+
+Registration points (the only places outside the folder):
+
+- `src/features/index.ts`: add the feature to `FEATURES`; `FEATURE_ROUTES`, `FEATURE_NAV` and
+  `FEATURE_DASHBOARD_ICONS` are derived from it and composed in `src/app/routes.tsx`.
+- `src/features/help.ts`: add its help page to `FEATURE_HELP` (merged by `src/help/pages.ts`, so the
+  Markdown loads with `/help` only).
+
+**Deleting the example** (frontend half; backend steps are in
+`backend/app/features/requests/README.md`):
+
+1. Delete `frontend/src/features/requests/` and `e2e/tests/requests.spec.ts`.
+2. In `src/features/index.ts`, remove `import { requestsFeature } from './requests'` and
+   `requestsFeature` from `FEATURES` (leaving `[]`).
+3. In `src/features/help.ts`, remove `import { REQUESTS_HELP } from './requests/requests.help'` and
+   `REQUESTS_HELP` from `FEATURE_HELP` (leaving `[]`).
+4. Regenerate the API types after the backend removal (`npm run gen:api`), then run the frontend
+   and e2e checks.
 
 ## Components
 
@@ -368,6 +416,8 @@ origin. Anything else goes to `/`. Tested in `returnTo.test.ts`, `DataLayer.test
 - Add `<slug>.md` starting with `# Title`, and an entry in `src/help/pages.ts` with a one-line
   `summary`, an optional `minRole` (hides administrator topics) and an optional `module` (shown only
   while that backend module is enabled). Hiding is a convenience; the pages hold no secrets.
+- A feature keeps its help page in its own folder and lists it in `FEATURE_HELP`
+  (`src/features/help.ts`): a `HelpSource` with `slug`, `summary` and the Markdown (`?raw` import).
 - Search runs in the browser over titles, summaries and text: every word must match, title hits
   rank first, results show highlighted snippets, and the opened page marks the words too. `/`
   focuses the search box; arrow keys move between it and the results; Escape clears it.
@@ -391,8 +441,8 @@ loaded only with those pages.
 
 ## Bundles and code splitting
 
-- Lazy routes: Users, System health, Signed-in devices, Help, What's new, module pages and the
-  development gallery (`app/lazyPages.view.tsx`, module `*Route.view.tsx`). Home, sign-in and the
+- Lazy routes: Users, System health, Signed-in devices, Help, What's new, module and feature pages
+  and the development gallery (`app/lazyPages.view.tsx`, module and feature `*Route.view.tsx`). Home, sign-in and the
   forced password change stay in the main chunk because they are the first screens.
 - Vendor chunks (`vite.config.ts`, `codeSplitting.groups`): `react`, `router`, `headlessui`
   (with Floating UI and React Aria) and `tanstack-query`. They change less often than app code, so

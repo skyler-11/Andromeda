@@ -30,6 +30,9 @@ export type FrontendModule = {
   dashboardIcons?: Record<string, IconComponent>
 }
 
+/** Frontend half of an app feature: always on, so it has no backend module name. */
+export type FrontendFeature = Omit<FrontendModule, 'name'>
+
 /**
  * Keep only modules the backend reports as enabled. Hiding UI is a convenience; the backend still
  * enforces access because disabled modules register no routes.

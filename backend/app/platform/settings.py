@@ -55,6 +55,12 @@ class PlatformSettings(BaseSettings):
     database_url: str = "sqlite:///./data/app.db"
     log_level: str = "INFO"
     log_json: bool = True
+    # Also write logs to <log_dir>/<short_name>.log (JSON, rotated by size). Unset: console only.
+    log_dir: Path | None = None
+    log_file_max_mb: int = Field(default=10, ge=1, le=1024)
+    log_file_backups: int = Field(default=10, ge=1, le=100)
+    # One `http_request` line per API request (method, route, status, time, user).
+    access_log: bool = True
     modules: Annotated[list[str], NoDecode] = Field(default_factory=list)
     # Optional built frontend, served by this process directly or behind a reverse proxy.
     # Unset by default; the Windows bundle sets this to its static folder.
@@ -82,7 +88,7 @@ class PlatformSettings(BaseSettings):
     backup_keep: int = Field(default=14, ge=1)
     auth: AuthSettings = Field(default_factory=AuthSettings)
 
-    @field_validator("static_dir", "ca_bundle", "backup_dir", mode="before")
+    @field_validator("static_dir", "ca_bundle", "backup_dir", "log_dir", mode="before")
     @classmethod
     def _blank_path_is_unset(cls, value: object) -> object:
         # An empty value must not become Path("."), which would expose the working directory.

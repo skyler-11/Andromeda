@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import type { RouteObject } from 'react-router'
 
-import { FEATURE_NAV, FEATURE_ROUTES } from '@/features'
+import { FEATURE_DASHBOARD_ICONS, FEATURE_NAV, FEATURE_ROUTES } from '@/features'
 import { AccountMenu } from '@/platform/auth/AccountMenu.view'
 import { RequireAuth, RequireRole } from '@/platform/auth/AuthProvider.view'
 import { ChangePasswordPage } from '@/platform/auth/ChangePassword.view'
@@ -38,7 +38,12 @@ if (import.meta.env.DEV) {
 export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[]): RouteObject[] {
   const modules = selectEnabledModules(catalog, meta.modules)
   const nav = [...PLATFORM_NAV, ...modules.flatMap((module) => module.nav), ...FEATURE_NAV]
-  const icons = Object.assign({}, PLATFORM_DASHBOARD_ICONS, ...modules.map((module) => module.dashboardIcons ?? {}))
+  const icons = Object.assign(
+    {},
+    PLATFORM_DASHBOARD_ICONS,
+    ...modules.map((module) => module.dashboardIcons ?? {}),
+    FEATURE_DASHBOARD_ICONS,
+  )
   return [
     { path: '/login', element: <SignInPage appName={meta.name} /> },
     // Public and outside RequireAuth: reached from an emailed link, signed in or not.

@@ -1,9 +1,11 @@
-import type { HelpPage } from '@/platform/help/help.search'
+import { FEATURE_HELP } from '@/features/help'
+import { helpPageFrom, type HelpPage } from '@/platform/help/help.search'
 
 /**
  * This app's help pages. Each Markdown file starts with `# Title`; add a file here and an entry
  * below. `minRole` hides administrator topics from users, `module` hides a module's topics while
- * it is disabled. Loaded with the /help route only.
+ * it is disabled. Features add their own pages through `FEATURE_HELP` (`src/features/help.ts`).
+ * Loaded with the /help route only.
  */
 const FILES = import.meta.glob<string>('./*.md', { query: '?raw', import: 'default', eager: true })
 
@@ -22,10 +24,9 @@ const ENTRIES: Entry[] = [
 ]
 
 function page(entry: Entry): HelpPage {
-  const source = FILES[`./${entry.slug}.md`]
-  if (source === undefined) throw new Error(`Missing help page ${entry.slug}.md`)
-  const [first = '', ...rest] = source.split('\n')
-  return { ...entry, title: first.replace(/^#\s+/, '').trim(), body: rest.join('\n').trim() }
+  const markdown = FILES[`./${entry.slug}.md`]
+  if (markdown === undefined) throw new Error(`Missing help page ${entry.slug}.md`)
+  return helpPageFrom({ ...entry, markdown })
 }
 
-export const HELP_PAGES: readonly HelpPage[] = ENTRIES.map(page)
+export const HELP_PAGES: readonly HelpPage[] = [...ENTRIES.map(page), ...FEATURE_HELP.map(helpPageFrom)]

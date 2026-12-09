@@ -11,12 +11,23 @@ from app.platform.auth.models import Role
 from tests.helpers import FakeClock, add_user, error_code, login
 
 DASHBOARD = "/api/v1/dashboard"
+# Cards from the platform and template modules. App features add their own, which these tests
+# ignore so that adding a feature never breaks them.
+PLATFORM_AND_MODULE_CARDS = {
+    "accounts",
+    "active_sessions",
+    "locked_accounts",
+    "password_change_pending",
+    "failed_sign_ins_24h",
+    "email_failed",
+}
 
 
 def _cards(client: TestClient) -> dict[str, dict[str, object]]:
     response = client.get(DASHBOARD)
     assert response.status_code == 200, response.text
-    return {card["key"]: card for card in response.json()["data"]["cards"]}
+    cards = response.json()["data"]["cards"]
+    return {card["key"]: card for card in cards if card["key"] in PLATFORM_AND_MODULE_CARDS}
 
 
 def test_dashboard_requires_sign_in(client: TestClient) -> None:

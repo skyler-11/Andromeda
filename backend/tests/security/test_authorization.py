@@ -11,11 +11,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy import update
 
 from app.main import create_app
+from app.modules import MODULE_CATALOG
 from app.platform.auth.dependencies import CurrentUser, authenticated_principal, require_role
 from app.platform.auth.models import Role, User
 from app.platform.auth.service import AuthConfigError, Principal
 from app.platform.settings import AuthSettings, PlatformSettings
 from tests.helpers import add_user, csrf, error_code, login
+from tests.integration.test_email_module import SMTP_ENV
 
 # Every API route not listed here must require a signed-in user. Add new public routes
 # deliberately, with a reason.
@@ -26,6 +28,9 @@ PUBLIC_ROUTES = {
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/refresh"),  # authenticated by the refresh cookie plus CSRF
     ("POST", "/api/v1/auth/logout"),  # idempotent; checks CSRF when a session exists
+    ("POST", "/api/v1/auth/password-link/inspect"),  # the emailed one-time token is the credential
+    ("POST", "/api/v1/auth/password-link/complete"),  # the emailed one-time token is the credential
+    ("POST", "/api/v1/client-errors"),  # browser crash reports, also from the sign-in page
 }
 
 probe = APIRouter(prefix="/probe")
@@ -49,25 +54,49 @@ def write_route(user: CurrentUser) -> dict[str, str]:
 
 
 @pytest.fixture
-def guarded(make_client: Callable[..., TestClient]) -> TestClient:
-    return make_client(routers=(probe,))
+def guarded(make_client: Callable[..., TestClient], monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    # Every optional module on, so their routes are checked too.
+    for key, value in SMTP_ENV.items():
+        monkeypatch.setenv(key, value)
+    return make_client(
+        catalog=MODULE_CATALOG,
+        modules=[spec.name for spec in MODULE_CATALOG],
+        routers=(probe,),
+    )
 
 
 def _depends_on(dependant: Any, target: object) -> bool:
     return any(dep.call is target or _depends_on(dep, target) for dep in dependant.dependencies)
 
 
+def _api_routes(routes: list[Any]) -> list[Any]:
+    """Every API route with its full path. Included routers are nested in this FastAPI version,
+    so a flat `app.routes` would contain no API routes at all."""
+    found: list[Any] = []
+    for route in routes:
+        if isinstance(route, APIRoute):
+            found.append(route)
+        elif hasattr(route, "effective_candidates"):
+            for candidate in route.effective_candidates():
+                if hasattr(candidate, "effective_candidates"):
+                    found += _api_routes([candidate])
+                elif getattr(candidate, "dependant", None) is not None:
+                    found.append(candidate)
+    return found
+
+
 def test_every_non_public_route_requires_authentication(guarded: TestClient) -> None:
     app: Any = guarded.app
+    routes = _api_routes(app.routes)
     unguarded = [
         (method, route.path)
-        for route in app.routes
-        if isinstance(route, APIRoute)
+        for route in routes
         for method in route.methods or ()
         if (method, route.path) not in PUBLIC_ROUTES
         and not _depends_on(route.dependant, authenticated_principal)
     ]
 
+    assert len(routes) > 30  # the walk really found the app's routes
     assert unguarded == []
 
 

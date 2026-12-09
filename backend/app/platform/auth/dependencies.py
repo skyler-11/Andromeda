@@ -20,6 +20,7 @@ from app.platform.auth.service import AuthRuntime, AuthService, Principal
 from app.platform.database import get_session
 from app.platform.email import EmailSender, get_email_sender
 from app.platform.errors import AppError
+from app.platform.ops.metrics import USER_ID_STATE
 from app.platform.ops.state import get_maintenance
 
 
@@ -52,6 +53,8 @@ def authenticated_principal(
 ) -> Principal:
     """Any signed-in user, including one who still has to change their password."""
     principal = service.authenticate(request.cookies.get(service.runtime.cookies.access))
+    # For the request's access log line (scope state outlives this threadpool call).
+    setattr(request.state, USER_ID_STATE, principal.user_id)
     if request.method in UNSAFE_METHODS:
         service.verify_csrf(principal.session_id, request.headers.get(CSRF_HEADER))
     return principal

@@ -12,9 +12,10 @@ import { testUser } from './api'
 
 /**
  * Render one page as a signed-in user, with the design-system providers and a router, but
- * without the app shell or `/meta`. For module and feature page tests.
+ * without the app shell or `/meta`. For module and feature page tests. `at` is the starting
+ * address (with any query); pages with their own paths can be wrapped in `<Routes>`.
  */
-export function renderPage(page: ReactNode, user: Record<string, unknown> = {}) {
+export function renderPage(page: ReactNode, user: Record<string, unknown> = {}, { at = '/' }: { at?: string } = {}) {
   const auth: Auth = {
     state: { status: 'signedIn', user: testUser({ role: 'ADMIN', ...user }) as CurrentUser },
     signIn: vi.fn(),
@@ -23,7 +24,7 @@ export function renderPage(page: ReactNode, user: Record<string, unknown> = {}) 
     refreshUser: vi.fn(async () => undefined),
     replaceUser: vi.fn(),
   }
-  const router = createMemoryRouter([{ path: '*', element: page }])
+  const router = createMemoryRouter([{ path: '*', element: page }], { initialEntries: [at] })
   render(
     <UiProvider>
       <AuthContext value={auth}>
