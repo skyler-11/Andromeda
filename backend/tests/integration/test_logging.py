@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.platform.auth.models import Role
@@ -37,6 +38,22 @@ def test_requests_are_logged_once_by_route_with_the_user(
     assert listed["request_id"]
     assert listed["level"] == "info"
     assert "secret-search-term" not in json.dumps(access)  # no query strings
+
+
+def test_a_server_without_log_settings_keeps_a_log_file_in_logs(
+    make_client: ClientFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("APP_LOG_DIR")
+    monkeypatch.chdir(tmp_path)
+    client = make_client(log_level="INFO")
+    add_user(client, "root", Role.SUPER_ADMIN)
+    login(client, "root")
+
+    client.get("/api/v1/admin/users")
+
+    assert any(line["event"] == "http_request" for line in _lines(tmp_path / "logs"))
+    logs = client.get("/api/v1/admin/logs").json()["data"]
+    assert logs["available"] is True
 
 
 def test_library_loggers_use_the_same_json_shape(

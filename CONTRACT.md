@@ -188,9 +188,9 @@ template, never the raw URL or query string), `status`, `duration_ms` and, when 
 `user_id`. Requests slower than `APP_SLOW_REQUEST_MS` are `slow_request` warnings instead. Set
 `APP_ACCESS_LOG=false` to turn the access lines off.
 
-**Log file:** with `APP_LOG_DIR`, lines are also written as JSON to
-`<dir>/<APP_SHORT_NAME>.log`, rotated at `APP_LOG_FILE_MAX_MB` (10) and keeping
-`APP_LOG_FILE_BACKUPS` (10) old files.
+**Log file:** lines are also written as JSON to `<APP_LOG_DIR>/<APP_SHORT_NAME>.log` (default
+`logs`, relative to the folder the server starts in; blank logs to the console only), rotated at
+`APP_LOG_FILE_MAX_MB` (10) and keeping `APP_LOG_FILE_BACKUPS` (10) old files.
 
 **`GET /admin/logs`:**
 - **Source:** reads the last 2 MB of the current file.

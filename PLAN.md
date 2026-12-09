@@ -122,7 +122,7 @@ do not authorize deployment to a real server or establish SQLite as a production
    5. Done: `tools/new_app.py`, and the `template` remote update flow proven locally with
       throwaway sample apps (Requests kept and removed; a template change merged cleanly).
    6. Done: `README.md` and `docs/GETTING_STARTED.md`.
-   7. Next: release `andromeda-v0.3.0`.
+   7. Done: released `andromeda-v0.3.0` (tagged locally).
    8. Then: push to the user's private GitHub repository (after confirmation) and get CI green.
 5. Then step 4 (quality):
    - a wider security test suite and checks on the built frontend;

@@ -65,8 +65,8 @@ is open.
 - **Export** downloads the lines between two times (your local time) from every log file, as a
   spreadsheet (CSV) or JSON Lines.
 
-If the server only logs to its console, the tab says so: whoever runs the server can set
-`APP_LOG_DIR` to write a log file the tab can read.
+If the server only logs to its console (`APP_LOG_DIR` was set blank), the tab says so: whoever
+runs the server can set `APP_LOG_DIR` to a folder to write a log file the tab can read.
 
 When the app shows you a **Reference** after something failed, that is the request ID to look for
 here.

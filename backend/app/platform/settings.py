@@ -56,8 +56,9 @@ class PlatformSettings(BaseSettings):
     database_url: str = "sqlite:///./data/app.db"
     log_level: str = "INFO"
     log_json: bool = True
-    # Also write logs to <log_dir>/<short_name>.log (JSON, rotated by size). Unset: console only.
-    log_dir: Path | None = None
+    # Also write logs to <log_dir>/<short_name>.log (JSON, rotated by size), relative to the
+    # working directory. Set it blank for console only.
+    log_dir: Path | None = Path("logs")
     log_file_max_mb: int = Field(default=10, ge=1, le=1024)
     log_file_backups: int = Field(default=10, ge=1, le=100)
     # One `http_request` line per API request (method, route, status, time, user).

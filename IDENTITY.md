@@ -154,8 +154,8 @@ The full charter (lanes, handoffs, orchestration) will live in `.claude/TEAM.md`
 
 ## Status
 
-**Pre-alpha: platform core, two modules, the Windows/IIS kit and the new-app flow are built;
-the first template release (`andromeda-v0.3.0`) is pending.**
+**Pre-alpha: platform core, two modules, the Windows/IIS kit and the new-app flow are built and
+released as `andromeda-v0.3.0`.**
 
 Built and tested (backend, frontend unit and Playwright end-to-end tests, run locally):
 - **Platform core:** settings, response envelope, error handling, request IDs, security
@@ -193,7 +193,6 @@ Not yet built:
 - seven of the nine planned modules.
 
 Next:
-1. Release `andromeda-v0.3.0`.
-2. Run CI on GitHub.
-3. Step 4 (quality): wider security and accessibility tests, a dependency-audit policy, a deploy
+1. Run CI on GitHub.
+2. Step 4 (quality): wider security and accessibility tests, a dependency-audit policy, a deploy
    checklist and a demo-data command.

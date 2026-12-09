@@ -9,6 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The log file is on by default: `APP_LOG_DIR` defaults to `logs` (relative to the folder the
+  server starts in), so System Health → Logs works without configuration. Set it blank to log to
+  the console only. **Upgrading:** a deployment that never set `APP_LOG_DIR` now creates a `logs`
+  folder in its working directory; the server process needs write access there.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

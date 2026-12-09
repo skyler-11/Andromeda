@@ -19,6 +19,12 @@ SettingsFactory = Callable[..., PlatformSettings]
 
 
 @pytest.fixture(autouse=True)
+def no_log_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The default writes backend/logs/; tests that need a log file pass log_dir=tmp_path.
+    monkeypatch.setenv("APP_LOG_DIR", "")
+
+
+@pytest.fixture(autouse=True)
 def fast_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         passwords, "hasher", PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
