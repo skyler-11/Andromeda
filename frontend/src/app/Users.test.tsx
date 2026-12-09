@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { Role } from '@/platform/auth/auth.api'
 import type { ManagedUser } from '@/platform/users/users.api'
 import { signOutFromAccountMenu } from '@/test/account'
-import { envelope, errorResponse, metaEnvelope, stubApi, testUser } from '@/test/api'
+import { envelope, errorResponse, HOME_HEADING, metaEnvelope, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
 
@@ -206,13 +206,14 @@ describe('User management list', () => {
     await userEvent.type(await screen.findByLabelText('Username'), 'bea')
     await userEvent.type(screen.getByLabelText('Password'), 'password')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeInTheDocument()
+    // A deliberate sign-out means the next person starts at Home.
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeInTheDocument()
 
     await act(async () => {
       finishRefresh(errorResponse(401, 'NOT_AUTHENTICATED'))
       await pending
     })
-    expect(screen.getByRole('heading', { name: 'Access denied' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: HOME_HEADING })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Alice Doe' })).toBeInTheDocument()
   })
 })

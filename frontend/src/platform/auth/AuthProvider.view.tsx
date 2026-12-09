@@ -24,7 +24,12 @@ export function RequireAuth({ children, appName }: { children: ReactNode; appNam
   if (state.status === 'loading') return <Loading />
   if (state.status === 'error') return <StartupError message={state.error.message} />
   if (state.status === 'signedOut') {
-    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />
+    // After a deliberate sign-out the next person starts at Home; otherwise remember the page
+    // and whose it was, so only that user returns to it (see SignInPage).
+    if (state.reason === 'explicit') return <Navigate to="/login" replace />
+    const from = `${location.pathname}${location.search}`
+    const userId = state.reason === 'ended' ? state.userId : undefined
+    return <Navigate to="/login" replace state={{ from, userId }} />
   }
   // Administrators keep working during maintenance; the server refuses everyone else anyway.
   if (maintenance.enabled && !hasRole(state.user.role, 'ADMIN')) return <MaintenancePage appName={appName ?? ''} />

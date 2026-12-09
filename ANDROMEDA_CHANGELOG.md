@@ -145,6 +145,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed (design and user experience)
 
+- After a sign-out, the next person to sign in on that browser was sent to the page the previous
+  user had been on. A deliberate sign-out now forgets the page. When a session expires, the page
+  is remembered only for that same user; anyone else starts at Home.
+
 - The test that every non-public API route requires sign-in checked nothing. In this FastAPI
   version included routers are nested, so it saw no API routes. It now walks nested routers, and
   enables every optional module so their routes are checked too. The documented public list now

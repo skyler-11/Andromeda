@@ -104,9 +104,9 @@ do not authorize deployment to a real server or establish SQLite as a production
 
 1. Deferred by the user: on the Windows test server, verify service mode (`service.bat
    install/start/stop/restart/remove`), the `NT SERVICE` account and its ACLs, restart after
-   reboot, a copy-over update with rollback, and that IIS ARR forwards the real client address
-   (audit entries must show the user's PC, not 127.0.0.1). Blackbox mode behind IIS with HTTPS is
-   already verified.
+   reboot, and a copy-over update with rollback. Blackbox mode behind IIS with HTTPS is already
+   verified, and so is the real client address: signed-in devices showed the user's PC address
+   (10.x), not 127.0.0.1, so rate limits and lockout work per client.
 2. Record any IIS machine-wide ARR configuration changes and reverse them only with
    authorization.
 3. Done since the deploy phase (see `ANDROMEDA_CHANGELOG.md` Unreleased): design system, `audit`

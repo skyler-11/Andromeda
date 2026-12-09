@@ -85,7 +85,11 @@ describe('server data', () => {
     await userEvent.type(await screen.findByLabelText('Username'), 'bea')
     await userEvent.type(screen.getByLabelText('Password'), 'a long password')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-    // Sign-in returns to the page alice was on; bea's list is still loading there.
+    // After a deliberate sign-out the next person starts at Home, not on alice's last page.
+    expect(await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening), bea$/ })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/')
+    window.history.pushState({}, '', '/admin/users')
+    window.dispatchEvent(new PopStateEvent('popstate'))
     await screen.findByRole('heading', { name: 'User management' })
     expect(screen.getByRole('button', { name: 'bea' })).toBeInTheDocument()
     expect(screen.queryByRole('rowheader', { name: 'alice-only-account' })).not.toBeInTheDocument()
@@ -95,10 +99,10 @@ describe('server data', () => {
 })
 
 describe('return to the requested page after signing in', () => {
-  function signInFrom(from: unknown) {
+  function signInFrom(from: unknown, previousUserId?: number) {
     let signedIn = false
     // React Router keeps navigation state under `usr` in the history entry.
-    window.history.pushState({ usr: { from }, key: 'test', idx: 0 }, '', '/login')
+    window.history.pushState({ usr: { from, userId: previousUserId }, key: 'test', idx: 0 }, '', '/login')
     stubApi({
       '/api/v1/meta': { body: metaEnvelope() },
       '/api/v1/auth/me': () => (signedIn ? envelope(testUser({ role: 'ADMIN' })) : errorResponse(401, 'NOT_AUTHENTICATED')),
@@ -122,6 +126,19 @@ describe('return to the requested page after signing in', () => {
     signInFrom('/admin/users?page=2')
     await submit()
     await waitFor(() => expect(`${window.location.pathname}${window.location.search}`).toBe('/admin/users?page=2'))
+  })
+
+  it('returns the same user to their page after their session ended', async () => {
+    signInFrom('/admin/users?page=2', testUser().id)
+    await submit()
+    await waitFor(() => expect(`${window.location.pathname}${window.location.search}`).toBe('/admin/users?page=2'))
+  })
+
+  it("sends a different user home instead of to the previous user's page", async () => {
+    signInFrom('/admin/users?page=2', testUser().id + 100)
+    await submit()
+    expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/')
   })
 
   it.each(['//evil.example', '/\\evil.example', '/\t/evil.example', 'https://evil.example/', 'javascript:alert(1)'])(

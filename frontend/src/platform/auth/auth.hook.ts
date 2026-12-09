@@ -5,11 +5,23 @@ import { ApiError, onSessionEnded } from '@/platform/api/client'
 import * as authApi from './auth.api'
 import type { CurrentUser } from './auth.api'
 
+/**
+ * How the last session ended, so sign-in can decide whether to return to the previous page:
+ * `none` (never signed in, e.g. opening a link), `ended` (expired or revoked; `userId` was signed in)
+ * or `explicit` (the user signed out, so nothing is remembered for whoever signs in next).
+ */
+export type SignedOutReason = { reason: 'none' } | { reason: 'ended'; userId?: number } | { reason: 'explicit' }
+
 export type AuthState =
   | { status: 'loading' }
-  | { status: 'signedOut' }
+  | ({ status: 'signedOut' } & SignedOutReason)
   | { status: 'signedIn'; user: CurrentUser }
   | { status: 'error'; error: Error }
+
+/** The signed-out state after a session ended on its own, remembering who it belonged to. */
+function ended(previous: AuthState): AuthState {
+  return { status: 'signedOut', reason: 'ended', userId: previous.status === 'signedIn' ? previous.user.id : undefined }
+}
 
 export type Auth = {
   state: AuthState
@@ -52,12 +64,12 @@ export function useAuthSession(): Auth {
       .then((user) => active && setState({ status: 'signedIn', user }))
       .catch((error: unknown) => {
         if (!active) return
-        if (error instanceof ApiError && error.status === 401) setState({ status: 'signedOut' })
+        if (error instanceof ApiError && error.status === 401) setState({ status: 'signedOut', reason: 'none' })
         else setState({ status: 'error', error: error instanceof Error ? error : new Error(String(error)) })
       })
     const unsubscribe = onSessionEnded(() => {
       cancelRefresh()
-      setState({ status: 'signedOut' })
+      setState(ended)
     })
     return () => {
       active = false
@@ -77,7 +89,7 @@ export function useAuthSession(): Auth {
     try {
       await authApi.signOut()
     } finally {
-      setState({ status: 'signedOut' })
+      setState({ status: 'signedOut', reason: 'explicit' })
     }
   }, [cancelRefresh])
 
@@ -96,7 +108,7 @@ export function useAuthSession(): Auth {
       if (!controller.signal.aborted) setState({ status: 'signedIn', user })
     } catch (error) {
       if (controller.signal.aborted) return
-      if (error instanceof ApiError && error.status === 401) setState({ status: 'signedOut' })
+      if (error instanceof ApiError && error.status === 401) setState(ended)
       else setState({ status: 'error', error: error instanceof Error ? error : new Error(String(error)) })
     } finally {
       if (refreshController.current === controller) refreshController.current = null

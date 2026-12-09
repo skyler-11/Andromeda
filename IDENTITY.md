@@ -174,11 +174,12 @@ Built and tested (backend, frontend unit and Playwright end-to-end tests, run lo
 - **Enforcement:** import boundaries, API-type drift, lint, types and a size-warning script, in a
   GitHub Actions workflow.
 
-Verified on the Windows test server: blackbox mode behind IIS with HTTPS.
+Verified on the Windows test server: blackbox mode behind IIS with HTTPS, and IIS passing the real
+client address to the app.
 
 Not yet verified:
 - the CI workflow on GitHub;
-- service mode, and IIS passing the real client address;
+- service mode;
 - Oracle against a real database, and email against a real SMTP relay;
 - the `template` remote update flow.
 

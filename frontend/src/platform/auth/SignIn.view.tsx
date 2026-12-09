@@ -12,8 +12,11 @@ import { errorCode, errorMessage } from './form'
 import { FormError } from './form.view'
 import { safeReturnTo } from './returnTo'
 
-function redirectTarget(state: unknown): string {
-  return safeReturnTo((state as { from?: unknown } | null)?.from)
+/** The remembered page, unless it belonged to a different user's ended session. */
+function redirectTarget(state: unknown, userId: number): string {
+  const remembered = state as { from?: unknown; userId?: unknown } | null
+  if (typeof remembered?.userId === 'number' && remembered.userId !== userId) return '/'
+  return safeReturnTo(remembered?.from)
 }
 
 export function SignInPage({ appName }: { appName: string }) {
@@ -25,7 +28,7 @@ export function SignInPage({ appName }: { appName: string }) {
   const [pending, setPending] = useState(false)
 
   if (state.status === 'loading') return <Loading />
-  if (state.status === 'signedIn') return <Navigate to={redirectTarget(location.state)} replace />
+  if (state.status === 'signedIn') return <Navigate to={redirectTarget(location.state, state.user.id)} replace />
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
