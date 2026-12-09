@@ -46,10 +46,10 @@ def add_user(
     **fields: Any,
 ) -> int:
     app: Any = client.app
+    fields.setdefault("display_name", username.title())
     with app.state.database.session_factory() as session:
         user = User(
             username=username,
-            display_name=username.title(),
             password_hash=passwords.hash_password(password),
             role=role.value,
             **fields,

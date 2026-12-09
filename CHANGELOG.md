@@ -14,6 +14,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **Managing users**: filter accounts by status (super administrators also by role), sort by any
+  column, see when each person last signed in, change or delete several accounts at once, and
+  export the list to CSV or Excel. Deleting an account that was never used removes it; other
+  accounts are anonymised so the audit log keeps what they did. Selected rows are highlighted.
 - **Page names in browser tabs** and a new app icon, so open tabs are easy to tell apart.
 - The welcome page shows what's new in the latest release.
 - **Subtle animations** that make pages feel smoother; they switch off when your device asks for

@@ -1,13 +1,10 @@
 """Audit trail downloads: CSV streams, Excel is built in a write-only workbook."""
 
-import io
 from collections.abc import Iterator, Sequence
-
-from openpyxl import Workbook
 
 from app.modules.audit.constants import EXPORT_COLUMNS
 from app.modules.audit.models import AuditEntry
-from app.platform.tabular import CellValue, csv_chunks, safe_cell
+from app.platform.tabular import CellValue, csv_chunks, xlsx_bytes
 
 SHEET_TITLE = "Audit events"
 
@@ -32,12 +29,4 @@ def csv_export(entries: Sequence[AuditEntry]) -> Iterator[str]:
 
 
 def xlsx_export(entries: Sequence[AuditEntry]) -> bytes:
-    workbook = Workbook(write_only=True)
-    sheet = workbook.create_sheet(SHEET_TITLE)
-    sheet.append(list(EXPORT_COLUMNS))
-    for entry in entries:
-        # Times as UTC text: Excel cells cannot hold a timezone.
-        sheet.append([safe_cell(value) for value in _row(entry)])
-    buffer = io.BytesIO()
-    workbook.save(buffer)
-    return buffer.getvalue()
+    return xlsx_bytes(SHEET_TITLE, EXPORT_COLUMNS, (_row(entry) for entry in entries))

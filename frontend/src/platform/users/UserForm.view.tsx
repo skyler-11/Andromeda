@@ -1,3 +1,4 @@
+import { TrashIcon } from '@heroicons/react/20/solid'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import type { CurrentUser, Role } from '@/platform/auth/auth.api'
@@ -13,6 +14,7 @@ import {
   passwordFieldErrors,
   type PasswordFieldErrors,
   type UserFieldErrors,
+  userChangeFailure,
 } from './users.errors'
 import { USERS_TEXT, type PasswordDelivery } from './users.messages'
 
@@ -29,6 +31,8 @@ type Props = {
   update: (userId: number, body: UpdateUserRequest) => Promise<SavedUser>
   onClose: () => void
   onSaved: (message: string) => void
+  /** Offered when editing someone else: closes this dialog and asks to confirm the deletion. */
+  onDelete?: (user: ManagedUser) => void
 }
 
 type CredentialsProps = {
@@ -65,7 +69,7 @@ function NewAccountCredentials({ passwordLinks, delivery, onDelivery, password, 
  * Add or edit an account in a centered dialog: labels above the fields, help below, Cancel and
  * the primary action on the right. Server errors land on the field they concern.
  */
-export function UserFormDialog({ open, actor, user, passwordLinks, create, update, onClose, onSaved }: Props) {
+export function UserFormDialog({ open, actor, user, passwordLinks, create, update, onClose, onSaved, onDelete }: Props) {
   const toast = useToast()
   const [username, setUsername] = useState(user?.username ?? '')
   const [displayName, setDisplayName] = useState(user?.displayName ?? '')
@@ -81,6 +85,8 @@ export function UserFormDialog({ open, actor, user, passwordLinks, create, updat
   const formRef = useRef<HTMLFormElement>(null)
   const allowedRoles: Role[] = actor.role === 'SUPER_ADMIN' ? ['USER', 'ADMIN', 'SUPER_ADMIN'] : ['USER']
   const byLink = !user && delivery === 'link'
+  // The server refuses self role changes and self deactivation (409 USER_IS_SELF); say so up front.
+  const self = user !== undefined && user.id === actor.id
 
   useEffect(() => {
     if (Object.keys(fieldErrors).length > 0) focusFirstInvalid(formRef.current)
@@ -111,7 +117,7 @@ export function UserFormDialog({ open, actor, user, passwordLinks, create, updat
     } catch (caught) {
       const inline = controlCharacterErrors(caught) ?? (user ? undefined : passwordFieldErrors(caught))
       if (inline) setFieldErrors(inline)
-      else setFailure(failureOf(caught))
+      else setFailure(user ? userChangeFailure(caught, 'edit') : failureOf(caught))
     } finally {
       setPending(false)
     }
@@ -129,6 +135,12 @@ export function UserFormDialog({ open, actor, user, passwordLinks, create, updat
       formRef={formRef}
       footer={
         <>
+          {user && onDelete && !self && (
+            // Apart from Cancel and Save, so it is not pressed by habit.
+            <Button variant="outline" icon={TrashIcon} onClick={() => onDelete(user)} disabled={pending} className="mr-auto">
+              {USERS_TEXT.delete.button}
+            </Button>
+          )}
           <Button variant="outline" onClick={onClose} disabled={pending}>
             {TEXT.cancel}
           </Button>
@@ -166,9 +178,10 @@ export function UserFormDialog({ open, actor, user, passwordLinks, create, updat
             />
           </Field>
           {actor.role === 'SUPER_ADMIN' && (
-            <Field label={TEXT.role} id="user-role" hint={TEXT.roleHint}>
+            <Field label={TEXT.role} id="user-role" hint={self ? TEXT.selfRole : TEXT.roleHint}>
               <Select
                 value={role}
+                disabled={self}
                 options={allowedRoles.map((option) => ({ value: option, label: USERS_TEXT.roles[option] }))}
                 onChange={(event) => {
                   const selected = allowedRoles.find((candidate) => candidate === event.target.value)
@@ -179,10 +192,13 @@ export function UserFormDialog({ open, actor, user, passwordLinks, create, updat
             </Field>
           )}
           {user ? (
-            <div className="space-y-1">
-              <Checkbox label={TEXT.active} description={TEXT.activeHint} checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
-              {user.id === actor.id && <p className="text-xs text-fg-muted">{TEXT.selfChange}</p>}
-            </div>
+            <Checkbox
+              label={TEXT.active}
+              description={self ? TEXT.selfActive : TEXT.activeHint}
+              checked={isActive}
+              disabled={self}
+              onChange={(event) => setIsActive(event.target.checked)}
+            />
           ) : (
             <NewAccountCredentials
               passwordLinks={passwordLinks}

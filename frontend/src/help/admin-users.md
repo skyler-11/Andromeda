@@ -2,7 +2,18 @@
 
 Open **Users** in the *Administration* section. Administrators manage ordinary user accounts;
 super administrators manage every account and are the only ones who can grant administrator
-roles. Accounts are never deleted: deactivate them instead.
+roles.
+
+## Finding users
+
+Type a name, username or email address and choose **Search**. Use **Status** to show only active,
+inactive or locked accounts; super administrators also get a **Role** filter. **Clear filters**
+removes them all. Choose a column heading (Name, Username, Role, Last signed in or Created) to sort
+by it; choose it again to reverse the order.
+
+The filters, sort and page are kept in the address, so reloading, going back or sharing the link
+shows the same list. Some columns are hidden on narrow screens. **Last signed in** shows how long
+ago; point at it for the exact time. **Never** means the account has not signed in yet.
 
 ## Adding a user
 
@@ -17,7 +28,8 @@ how the person gets their password:
 ## Editing a user
 
 Use the pencil button to change the display name, email address, role, or whether the account is
-active. Making an account inactive stops it signing in. Adding, editing and resetting open in a
+active. Making an account inactive stops it signing in. You cannot change your own role or
+deactivate your own account; ask another administrator. Adding, editing and resetting open in a
 dialog; **Cancel** or Escape closes it without saving.
 
 On a narrow screen the row buttons are gathered in a **More actions** menu (the ⋯ button).
@@ -41,3 +53,32 @@ is locked.
 
 The screen button shows where the user is signed in. **Sign out everywhere** ends all of their
 sessions at once, for example when a device was lost or someone leaves the team.
+
+## Deleting a user
+
+Choose the bin button in the row, or **Delete user** in the edit dialog, then confirm. What happens
+depends on the account:
+
+- An account that **never signed in** is removed completely.
+- An account **with history** is anonymised: its name and email address are cleared and it can no
+  longer sign in. The audit log keeps what it did.
+
+Deleting cannot be undone. If you only want to stop someone signing in for now, deactivate the
+account instead. You cannot delete your own account, and the last active super administrator
+cannot be deleted or deactivated.
+
+## Changing several users at once
+
+Tick the box at the start of each row, or the box in the heading to select every account on the
+page. A bar then shows how many are selected, with **Activate**, **Deactivate**, **Sign out
+everywhere** and **Delete**. Each asks you to confirm first. Your own account cannot be selected.
+
+Afterwards a message says how many accounts changed. If some could not be changed, a list shows each
+one with the reason; those stay selected so you can try again. Changing the filters, sort or page
+clears the selection.
+
+## Exporting the list
+
+Choose **Export**, then **CSV** or **Excel (.xlsx)**. The file contains every account that matches
+the current search, filters and sort, not just the page you see. Up to 10,000 accounts can be
+exported at once; narrow the filters if more match.

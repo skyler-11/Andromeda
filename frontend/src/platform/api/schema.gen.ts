@@ -233,6 +233,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk Users */
+        post: operations["bulk_users_api_v1_admin_users_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Users
+         * @description Every matching account in list order, with the list's filters, scope and sort.
+         */
+        get: operations["export_users_api_v1_admin_users_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{user_id}": {
         parameters: {
             query?: never;
@@ -243,7 +280,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete User */
+        delete: operations["delete_user_api_v1_admin_users__user_id__delete"];
         options?: never;
         head?: never;
         /** Update User */
@@ -1018,6 +1056,38 @@ export interface components {
             /** Keep */
             keep: number;
         };
+        /** BulkUserRequest */
+        BulkUserRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "activate" | "deactivate" | "revokeSessions" | "delete";
+            /** Userids */
+            userIds: number[];
+        };
+        /** BulkUserResponse */
+        BulkUserResponse: {
+            /** Failed */
+            failed: number;
+            /** Results */
+            results: components["schemas"]["BulkUserResult"][];
+            /** Succeeded */
+            succeeded: number;
+        };
+        /** BulkUserResult */
+        BulkUserResult: {
+            /** Code */
+            code?: string | null;
+            /** Message */
+            message?: string | null;
+            /** Ok */
+            ok: boolean;
+            /** Outcome */
+            outcome?: ("activated" | "deactivated" | "unchanged" | "revoked" | "deleted" | "anonymised") | null;
+            /** Userid */
+            userId: number;
+        };
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
             /** Currentpassword */
@@ -1119,6 +1189,17 @@ export interface components {
         Decision: {
             /** Note */
             note?: string | null;
+        };
+        /**
+         * DeletedUser
+         * @description `deleted`: the row is gone. `anonymised`: kept as a nameless, inactive placeholder.
+         */
+        DeletedUser: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "deleted" | "anonymised";
         };
         /** DependencyOut */
         DependencyOut: {
@@ -1779,6 +1860,20 @@ export interface components {
              */
             status: "success";
         };
+        /** SuccessEnvelope[BulkUserResponse] */
+        SuccessEnvelope_BulkUserResponse_: {
+            /** Code */
+            code: number;
+            data: components["schemas"]["BulkUserResponse"];
+            /** Message */
+            message: string;
+            /**
+             * Status
+             * @default success
+             * @constant
+             */
+            status: "success";
+        };
         /** SuccessEnvelope[CurrentUser] */
         SuccessEnvelope_CurrentUser_: {
             /** Code */
@@ -1798,6 +1893,20 @@ export interface components {
             /** Code */
             code: number;
             data: components["schemas"]["DashboardData"];
+            /** Message */
+            message: string;
+            /**
+             * Status
+             * @default success
+             * @constant
+             */
+            status: "success";
+        };
+        /** SuccessEnvelope[DeletedUser] */
+        SuccessEnvelope_DeletedUser_: {
+            /** Code */
+            code: number;
+            data: components["schemas"]["DeletedUser"];
             /** Message */
             message: string;
             /**
@@ -2166,6 +2275,20 @@ export interface components {
              */
             theme: "light" | "dark" | "system";
         };
+        /**
+         * UserSort
+         * @enum {string}
+         */
+        UserSort: "username" | "displayName" | "role" | "lastLoginAt" | "createdAt";
+        /**
+         * UserStatus
+         * @description Exclusive, in this precedence: inactive, then locked, then active.
+         *
+         *     `locked` means an active account that is locked out now: by an unexpired per-network lock
+         *     (`lockedUntil` in the future) or a lock only an administrator can clear (`requiresUnlock`).
+         * @enum {string}
+         */
+        UserStatus: "active" | "inactive" | "locked";
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -2892,6 +3015,10 @@ export interface operations {
                 page?: number;
                 pageSize?: number;
                 search?: string | null;
+                role?: components["schemas"]["Role"] | null;
+                status?: components["schemas"]["UserStatus"] | null;
+                sort?: components["schemas"]["UserSort"];
+                order?: "asc" | "desc";
             };
             header?: never;
             path?: never;
@@ -3002,6 +3129,206 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_users_api_v1_admin_users_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUserRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessEnvelope_BulkUserResponse_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    export_users_api_v1_admin_users_export_get: {
+        parameters: {
+            query?: {
+                format?: "csv" | "xlsx";
+                search?: string | null;
+                role?: components["schemas"]["Role"] | null;
+                status?: components["schemas"]["UserStatus"] | null;
+                sort?: components["schemas"]["UserSort"];
+                order?: "asc" | "desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_user_api_v1_admin_users__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessEnvelope_DeletedUser_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
         };

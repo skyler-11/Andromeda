@@ -114,6 +114,7 @@ def create_app(
     app.state.audit = registrar.audit_recorder or NullAuditRecorder()
     app.state.email = registrar.email_sender or NullEmailSender()
     app.state.dashboard_providers = tuple(registrar.dashboard_providers)
+    app.state.user_references = tuple(registrar.user_references)
     if settings.static_dir is not None:
         mount_spa(app, settings.static_dir, prefix)
     return app

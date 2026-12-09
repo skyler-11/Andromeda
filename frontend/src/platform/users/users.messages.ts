@@ -1,6 +1,13 @@
 import type { Role } from '@/platform/auth/auth.api'
 
+import type { BulkAction, UserExportFormat, UserStatus } from './users.api'
+
 export type PasswordDelivery = 'link' | 'password'
+
+const users = (count: number) => (count === 1 ? '1 user' : `${count} users`)
+
+const DELETE_EXPLANATION =
+  'Accounts that never signed in are removed. Accounts with history are anonymised: their name and email are cleared and they can no longer sign in; the audit log keeps what they did.'
 
 export const USERS_TEXT = {
   title: 'User management',
@@ -14,14 +21,95 @@ export const USERS_TEXT = {
   loading: 'Loading users…',
   empty: 'No users found.',
   emptyTitle: 'No users found',
-  emptySearch: 'Try a different name, username or email.',
+  emptySearch: 'Try a different search, or clear the filters.',
   itemLabel: { one: 'user', other: 'users' },
   beyondLastPage: 'Refine your search to see results beyond 10,000 pages.',
-  columns: { name: 'Name', username: 'Username', email: 'Email', role: 'Role', status: 'Status' },
+  columns: {
+    name: 'Name',
+    username: 'Username',
+    email: 'Email',
+    role: 'Role',
+    status: 'Status',
+    lastLoginAt: 'Last signed in',
+    createdAt: 'Created',
+  },
+  never: 'Never',
   roles: { USER: 'User', ADMIN: 'Admin', SUPER_ADMIN: 'Super admin' } satisfies Record<Role, string>,
   active: 'Active',
   inactive: 'Inactive',
   passwordChangeRequired: 'Password change required',
+  filters: {
+    role: 'Role',
+    allRoles: 'All roles',
+    status: 'Status',
+    allStatuses: 'All statuses',
+    statuses: { active: 'Active', inactive: 'Inactive', locked: 'Locked' } satisfies Record<UserStatus, string>,
+    clear: 'Clear filters',
+  },
+  export: {
+    button: 'Export',
+    running: 'Exporting…',
+    formats: { csv: 'CSV', xlsx: 'Excel (.xlsx)' } satisfies Record<UserExportFormat, string>,
+    tooLarge: 'More than 10,000 accounts match. Narrow the filters, then export again.',
+  },
+  selection: {
+    all: 'Select all users on this page',
+    one: (username: string) => `Select ${username}`,
+    self: 'This is your account. You cannot deactivate or delete yourself, so it cannot be selected.',
+    count: (count: number) => `${count} selected`,
+    clear: 'Clear selection',
+    toolbar: 'Bulk actions',
+  },
+  bulk: {
+    labels: {
+      activate: 'Activate',
+      deactivate: 'Deactivate',
+      revokeSessions: 'Sign out everywhere',
+      delete: 'Delete',
+    } satisfies Record<BulkAction, string>,
+    titles: {
+      activate: (count: number) => `Activate ${users(count)}?`,
+      deactivate: (count: number) => `Deactivate ${users(count)}?`,
+      revokeSessions: (count: number) => `Sign out ${users(count)} everywhere?`,
+      delete: (count: number) => `Delete ${users(count)}?`,
+    } satisfies Record<BulkAction, (count: number) => string>,
+    messages: {
+      activate: 'They can sign in again with their current password.',
+      deactivate: 'They are signed out everywhere and can no longer sign in. You can activate them again later.',
+      revokeSessions: 'Every session of these users ends at once. They can sign in again with their password.',
+      delete: `${DELETE_EXPLANATION} This cannot be undone.`,
+    } satisfies Record<BulkAction, string>,
+    done: {
+      activate: (count: number) => `${count} activated`,
+      deactivate: (count: number) => `${count} deactivated`,
+      revokeSessions: (count: number) => `${count} signed out`,
+      delete: (count: number) => `${count} deleted`,
+    } satisfies Record<BulkAction, (count: number) => string>,
+    removed: (count: number) => `${count} removed`,
+    anonymised: (count: number) => `${count} anonymised`,
+    failed: (count: number) => `${count} failed`,
+    summary: (parts: string[]) => `${parts.join(', ')}.`,
+    failuresTitle: 'Some accounts were not changed',
+    failuresDescription: 'The other selected accounts were changed. These are still selected.',
+    unknownUser: (userId: number) => `User #${userId}`,
+    close: 'Close',
+  },
+  delete: {
+    action: (username: string) => `Delete ${username}`,
+    self: 'You cannot delete your own account.',
+    title: (username: string) => `Delete ${username}?`,
+    message: `${DELETE_EXPLANATION} This cannot be undone.`,
+    confirm: 'Delete user',
+    button: 'Delete user',
+    deleted: (username: string) => `Deleted ${username}. The account never signed in, so it was removed.`,
+    anonymised: (username: string) =>
+      `Anonymised ${username}. It can no longer sign in; the audit log keeps what it did.`,
+  },
+  errors: {
+    selfEdit: 'You cannot change your own role or deactivate your own account. Ask another administrator.',
+    selfDelete: 'You cannot delete your own account. Ask another administrator.',
+    lastSuperAdmin: 'At least one active super admin must remain. Make another account a super admin first.',
+  },
   actions: {
     edit: (username: string) => `Edit ${username}`,
     unlock: (username: string) => `Unlock ${username}`,
@@ -45,7 +133,8 @@ export const USERS_TEXT = {
     roleHint: 'Admins manage user accounts; super admins also manage administrators and the system.',
     active: 'Account active',
     activeHint: 'Deactivating an account signs out all of its sessions.',
-    selfChange: 'Changes to your role or status take effect immediately.',
+    selfRole: 'This is your account: you cannot change your own role. Ask another super admin.',
+    selfActive: 'This is your account: you cannot deactivate it. Ask another administrator.',
     temporaryPassword: 'Temporary password',
     temporaryPasswordHint: 'The user must change this password at their next sign-in.',
     usernameRequired: 'Enter a username.',
@@ -90,6 +179,8 @@ export const USERS_ERROR_CODES = {
   emailRequired: 'USER_EMAIL_REQUIRED',
   linkUnavailable: 'PASSWORD_LINK_UNAVAILABLE',
   passwordPolicy: 'PASSWORD_POLICY',
+  userIsSelf: 'USER_IS_SELF',
+  lastSuperAdmin: 'LAST_SUPER_ADMIN',
   /** A validation detail type, not an error code: the 422 lists it per field. */
   controlCharacters: 'control_characters',
 } as const

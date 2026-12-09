@@ -11,6 +11,8 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
+from openpyxl import Workbook
+
 _FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 CellValue = str | int | float | bool | datetime | None
 
@@ -36,6 +38,18 @@ def csv_chunks(header: Sequence[str], rows: Iterable[Sequence[CellValue]]) -> It
             buffer.seek(0)
             buffer.truncate()
     yield buffer.getvalue()
+
+
+def xlsx_bytes(title: str, header: Sequence[str], rows: Iterable[Sequence[CellValue]]) -> bytes:
+    """One-sheet workbook, built write-only. Times become UTC text: cells hold no timezone."""
+    workbook = Workbook(write_only=True)
+    sheet = workbook.create_sheet(title)
+    sheet.append(list(header))
+    for row in rows:
+        sheet.append([safe_cell(value) for value in row])
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    return buffer.getvalue()
 
 
 def attachment(filename: str) -> dict[str, str]:

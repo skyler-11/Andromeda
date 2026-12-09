@@ -21,7 +21,7 @@ from app.platform.auth.service import AuthRuntime, Principal
 from app.platform.database import Base, Database
 from app.platform.errors import AppError
 from app.platform.settings import PlatformSettings
-from tests.helpers import PASSWORD, add_user, csrf, error_code, https_client, login
+from tests.helpers import PASSWORD, FakeClock, add_user, csrf, error_code, https_client, login
 
 USERS = "/api/v1/admin/users"
 ME = "/api/v1/auth/me"
@@ -102,6 +102,10 @@ def test_list_users_is_paginated_and_admin_sees_only_users(client: TestClient) -
         ({"page": 10_001}, 422),
         ({"pageSize": 101}, 422),
         ({"search": "x" * 101}, 422),
+        ({"role": "ROOT"}, 422),
+        ({"status": "deleted"}, 422),
+        ({"sort": "passwordHash"}, 422),
+        ({"order": "up"}, 422),
     ],
 )
 def test_list_query_limits_are_validated(
@@ -112,6 +116,75 @@ def test_list_query_limits_are_validated(
     response = client.get(USERS, params=params)
 
     assert response.status_code == expected_code
+
+
+def _names(client: TestClient, **params: str) -> list[str]:
+    response = client.get(USERS, params={"pageSize": 100, **params})
+    assert response.status_code == 200
+    return [item["username"] for item in response.json()["data"]["items"]]
+
+
+def test_list_filters_by_role_and_status(client: TestClient, clock: FakeClock) -> None:
+    _admin(client, Role.SUPER_ADMIN)
+    add_user(client, "amy")
+    add_user(client, "ivan", is_active=False)
+    add_user(client, "lena", locked_until=clock.now + timedelta(minutes=5))
+    add_user(client, "ada", lock_requires_admin=True)
+    add_user(client, "eve", locked_until=clock.now - timedelta(minutes=5))
+    # Inactive wins over locked, so this account is only "inactive".
+    add_user(client, "otto", is_active=False, lock_requires_admin=True)
+    add_user(client, "adam", role=Role.ADMIN)
+
+    assert _names(client, status="locked") == ["ada", "lena"]
+    assert _names(client, status="inactive") == ["ivan", "otto"]
+    assert _names(client, status="active") == ["adam", "amy", "eve", "manager"]
+    assert _names(client, role="ADMIN") == ["adam"]
+    assert _names(client, role="USER", status="active", search="E") == ["eve"]
+
+
+def test_admin_role_filter_outside_scope_is_an_empty_page(client: TestClient) -> None:
+    _admin(client)
+    add_user(client, "amy")
+    add_user(client, "adam", role=Role.ADMIN)
+    add_user(client, "root", role=Role.SUPER_ADMIN)
+
+    for role in ("ADMIN", "SUPER_ADMIN"):
+        page = client.get(USERS, params={"role": role}).json()["data"]
+        assert (page["items"], page["total"], page["totalPages"]) == ([], 0, 0)
+    assert _names(client, role="USER") == ["amy"]
+    assert _names(client, status="active") == ["amy"]
+
+
+def test_list_sorts_with_a_stable_tiebreak_and_never_signed_in_last(
+    client: TestClient, clock: FakeClock
+) -> None:
+    _admin(client, Role.SUPER_ADMIN)  # "manager" signs in at clock.now
+    earlier = clock.now - timedelta(days=1)
+    add_user(client, "carl", display_name="bob", last_login_at=earlier)
+    add_user(client, "bea", display_name="Zed", role=Role.ADMIN)
+    add_user(client, "abe", display_name="Ann", last_login_at=earlier)
+    add_user(client, "dan", display_name="dave")
+
+    assert _names(client) == ["abe", "bea", "carl", "dan", "manager"]
+    assert _names(client, order="desc") == ["manager", "dan", "carl", "bea", "abe"]
+    assert _names(client, sort="displayName") == ["abe", "carl", "dan", "manager", "bea"]
+    # By privilege, then ID: USER accounts in creation order, then ADMIN, then SUPER_ADMIN.
+    assert _names(client, sort="role") == ["carl", "abe", "dan", "bea", "manager"]
+    assert _names(client, sort="role", order="desc") == ["manager", "bea", "dan", "abe", "carl"]
+    # Equal times fall back to the ID; accounts that never signed in stay last both ways.
+    assert _names(client, sort="lastLoginAt") == ["carl", "abe", "manager", "bea", "dan"]
+    assert _names(client, sort="lastLoginAt", order="desc") == [
+        "manager",
+        "abe",
+        "carl",
+        "dan",
+        "bea",
+    ]
+    created = _names(client, sort="createdAt")
+    assert created == ["manager", "carl", "bea", "abe", "dan"]
+    item = client.get(USERS, params={"search": "carl"}).json()["data"]["items"][0]
+    assert item["lastLoginAt"] == "2029-12-31T09:00:00Z"
+    assert item["createdAt"]
 
 
 def test_list_requires_admin(client: TestClient) -> None:
@@ -293,6 +366,48 @@ def test_last_active_super_admin_cannot_be_demoted_or_deactivated(client: TestCl
     assert error_code(demote) == error_code(deactivate) == "LAST_SUPER_ADMIN"
 
 
+@pytest.mark.parametrize("role", [Role.SUPER_ADMIN, Role.ADMIN])
+@pytest.mark.parametrize("change", [{"isActive": False}, {"role": "USER"}])
+def test_admins_cannot_deactivate_themselves_or_change_their_own_role(
+    client: TestClient, role: Role, change: dict[str, object]
+) -> None:
+    add_user(client, "root", Role.SUPER_ADMIN)  # so LAST_SUPER_ADMIN does not apply
+    user_id = _admin(client, role)
+
+    response = client.patch(f"{USERS}/{user_id}", json=change, headers=csrf(client))
+
+    # Refused before the role scope, so an ADMIN gets USER_IS_SELF rather than a 404.
+    assert response.status_code == 409
+    assert error_code(response) == "USER_IS_SELF"
+    assert client.get(ME).json()["data"]["role"] == role.value
+
+
+def test_super_admin_can_edit_their_own_profile(client: TestClient) -> None:
+    add_user(client, "root", Role.SUPER_ADMIN)
+    user_id = _admin(client, Role.SUPER_ADMIN)
+    unchanged = {"role": "SUPER_ADMIN", "isActive": True}
+    body = {"displayName": "Me", "email": "me@example.com", **unchanged}
+
+    response = client.patch(f"{USERS}/{user_id}", json=body, headers=csrf(client))
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert (data["displayName"], data["email"], data["role"]) == (
+        "Me",
+        "me@example.com",
+        "SUPER_ADMIN",
+    )
+
+
+def test_admin_profile_edits_of_their_own_account_stay_out_of_scope(client: TestClient) -> None:
+    user_id = _admin(client)
+
+    response = client.patch(f"{USERS}/{user_id}", json={"displayName": "Me"}, headers=csrf(client))
+
+    assert response.status_code == 404
+    assert error_code(response) == "USER_NOT_FOUND"
+
+
 def test_super_admin_lock_query_uses_oracle_compatible_boolean_comparison(
     concurrent_database: Database,
 ) -> None:
@@ -314,7 +429,8 @@ def test_concurrent_super_admin_demotions_preserve_one_active_account(
     concurrent_database: Database, make_settings: Callable[..., PlatformSettings]
 ) -> None:
     first_id, second_id = _seed_roles(concurrent_database, Role.SUPER_ADMIN, Role.SUPER_ADMIN)
-    actor = _principal(first_id, Role.SUPER_ADMIN)
+    # A third superadmin acts, since changing your own role is refused before the race matters.
+    actor = _principal(max(first_id, second_id) + 1, Role.SUPER_ADMIN)
     runtime = AuthRuntime.from_settings(make_settings())
     first_checked, second_started, release_first = Event(), Event(), Event()
 

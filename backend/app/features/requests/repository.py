@@ -88,3 +88,13 @@ class RequestRepository:
     def refreshed(self, request: Request) -> Request:
         self.session.refresh(request)
         return request
+
+
+def refers_to_user(session: Session, user_id: int) -> bool:
+    """Whether any request was made or decided by the account; keeps it from a hard delete."""
+    found = session.scalar(
+        select(Request.id)
+        .where(or_(Request.requester_id == user_id, Request.decided_by_id == user_id))
+        .limit(1)
+    )
+    return found is not None

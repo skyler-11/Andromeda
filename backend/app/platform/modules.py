@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from pydantic_settings import BaseSettings
 
 from app.platform.audit import AuditRecorder
+from app.platform.auth.references import UserReference, UserReferenceCheck
 from app.platform.constants import ModuleErrors
 from app.platform.dashboard import CardProvider
 from app.platform.email import EmailSender
@@ -36,6 +37,7 @@ class Registrar:
     audit_recorder: AuditRecorder | None = None
     email_sender: EmailSender | None = None
     dashboard_providers: list[CardProvider] = field(default_factory=list)
+    user_references: list[UserReference] = field(default_factory=list)
 
     def include_router(self, router: APIRouter, prefix: str = "") -> None:
         full_prefix = f"{self.api_prefix}{prefix}"
@@ -69,6 +71,14 @@ class Registrar:
     def add_health_check(self, check: HealthCheck) -> None:
         """Report an outside system's health on System Health and raise alerts when it is down."""
         self.app.state.ops.health.add(check)
+
+    def add_user_reference(self, name: str, check: UserReferenceCheck) -> None:
+        """Declare records that refer to user accounts (see auth/references.py).
+
+        Register one for every table with a foreign key to `auth_users`: deleting an account
+        then anonymises it instead of removing the row while the check reports data.
+        """
+        self.user_references.append(UserReference(name, check))
 
 
 @dataclass(frozen=True)

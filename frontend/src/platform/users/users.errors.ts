@@ -1,5 +1,5 @@
 import { ApiError } from '@/platform/api/client'
-import { errorCode, errorMessage } from '@/platform/auth/form'
+import { errorCode, errorMessage, failureOf, type Failure } from '@/platform/auth/form'
 
 import { USERS_ERROR_CODES, USERS_TEXT } from './users.messages'
 
@@ -40,4 +40,20 @@ export function passwordFieldErrors(error: unknown): PasswordFieldErrors | undef
 /** Moves focus to the first invalid control, so keyboard and screen-reader users land on the error. */
 export function focusFirstInvalid(form: HTMLFormElement | null): void {
   form?.querySelector<HTMLElement>('[aria-invalid="true"], fieldset[aria-describedby] input:checked')?.focus()
+}
+
+/**
+ * A failed edit or delete, with the refusals about one's own account and the last super admin
+ * explained in plain words; other errors keep the server's message. The reference is kept.
+ */
+export function userChangeFailure(error: unknown, change: 'edit' | 'delete'): Failure {
+  const failure = failureOf(error)
+  switch (errorCode(error)) {
+    case USERS_ERROR_CODES.userIsSelf:
+      return { ...failure, message: change === 'edit' ? USERS_TEXT.errors.selfEdit : USERS_TEXT.errors.selfDelete }
+    case USERS_ERROR_CODES.lastSuperAdmin:
+      return { ...failure, message: USERS_TEXT.errors.lastSuperAdmin }
+    default:
+      return failure
+  }
 }

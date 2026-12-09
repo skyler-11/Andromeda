@@ -2,10 +2,16 @@
 
 import re
 from datetime import datetime
+from typing import Annotated, Literal
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
+from app.platform.auth.constants import (
+    BULK_MAX_USERS,
+    DELETED_USERNAME_PATTERN,
+    AuthErrorMessages,
+)
 from app.platform.auth.models import AuthSession, Role, User
 from app.platform.auth.preferences import UserPreferences, read_preferences
 from app.platform.auth.service import Principal
@@ -134,7 +140,11 @@ class CreateUserRequest(ApiModel):
     @field_validator("username")
     @classmethod
     def normalize_user_name(cls, value: str) -> str:
-        return value.lower()
+        lowered = value.lower()
+        # Anonymised accounts are renamed to this form; a real account must never hold it.
+        if re.fullmatch(DELETED_USERNAME_PATTERN, lowered):
+            raise ValueError(AuthErrorMessages.USERNAME_RESERVED)
+        return lowered
 
     @field_validator("username", "display_name", "email", mode="after")
     @classmethod
@@ -232,3 +242,43 @@ class SessionInfo(ApiModel):
 
 class RevokedSessions(ApiModel):
     count: int
+
+
+DeleteOutcome = Literal["deleted", "anonymised"]
+BulkAction = Literal["activate", "deactivate", "revokeSessions", "delete"]
+# `unchanged`: activate or deactivate found the account already in that state.
+BulkOutcome = Literal["activated", "deactivated", "unchanged", "revoked", "deleted", "anonymised"]
+
+
+class DeletedUser(ApiModel):
+    """`deleted`: the row is gone. `anonymised`: kept as a nameless, inactive placeholder."""
+
+    outcome: DeleteOutcome
+
+
+class BulkUserRequest(ApiModel):
+    action: BulkAction
+    user_ids: list[Annotated[int, Field(ge=1)]] = Field(min_length=1, max_length=BULK_MAX_USERS)
+
+    @field_validator("user_ids")
+    @classmethod
+    def unique_ids(cls, value: list[int]) -> list[int]:
+        if len(set(value)) != len(value):
+            raise ValueError(AuthErrorMessages.DUPLICATE_IDS)
+        return value
+
+
+class BulkUserResult(ApiModel):
+    user_id: int
+    ok: bool
+    # Set when `ok`.
+    outcome: BulkOutcome | None = None
+    # Set when not `ok`: the error code and message the single-user route would return.
+    code: str | None = None
+    message: str | None = None
+
+
+class BulkUserResponse(ApiModel):
+    results: list[BulkUserResult]
+    succeeded: int
+    failed: int

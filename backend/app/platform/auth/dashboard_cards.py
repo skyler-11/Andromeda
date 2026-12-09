@@ -25,7 +25,10 @@ def account_cards(context: DashboardContext) -> list[DashboardCard]:
     if ROLE_RANK[role] < ROLE_RANK[Role.ADMIN]:
         return []
     # ADMIN manages USER accounts only, so the counts follow the same scope as the user list.
-    scope: list[ColumnElement[bool]] = [User.role == Role.USER.value] if role == Role.ADMIN else []
+    # Deleted (anonymised) accounts are not listed, so they are not counted either.
+    scope: list[ColumnElement[bool]] = [User.deleted_at.is_(None)]
+    if role == Role.ADMIN:
+        scope.append(User.role == Role.USER.value)
     session, now = context.session, context.now
 
     def count(*conditions: ColumnElement[bool]) -> int:

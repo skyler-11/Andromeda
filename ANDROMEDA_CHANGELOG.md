@@ -11,6 +11,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Account administration: the user list filters by `role` and `status` (`active`, `inactive`,
+  `locked`) and sorts by `sort`/`order`. Also new: `DELETE /admin/users/{id}`, which deletes
+  accounts that never signed in and anonymises the rest; `POST /admin/users/bulk` for activate,
+  deactivate, revoke sessions and delete, with per-account results; and
+  `GET /admin/users/export` as CSV or XLSX (at most 10,000 rows). Features declare data that
+  refers to accounts with `Registrar.add_user_reference`. A migration adds
+  `auth_users.deleted_at`. The default list order is now username ascending (it was newest
+  first). `PATCH /admin/users/{id}` now refuses deactivating yourself or changing your own role
+  with 409 `USER_IS_SELF`.
+- Users screen: role and status filters, sort and page kept in the URL; sortable columns; "Last
+  signed in" and "Created" columns; row selection with bulk activate, deactivate, sign out
+  everywhere and delete, with a list of the accounts that failed; single delete (removed or
+  anonymised); role and active state locked when editing yourself; CSV/Excel export of the
+  current filters. The design system gains `Dropdown` `disabled` and `formatDate`.
 - Per-page browser tab titles ("{Page} · {App}") through `useDocumentTitle`; a page's navigation
   label is its default title.
 - A sample app icon (a spiral galaxy) used as the `BrandMark` in the app and as the favicon:

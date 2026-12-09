@@ -27,10 +27,37 @@ class AuthMessages:
     SESSION_REVOKED: Final = "That session was signed out"
     OTHER_SESSIONS_REVOKED: Final = "Signed out of {count} other {sessions}"
     USER_SESSIONS_REVOKED: Final = "Signed the user out of {count} {sessions}"
+    USER_DELETED: Final = "User deleted"
+    USER_ANONYMISED: Final = (
+        "User anonymised: they had signed in or have related records, so the account was kept "
+        "as a deactivated, nameless placeholder"
+    )
+    BULK_DONE: Final = "{succeeded} succeeded, {failed} failed"
 
 
 def sessions_word(count: int) -> str:
     return "session" if count == 1 else "sessions"
+
+
+# What remains of an anonymised account. The username keeps the row unique and is reserved.
+DELETED_USERNAME: Final = "deleted-{id}"
+DELETED_USERNAME_PATTERN: Final = r"^deleted-\d+$"
+DELETED_DISPLAY_NAME: Final = "Deleted user"
+# Not an Argon2 hash, so no password can ever match it.
+UNUSABLE_PASSWORD_HASH: Final = "!deleted"  # noqa: S105
+# Bulk requests and exports are bounded so one request cannot hold locks or memory for long.
+BULK_MAX_USERS: Final = 100
+USERS_EXPORT_MAX_ROWS: Final = 10_000
+USERS_EXPORT_SHEET: Final = "Users"
+USERS_EXPORT_COLUMNS: Final = (
+    "username",
+    "displayName",
+    "email",
+    "role",
+    "status",
+    "lastLoginAt",
+    "createdAt",
+)
 
 
 class PasswordLinkCopy:
@@ -85,6 +112,13 @@ class AuthErrorMessages:
     LAST_SUPER_ADMIN: Final = "The last active SUPER_ADMIN cannot be deactivated or demoted"
     CURRENT_SESSION: Final = "This is the session you are using; use Sign out to end it"
     SESSION_NOT_FOUND: Final = "The session was not found or has already ended"
+    LAST_SUPER_ADMIN_DELETE: Final = "The last active SUPER_ADMIN cannot be deleted or deactivated"
+    USER_IS_SELF: Final = "You cannot delete, deactivate or change the role of your own account"
+    USERNAME_RESERVED: Final = "Usernames of the form deleted-<number> are reserved"
+    USERS_EXPORT_TOO_LARGE: Final = (
+        "More than {limit} accounts match; narrow the filters and export again"
+    )
+    DUPLICATE_IDS: Final = "Each user ID may appear only once"
 
 
 class AuthErrorCodes:
@@ -106,6 +140,8 @@ class AuthErrorCodes:
     LINK_INVALID: Final = "PASSWORD_LINK_INVALID"
     CURRENT_SESSION: Final = "CURRENT_SESSION"
     SESSION_NOT_FOUND: Final = "SESSION_NOT_FOUND"
+    USER_IS_SELF: Final = "USER_IS_SELF"
+    USERS_EXPORT_TOO_LARGE: Final = "USERS_EXPORT_TOO_LARGE"
 
 
 class AuthConfigErrors:
@@ -141,9 +177,12 @@ class AuthAuditActions:
     SESSION_REVOKED: Final = "auth.session_revoked"
     OTHER_SESSIONS_REVOKED: Final = "auth.other_sessions_revoked"
     USER_SESSIONS_REVOKED: Final = "users.sessions_revoked"
+    USER_DELETED: Final = "users.delete"
+    USERS_EXPORTED: Final = "users.export"
 
 
 AUDIT_TARGET_USER: Final = "user"
+AUDIT_TARGET_USERS: Final = "users"
 
 
 class AuthLogEvents:
@@ -159,3 +198,6 @@ class AuthLogEvents:
     USER_UNLOCKED: Final = "user_unlocked"
     USER_PASSWORD_RESET: Final = "user_password_reset"
     SESSIONS_REVOKED: Final = "sessions_revoked"
+    USER_DELETED: Final = "user_deleted"
+    USERS_BULK: Final = "users_bulk_action"
+    USERS_EXPORTED: Final = "users_exported"

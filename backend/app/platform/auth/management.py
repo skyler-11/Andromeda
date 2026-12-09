@@ -1,4 +1,7 @@
-"""Administrative account management rules."""
+"""Administrative account management rules: list, export, create, update, unlock, reset.
+
+Deleting accounts and bulk actions are in user_removal.py; shared rules in management_base.py.
+"""
 
 import secrets
 from datetime import timedelta
@@ -6,25 +9,27 @@ from math import ceil
 
 from sqlalchemy.exc import IntegrityError
 
-from app.platform.audit import AuditEvent, AuditRecorder, AuditValue, NullAuditRecorder
+from app.platform.audit import AuditEvent, AuditRecorder
 from app.platform.auth import passwords
 from app.platform.auth.constants import (
-    AUDIT_TARGET_USER,
+    AUDIT_TARGET_USERS,
+    USERS_EXPORT_MAX_ROWS,
     AuthAuditActions,
     AuthErrorCodes,
     AuthErrorMessages,
     AuthLogEvents,
 )
+from app.platform.auth.management_base import ManagementBase, refuse_self
 from app.platform.auth.models import AuthSession, Role, User
 from app.platform.auth.password_links import PasswordLinks
 from app.platform.auth.repository import AuthRepository
 from app.platform.auth.schemas import CreateUserRequest, UpdateManagedUserRequest
 from app.platform.auth.service import AuthRuntime, Principal
+from app.platform.auth.user_query import UserFilters, UserListParams
 from app.platform.errors import AppError
-from app.platform.logging import get_logger
 
 
-class UserManagementService:
+class UserManagementService(ManagementBase):
     def __init__(
         self,
         repository: AuthRepository,
@@ -32,35 +37,70 @@ class UserManagementService:
         audit: AuditRecorder | None = None,
         links: PasswordLinks | None = None,
     ) -> None:
-        self.repo = repository
-        self.runtime = runtime
-        self.audit = audit or NullAuditRecorder()
+        super().__init__(repository, runtime, audit)
         self.links = links if links is not None and links.available else None
-        self.log = get_logger()
 
-    def _audit(self, action: str, actor: Principal, user: User, **details: AuditValue) -> None:
-        event = AuditEvent(
-            action=action,
-            actor_id=actor.user_id,
-            actor_username=actor.username,
-            target_type=AUDIT_TARGET_USER,
-            target_id=str(user.id),
-            details={"username": user.username, **details},
+    def _filters(self, actor: Principal, params: UserListParams) -> UserFilters:
+        if actor.role == Role.ADMIN:
+            # Asking for a role outside the ADMIN's scope matches nothing, as if it had no members.
+            in_scope = params.role in (None, Role.USER)
+            roles: tuple[str, ...] | None = (Role.USER.value,) if in_scope else ()
+        else:
+            roles = None if params.role is None else (params.role.value,)
+        search = params.search.strip() if params.search and params.search.strip() else None
+        return UserFilters(
+            now=self.runtime.clock(),
+            roles=roles,
+            status=params.status,
+            search=search,
+            sort=params.sort,
+            order=params.order,
         )
-        self.audit.record(self.repo.session, event)
 
     def list_users(
-        self, actor: Principal, page: int, page_size: int, search: str | None
+        self, actor: Principal, page: int, page_size: int, params: UserListParams
     ) -> tuple[list[User], int, int]:
-        role = Role.USER.value if actor.role == Role.ADMIN else None
-        normalized_search = search.strip() if search and search.strip() else None
         users, total = self.repo.users(
-            offset=(page - 1) * page_size,
-            limit=page_size,
-            search=normalized_search,
-            role=role,
+            self._filters(actor, params), offset=(page - 1) * page_size, limit=page_size
         )
         return users, total, ceil(total / page_size)
+
+    def export_users(
+        self, actor: Principal, params: UserListParams, file_format: str
+    ) -> list[User]:
+        """Every matching account in list order, up to USERS_EXPORT_MAX_ROWS; audited."""
+        filters = self._filters(actor, params)
+        if self.repo.count_users(filters) > USERS_EXPORT_MAX_ROWS:
+            raise AppError(
+                400,
+                AuthErrorMessages.USERS_EXPORT_TOO_LARGE.format(limit=USERS_EXPORT_MAX_ROWS),
+                AuthErrorCodes.USERS_EXPORT_TOO_LARGE,
+            )
+        users, _ = self.repo.users(filters, offset=0, limit=USERS_EXPORT_MAX_ROWS)
+        event = AuditEvent(
+            action=AuthAuditActions.USERS_EXPORTED,
+            actor_id=actor.user_id,
+            actor_username=actor.username,
+            target_type=AUDIT_TARGET_USERS,
+            details={
+                "format": file_format,
+                "rows": len(users),
+                "role": params.role.value if params.role else None,
+                "status": params.status.value if params.status else None,
+                "search": filters.search,
+                "sort": params.sort.value,
+                "order": params.order,
+            },
+        )
+        self.audit.record(self.repo.session, event)
+        self.repo.commit()
+        self.log.info(
+            AuthLogEvents.USERS_EXPORTED,
+            actor_id=actor.user_id,
+            format=file_format,
+            rows=len(users),
+        )
+        return users
 
     def create_user(self, actor: Principal, request: CreateUserRequest) -> User:
         self._require_role_scope(actor, request.role)
@@ -108,18 +148,28 @@ class UserManagementService:
             and (request.role is not None or request.is_active is not None)
             else None
         )
-        user = self._managed_user(actor, user_id)
-        next_role = request.role if request.role is not None else Role(user.role)
-        next_active = request.is_active if request.is_active is not None else user.is_active
-        if (
-            user.role == Role.SUPER_ADMIN.value
-            and user.is_active
-            and (next_role != Role.SUPER_ADMIN or not next_active)
-            and active_super_admins is not None
-            and active_super_admins <= 1
-        ):
-            raise AppError(409, AuthErrorMessages.LAST_SUPER_ADMIN, AuthErrorCodes.LAST_SUPER_ADMIN)
-
+        target = self.repo.user_by_id_for_update(user_id)
+        if target is not None and target.deleted_at is None:
+            # Both refusals come before the role scope, as for delete: an ADMIN changing their
+            # own role or deactivating themselves gets USER_IS_SELF rather than a 404.
+            next_role = request.role if request.role is not None else Role(target.role)
+            next_active = request.is_active if request.is_active is not None else target.is_active
+            if (
+                target.role == Role.SUPER_ADMIN.value
+                and target.is_active
+                and (next_role != Role.SUPER_ADMIN or not next_active)
+                and active_super_admins is not None
+                and active_super_admins <= 1
+            ):
+                raise AppError(
+                    409, AuthErrorMessages.LAST_SUPER_ADMIN, AuthErrorCodes.LAST_SUPER_ADMIN
+                )
+            # Saving your own unchanged role or active state is allowed, so a full form works.
+            if target.id == actor.user_id and (
+                next_role.value != target.role or next_active != target.is_active
+            ):
+                raise refuse_self()
+        user = self._in_scope(actor, target)
         now = self.runtime.clock()
         if "display_name" in request.model_fields_set and request.display_name is not None:
             user.display_name = request.display_name
@@ -210,26 +260,6 @@ class UserManagementService:
                 400, AuthErrorMessages.PASSWORD_LINK_UNAVAILABLE, AuthErrorCodes.LINK_UNAVAILABLE
             )
         return self.links
-
-    def _managed_user(self, actor: Principal, user_id: int) -> User:
-        user = self.repo.user_by_id_for_update(user_id)
-        return self._in_scope(actor, user)
-
-    def _visible_user(self, actor: Principal, user_id: int) -> User:
-        return self._in_scope(actor, self.repo.session.get(User, user_id))
-
-    @staticmethod
-    def _in_scope(actor: Principal, user: User | None) -> User:
-        if user is None:
-            raise AppError(404, AuthErrorMessages.USER_NOT_FOUND, AuthErrorCodes.USER_NOT_FOUND)
-        if actor.role == Role.ADMIN and user.role != Role.USER.value:
-            raise AppError(404, AuthErrorMessages.USER_NOT_FOUND, AuthErrorCodes.USER_NOT_FOUND)
-        return user
-
-    @staticmethod
-    def _require_role_scope(actor: Principal, role: Role) -> None:
-        if actor.role == Role.ADMIN and role != Role.USER:
-            raise AppError(403, AuthErrorMessages.FORBIDDEN, AuthErrorCodes.FORBIDDEN)
 
     def _validate_temporary_password(self, password: str) -> None:
         min_length = self.runtime.settings.password_min_length

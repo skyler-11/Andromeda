@@ -56,6 +56,9 @@ class User(Base):
     preferences: Mapped[str | None] = mapped_column(String(PREFERENCES_MAX))
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, onupdate=utcnow)
+    # Set when an administrator deleted an account that had to be kept (anonymised) because it
+    # had signed in or other records refer to it. Such accounts are invisible to management.
+    deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
 
 
 class AuthSession(Base):

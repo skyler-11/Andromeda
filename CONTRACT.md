@@ -326,9 +326,12 @@ providers (Keycloak, LDAP) are planned as optional modules.
 | `POST /api/v1/auth/password` | signed in + CSRF | `{currentPassword, newPassword}`; signs out the user's other sessions |
 | `POST /api/v1/auth/password-link/inspect` | public (the token is the credential) | `{token}` → `{username, displayName}` for a valid one-time link |
 | `POST /api/v1/auth/password-link/complete` | public (the token is the credential) | `{token, newPassword}`; sets the password, unlocks the account and revokes every session |
-| `GET /api/v1/admin/users` | `ADMIN` or `SUPER_ADMIN` | Paginated account list; optional `search` matches username, display name or email |
+| `GET /api/v1/admin/users` | `ADMIN` or `SUPER_ADMIN` | Paginated account list; optional `search`, `role`, `status`, `sort`, `order` (see Account list) |
+| `GET /api/v1/admin/users/export?format=csv\|xlsx` | `ADMIN` or `SUPER_ADMIN` | The whole filtered list as a file (not paginated; at most 10,000 rows); audited |
 | `POST /api/v1/admin/users` | `ADMIN` or `SUPER_ADMIN` + CSRF | Create an active account with a temporary password or an emailed set-password link; returns 201 |
+| `POST /api/v1/admin/users/bulk` | `ADMIN` or `SUPER_ADMIN` + CSRF, sensitive limit | `{action, userIds}`; one action on up to 100 accounts, reported per account |
 | `PATCH /api/v1/admin/users/{user_id}` | `ADMIN` or `SUPER_ADMIN` + CSRF | Update display name, email, role and/or active state |
+| `DELETE /api/v1/admin/users/{user_id}` | `ADMIN` or `SUPER_ADMIN` + CSRF, sensitive limit | Delete the account, or anonymise it when it has history; returns `{outcome}` |
 | `POST /api/v1/admin/users/{user_id}/unlock` | `ADMIN` or `SUPER_ADMIN` + CSRF | Clear every lock on the account, including one that needs an administrator |
 | `POST /api/v1/admin/users/{user_id}/reset-password` | `ADMIN` or `SUPER_ADMIN` + CSRF | Set a temporary password (forces a change, revokes sessions) or email a reset link |
 | `GET /api/v1/auth/sessions` | signed in (password changed) | The caller's active sessions (see Sessions and refresh) |
@@ -359,7 +362,62 @@ Administrators may manage `USER` accounts only; their list contains only those a
 for an account outside that scope returns the same 404 as an unknown account. `SUPER_ADMIN` may
 manage every role and creates `USER` by default unless a role is specified. Only a
 `SUPER_ADMIN` can create or assign `ADMIN` and `SUPER_ADMIN`. Usernames cannot be changed through
-this API. There is no account-delete endpoint.
+this API. Usernames matching `deleted-<number>` are reserved for deleted accounts (422 on create).
+
+**Account list:**
+- **Filters:** `role` (`USER`, `ADMIN`, `SUPER_ADMIN`) and `status` (`active`, `inactive`,
+  `locked`) combine with `search`. Each account has exactly one status: `inactive` when
+  deactivated; otherwise `locked` when it needs an administrator unlock (`requiresUnlock`) or
+  `lockedUntil` is in the future; otherwise `active`.
+- **Scope:** an `ADMIN` filtering on `ADMIN` or `SUPER_ADMIN` gets an empty page, not 403, as if
+  no such accounts existed.
+- **Sorting:** `sort` is `username` (the default), `displayName` (case-insensitive), `role` (by
+  privilege, `USER` lowest), `lastLoginAt` or `createdAt`; `order` is `asc` (the default) or
+  `desc`. Accounts that never signed in come last in both orders. Ties are broken by `id` in the
+  same direction. Unknown values return 422.
+- **Deleted accounts** are never listed, and every management route returns 404 for them.
+
+**Export:** `GET /admin/users/export` takes `format` (`csv`, the default, or `xlsx`) and the
+list's filters and sort, and returns every matching account in the role scope above as an
+attachment named `{shortName}-users-{UTC time}.{format}`. Columns: `username`, `displayName`,
+`email`, `role`, `status`, `lastLoginAt`, `createdAt` (ISO 8601 UTC). Password hashes, tokens and
+lock counters are never exported. Text that a spreadsheet would run as a formula gets a leading
+apostrophe. More than 10,000 matching accounts returns 400 `USERS_EXPORT_TOO_LARGE`; narrow the
+filters. Each download is audited as `users.export`. It uses the session cookie (a GET, so no
+CSRF).
+
+**Delete:** `DELETE /admin/users/{user_id}` returns `{outcome: "deleted" | "anonymised"}`.
+- **Refusals:** 409 `LAST_SUPER_ADMIN` for the final active `SUPER_ADMIN` (checked first), 409
+  `USER_IS_SELF` for the caller's own account (even for an `ADMIN`), 404 `USER_NOT_FOUND` for an
+  unknown, out-of-scope or already deleted account.
+- **Deleted:** the row and its sessions and password links are removed, but only when the
+  account never signed in (`lastLoginAt` is null) and no registered reference check reports data.
+- **Anonymised:** otherwise the row stays so other records keep pointing at it. It becomes
+  inactive. Its username becomes `deleted-{id}`, its display name `Deleted user`, and its email
+  and preferences are cleared. Its password can never match, its locks are cleared, its sessions
+  and password links are deleted, and the deletion time is stored (`deleted_at`, not part of
+  the API). It cannot sign in and is hidden everywhere above.
+- **Audit:** existing audit rows keep the old username, since they store names rather than a
+  foreign key. The deletion is audited as `users.delete` with the original `username`, `outcome`
+  and `references` (the names of checks that found data).
+- **Reference checks:** a feature or module whose tables point at accounts registers one in
+  `register(registrar)`: `registrar.add_user_reference(name, check)`, where
+  `check(session, user_id) -> bool` reports whether data refers to the account. The `requests`
+  example feature registers `requests`. The platform never imports the feature.
+
+**Bulk:** `POST /admin/users/bulk` takes `{action, userIds}`. `action` is `activate`,
+`deactivate`, `revokeSessions` or `delete`. `userIds` holds 1–100 unique positive IDs (otherwise
+422). The response is `{results, succeeded, failed}`. `results` lists `{userId, ok, outcome, code,
+message}` in request order.
+- **Outcomes:** `activated`, `deactivated`, `unchanged` (already in that state), `revoked`,
+  `deleted` or `anonymised`.
+- **Failures:** each account gets the single-account rules. A refused account (`USER_NOT_FOUND`,
+  `USER_IS_SELF`, `LAST_SUPER_ADMIN`) is a failed item with `code` and `message`, and does not
+  stop the others. The request still returns 200.
+- **Transaction:** all changes commit together. Accounts are locked and processed in `id` order.
+- **Audit:** each change is audited individually with `bulk: true`.
+
+Revoking your own sessions in bulk is allowed, as with the single route.
 
 Create takes exactly one of `temporaryPassword` or `sendSetupLink: true`; reset takes exactly one
 of `temporaryPassword` or `sendLink: true` (otherwise 422). A temporary password is never returned
@@ -383,7 +441,12 @@ Resetting with one clears every lock and revokes every session.
 Deactivation revokes every session; role changes are effective on the next authenticated request.
 Unlock is idempotent.
 
-The final active `SUPER_ADMIN` cannot be demoted or deactivated. Updates, unlocks and password resets
+The final active `SUPER_ADMIN` cannot be demoted or deactivated (409 `LAST_SUPER_ADMIN`, checked
+first). Administrators cannot deactivate their own account or change their own role through
+`PATCH` (409 `USER_IS_SELF`). This is checked before the role scope, so an `ADMIN` gets
+`USER_IS_SELF` rather than 404. Sending one's current role or `isActive: true` unchanged is
+allowed. A `SUPER_ADMIN` may edit their own display name and email here; an `ADMIN`'s own account
+stays outside their scope (404). Updates, unlocks and password resets
 use an immediate write transaction on SQLite. On databases with row locks, they lock the affected
 account and, before a `SUPER_ADMIN` changes a role or status, the active super-admin accounts.
 SQLite concurrency is tested; validate locking against Oracle before relying on it in production.
@@ -473,8 +536,8 @@ Limits are kept in memory per process, which matches the single worker.
 - **Sign-in:** additionally limited per client to `AUTH_LOGIN_RATE_PER_MINUTE` (10) and per
   username and client network to `AUTH_LOGIN_USER_RATE_PER_MINUTE` (5), so guessing from one
   network cannot block the owner elsewhere.
-- **Other sensitive endpoints:** refresh, password change and the password-link endpoints are
-  limited to `AUTH_SENSITIVE_RATE_PER_MINUTE` (30) per client.
+- **Other sensitive endpoints:** refresh, password change, the password-link endpoints, account
+  delete and bulk account actions are limited to `AUTH_SENSITIVE_RATE_PER_MINUTE` (30) per client.
 - **Responses:** these carry `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. A
   refusal is 429 `RATE_LIMITED` with `Retry-After`.
 - **Request size:** bodies over `APP_MAX_BODY_BYTES` (1 MiB) get 413 `BODY_TOO_LARGE`, and URLs
@@ -506,6 +569,8 @@ Limits are kept in memory per process, which matches the single worker.
 | 409 | `BACKUP_BUSY` | Another backup is running |
 | 409 | `USERNAME_EXISTS` | Username is already in use |
 | 409 | `LAST_SUPER_ADMIN` | Change would leave no active `SUPER_ADMIN` |
+| 409 | `USER_IS_SELF` | Administrators cannot delete, deactivate or change the role of their own account |
+| 400 | `USERS_EXPORT_TOO_LARGE` | Account export over 10,000 rows; narrow the filters |
 
 ### Roles
 
@@ -518,12 +583,12 @@ does not depend on authentication.
 The user list uses page-number pagination:
 
 ```text
-GET /api/v1/admin/users?page=1&pageSize=25&search=alice
+GET /api/v1/admin/users?page=1&pageSize=25&search=alice&status=active&sort=username&order=asc
 ```
 
 `page` defaults to 1 and is bounded to 1–10,000. `pageSize` defaults to 25 and is bounded to
-1–100. `search` is optional and limited to 100 characters. Results have a stable ordering by
-`createdAt` descending and `id` descending. A page beyond the last page returns an empty `items`
+1–100. `search` is optional and limited to 100 characters. Results have a stable ordering: the
+chosen `sort` (default `username` ascending), then `id` in the same direction (section 7). A page beyond the last page returns an empty `items`
 array with the requested `page` and the actual `total`/`totalPages`; an empty result has
 `totalPages: 0`.
 
@@ -583,8 +648,10 @@ daily retention job (`AUDIT_RETENTION_DAYS`) keeps running regardless.
 Platform action names are stable: `auth.login` (success or failure, with `reason`),
 `auth.logout`, `auth.account_locked`, `auth.refresh_reuse`, `auth.password_changed`,
 `users.create`, `users.update` (details `fields`, `role`, `is_active`; detail keys are not
-camel-cased), `users.unlock` and `users.password_reset`; user events also carry the target's
-`username`. Failed sign-ins for unknown accounts store the attempted username in `details`.
+camel-cased), `users.unlock`, `users.password_reset`, `users.sessions_revoked` (`count`),
+`users.delete` (`outcome`, `references`) and `users.export` (target type `users`; `format`,
+`rows` and the filters). Changes made through bulk actions add `bulk: true`. User events also
+carry the target's `username`, which for `users.delete` is the name before anonymisation. Failed sign-ins for unknown accounts store the attempted username in `details`.
 
 ### Email (`email`)
 

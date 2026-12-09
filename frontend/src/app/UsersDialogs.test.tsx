@@ -151,6 +151,7 @@ describe('users table', () => {
       'Unlock alexalex is not locked; there is nothing to unlock.',
       'Sessions for alex',
       'Reset password for alex',
+      'Delete alex',
     ])
     expect(within(menu).getByRole('menuitem', { name: /Unlock alex/ })).toHaveAttribute('aria-disabled', 'true')
 

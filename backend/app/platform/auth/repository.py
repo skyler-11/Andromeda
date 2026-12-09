@@ -1,12 +1,27 @@
 """Queries for users and sessions. Counters and rotation use atomic conditional updates."""
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, Update, delete, func, or_, select, true, update
+from sqlalchemy import (
+    CursorResult,
+    Update,
+    delete,
+    func,
+    or_,
+    select,
+    true,
+    update,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.platform.auth.constants import (
+    DELETED_DISPLAY_NAME,
+    DELETED_USERNAME,
+    UNUSABLE_PASSWORD_HASH,
+)
 from app.platform.auth.models import (
     ADMIN_LOCK_NETWORK,
     AuthSession,
@@ -15,6 +30,7 @@ from app.platform.auth.models import (
     Role,
     User,
 )
+from app.platform.auth.user_query import UserFilters, user_conditions, user_order
 
 
 class AuthRepository:
@@ -49,35 +65,65 @@ class AuthRepository:
             .execution_options(populate_existing=True)
         )
 
-    def users(
-        self,
-        *,
-        offset: int,
-        limit: int,
-        search: str | None,
-        role: str | None,
-    ) -> tuple[list[User], int]:
-        filters = []
-        if role is not None:
-            filters.append(User.role == role)
-        if search:
-            term = search.lower()
-            filters.append(
-                or_(
-                    func.lower(User.username).contains(term, autoescape=True),
-                    func.lower(User.display_name).contains(term, autoescape=True),
-                    func.lower(User.email).contains(term, autoescape=True),
-                )
-            )
-        total = self.session.scalar(select(func.count(User.id)).where(*filters)) or 0
+    def users(self, filters: UserFilters, *, offset: int, limit: int) -> tuple[list[User], int]:
+        conditions = user_conditions(filters)
+        total = self.session.scalar(select(func.count(User.id)).where(*conditions)) or 0
         rows = self.session.scalars(
             select(User)
-            .where(*filters)
-            .order_by(User.created_at.desc(), User.id.desc())
+            .where(*conditions)
+            .order_by(*user_order(filters))
             .offset(offset)
             .limit(limit)
         )
         return list(rows), total
+
+    def count_users(self, filters: UserFilters) -> int:
+        return (
+            self.session.scalar(select(func.count(User.id)).where(*user_conditions(filters))) or 0
+        )
+
+    def users_by_ids_for_update(self, user_ids: Sequence[int]) -> list[User]:
+        """Lock the accounts in ID order, so concurrent bulk requests cannot deadlock."""
+        rows = self.session.scalars(
+            select(User)
+            .where(User.id.in_(user_ids))
+            .order_by(User.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return list(rows)
+
+    def delete_user(self, user_id: int, username: str) -> None:
+        """Remove the account and its platform rows. SQLite does not enforce the cascades."""
+        self.session.execute(delete(AuthSession).where(AuthSession.user_id == user_id))
+        self.session.execute(delete(PasswordLink).where(PasswordLink.user_id == user_id))
+        self.clear_throttles(username)
+        self.session.execute(delete(User).where(User.id == user_id))
+
+    def anonymise_user(self, user_id: int, username: str, now: datetime) -> None:
+        """Keep the row for the records that refer to it, without anything that identifies or
+        admits the person. Earlier audit events are left as they were."""
+        # Sessions hold the person's browser and address, so they are deleted, not just revoked.
+        self.session.execute(delete(AuthSession).where(AuthSession.user_id == user_id))
+        self.session.execute(delete(PasswordLink).where(PasswordLink.user_id == user_id))
+        self.clear_throttles(username)
+        self.session.execute(
+            update(User)
+            .where(User.id == user_id)
+            .values(
+                username=DELETED_USERNAME.format(id=user_id),
+                display_name=DELETED_DISPLAY_NAME,
+                email=None,
+                password_hash=UNUSABLE_PASSWORD_HASH,
+                is_active=False,
+                must_change_password=False,
+                locked_until=None,
+                lock_requires_admin=False,
+                preferences=None,
+                deleted_at=now,
+                updated_at=now,
+            )
+        )
 
     def active_super_admins_for_update(self) -> int:
         """Serialize concurrent attempts to remove the last active superadmin."""

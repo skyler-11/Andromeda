@@ -6,6 +6,8 @@ from typing import Final
 TITLE_MAX: Final = 200
 DETAILS_MAX: Final = 4000
 NOTE_MAX: Final = 1000
+# Named in the audit event when requests keep a deleted account from being removed.
+USER_REFERENCE: Final = "requests"
 
 
 class RequestStatus(StrEnum):

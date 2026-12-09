@@ -10,6 +10,7 @@ a feature uses the platform without changing it.
 | Queries | `repository.py` | Filtered paging, and a conditional update so two decisions cannot race |
 | API | `routes.py`, `schemas.py` | Thin routes, validated input, `canCancel`/`canDecide` hints for the UI |
 | Dashboard | `dashboard.py` | Contributing home-page cards through `Registrar.add_dashboard_cards` |
+| Account references | `repository.py`, `__init__.py` | `Registrar.add_user_reference`, so deleting an account that has requests anonymises it instead of removing the rows |
 | Text | `constants.py` | Messages, error codes and audit action names kept out of the code |
 | Wiring | `__init__.py` | The one `register()` function `app/features/__init__.py` calls |
 | Tests | `backend/tests/features/test_requests.py` | Access rules, a concurrent-decision race, audit and email |

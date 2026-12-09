@@ -282,7 +282,7 @@ describe('User management actions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add user' }))
     await userEvent.type(screen.getByLabelText('Username'), 'alex')
     await userEvent.type(screen.getByLabelText('Display name'), 'Alex')
-    await userEvent.selectOptions(screen.getByLabelText('Role'), 'ADMIN')
+    await userEvent.selectOptions(within(screen.getByRole('dialog')).getByLabelText('Role'), 'ADMIN')
     await userEvent.type(screen.getByLabelText('Temporary password'), 'temporary password')
     await userEvent.click(screen.getByRole('button', { name: 'Create user' }))
 
@@ -290,7 +290,7 @@ describe('User management actions', () => {
     expect(alert).toHaveTextContent('That username is already in use')
     expect(within(alert).getByRole('button', { name: 'Copy reference test' })).toBeInTheDocument()
     expect(screen.getByLabelText('Username')).toHaveValue('alex')
-    expect(screen.getByLabelText('Role')).toHaveValue('ADMIN')
+    expect(within(screen.getByRole('dialog')).getByLabelText('Role')).toHaveValue('ADMIN')
     expect(screen.getByLabelText('Temporary password')).toHaveValue('temporary password')
     expect(body).toMatchObject({ role: 'ADMIN' })
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -342,7 +342,7 @@ describe('User management actions', () => {
     await userEvent.clear(screen.getByLabelText('Display name'))
     await userEvent.type(screen.getByLabelText('Display name'), 'Updated Name')
     await userEvent.clear(screen.getByLabelText('Email (optional)'))
-    await userEvent.selectOptions(screen.getByLabelText('Role'), 'ADMIN')
+    await userEvent.selectOptions(within(screen.getByRole('dialog')).getByLabelText('Role'), 'ADMIN')
     await userEvent.click(screen.getByLabelText('Account active'))
     expect(screen.getByText('Deactivating an account signs out all of its sessions.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -406,24 +406,40 @@ describe('User management actions', () => {
     expect(screen.queryByText('Password reset for alex.')).not.toBeInTheDocument()
   })
 
-  it('reflects a superadmin changing their own role', async () => {
-    let currentRole: Role = 'SUPER_ADMIN'
+  it('locks the role and active controls when a superadmin edits their own account', async () => {
+    let body: unknown
+    let meCalls = 0
     const self: ManagedUser = { ...user, id: 1, username: 'alice', role: 'SUPER_ADMIN' }
     renderUsers({
-      '/api/v1/auth/me': () => envelope(testUser({ role: currentRole })),
+      '/api/v1/auth/me': () => {
+        meCalls += 1
+        return envelope(testUser({ role: 'SUPER_ADMIN' }))
+      },
       '/api/v1/admin/users': userPage([self]),
-      '/api/v1/admin/users/1': () => {
-        currentRole = 'USER'
-        return envelope({ ...self, role: currentRole })
+      '/api/v1/admin/users/1': async (request) => {
+        body = await request.json()
+        return envelope({ ...self, displayName: 'Alice Renamed' })
       },
     }, 'SUPER_ADMIN')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Edit alice' }))
-    await userEvent.selectOptions(screen.getByLabelText('Role'), 'USER')
-    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByLabelText('Role')).toBeDisabled()
+    expect(within(dialog).getByLabelText('Account active')).toBeDisabled()
+    expect(within(dialog).getByText(/cannot change your own role/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/cannot deactivate it/)).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: /Delete user/ })).not.toBeInTheDocument()
 
-    expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
+    const callsBefore = meCalls
+    await userEvent.clear(within(dialog).getByLabelText('Display name'))
+    await userEvent.type(within(dialog).getByLabelText('Display name'), 'Alice Renamed')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByText('Updated alice.')).toBeInTheDocument()
+    // Unchanged role and active status are allowed by the contract.
+    expect(body).toEqual({ displayName: 'Alice Renamed', email: 'alex@example.test', role: 'SUPER_ADMIN', isActive: true })
+    // Saving your own account refreshes the signed-in identity.
+    await waitFor(() => expect(meCalls).toBeGreaterThan(callsBefore))
   })
 
   it('signs out an administrator who resets their own password', async () => {

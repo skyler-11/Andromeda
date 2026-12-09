@@ -3,7 +3,9 @@
 Delete it when starting a real app; see README.md in this folder for the steps.
 """
 
+from app.features.requests.constants import USER_REFERENCE
 from app.features.requests.dashboard import request_cards
+from app.features.requests.repository import refers_to_user
 from app.features.requests.routes import router
 from app.platform.modules import Registrar
 
@@ -11,3 +13,5 @@ from app.platform.modules import Registrar
 def register(registrar: Registrar) -> None:
     registrar.include_router(router)
     registrar.add_dashboard_cards(request_cards)
+    # Requests point at auth_users, so deleting an account with requests anonymises it instead.
+    registrar.add_user_reference(USER_REFERENCE, refers_to_user)
