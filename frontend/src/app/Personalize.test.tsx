@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { DENSITY_STORAGE_KEY } from '@/platform/ui/theme/density'
 import { ACCENT_STORAGE_KEY } from '@/platform/ui/theme/theme'
-import { envelope, errorResponse, HOME_HEADING, metaEnvelope, SIGN_IN_HEADING, stubApi, testUser } from '@/test/api'
+import { findSignedOutHome } from '@/test/account'
+import { envelope, errorResponse, HOME_HEADING, metaEnvelope, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
 
@@ -129,7 +130,7 @@ describe('personal preferences', () => {
     expect(await screen.findByRole('heading', { name: 'User management' })).toBeInTheDocument()
   })
 
-  it('forgets the accent and density on sign-out, so the sign-in page shows the defaults', async () => {
+  it('forgets the accent and density on sign-out, so the signed-out pages show the defaults', async () => {
     openApp({ accent: 'violet', density: 'compact' })
     await screen.findByRole('heading', { name: HOME_HEADING })
     expect(accentAction()).toBe('#7c3aed')
@@ -137,7 +138,7 @@ describe('personal preferences', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Alice Doe' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
-    await screen.findByRole('heading', { name: SIGN_IN_HEADING })
+    await findSignedOutHome()
     expect(accentAction()).toBe('')
     expect(window.localStorage.getItem(ACCENT_STORAGE_KEY)).toBeNull()
     expect(root).toHaveAttribute('data-density', 'comfortable')

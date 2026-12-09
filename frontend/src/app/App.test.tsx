@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import type { FrontendModule } from '@/platform/registry/registry'
-import { signOutFromAccountMenu } from '@/test/account'
-import { envelope, errorResponse, HOME_HEADING, metaEnvelope, SIGN_IN_HEADING, stubApi, testUser } from '@/test/api'
+import { continueToSignIn, findSignedOutHome, signOutFromAccountMenu } from '@/test/account'
+import { envelope, errorResponse, HOME_HEADING, metaEnvelope, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
 
@@ -80,6 +80,7 @@ describe('Authentication', () => {
   })
 
   it('shows the server message when sign-in fails', async () => {
+    window.history.pushState({}, '', '/login')
     stubApi({
       ...signedOut,
       '/api/v1/auth/login': errorResponse(401, 'INVALID_CREDENTIALS', 'The username or password is incorrect'),
@@ -127,13 +128,14 @@ describe('Authentication', () => {
     expect(fetchMock.mock.calls.some(([request]) => request.url.endsWith('/auth/password'))).toBe(false)
   })
 
-  it('signs out back to the sign-in page', async () => {
+  it('signs out to the signed-out home: the landing page when the app has one, else sign-in', async () => {
     stubApi({ ...signedIn(), '/api/v1/auth/logout': envelope(null) })
 
     render(<App />)
     await signOutFromAccountMenu()
 
-    expect(await screen.findByRole('heading', { name: SIGN_IN_HEADING })).toBeInTheDocument()
+    expect(await findSignedOutHome()).toBeInTheDocument()
+    await continueToSignIn()
     expect(screen.getByText('Sign in to Test App')).toBeInTheDocument()
   })
 })

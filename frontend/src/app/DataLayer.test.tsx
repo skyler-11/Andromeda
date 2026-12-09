@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { ManagedUser } from '@/platform/users/users.api'
+import { continueToSignIn } from '@/test/account'
 import { envelope, errorResponse, HOME_HEADING, metaEnvelope, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
@@ -82,6 +83,7 @@ describe('server data', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'alice' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
+    await continueToSignIn()
     await userEvent.type(await screen.findByLabelText('Username'), 'bea')
     await userEvent.type(screen.getByLabelText('Password'), 'a long password')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import type { Role } from '@/platform/auth/auth.api'
 import type { ManagedUser } from '@/platform/users/users.api'
-import { signOutFromAccountMenu } from '@/test/account'
+import { continueToSignIn, findSignedOutHome, signOutFromAccountMenu } from '@/test/account'
 import { envelope, errorResponse, HOME_HEADING, metaEnvelope, SIGN_IN_HEADING, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
@@ -178,13 +178,14 @@ describe('User management list', () => {
     await screen.findByRole('button', { name: 'Alice Doe' })
     await waitFor(() => expect(meRequests).toBe(2))
     await signOutFromAccountMenu()
-    expect(await screen.findByRole('heading', { name: SIGN_IN_HEADING })).toBeInTheDocument()
+    const signedOutHome = await findSignedOutHome()
 
     await act(async () => {
       finishRefresh(envelope(testUser({ role: 'ADMIN' })))
       await pending
     })
-    expect(screen.getByRole('heading', { name: SIGN_IN_HEADING })).toBeInTheDocument()
+    expect(signedOutHome).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Alice Doe' })).not.toBeInTheDocument()
   })
 
   it('does not sign out a new session when an old identity refresh fails late', async () => {
@@ -206,6 +207,7 @@ describe('User management list', () => {
     await screen.findByRole('button', { name: 'Alice Doe' })
     await waitFor(() => expect(meRequests).toBe(2))
     await signOutFromAccountMenu()
+    await continueToSignIn()
     await userEvent.type(await screen.findByLabelText('Username'), 'bea')
     await userEvent.type(screen.getByLabelText('Password'), 'password')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))

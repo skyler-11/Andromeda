@@ -1,7 +1,7 @@
 import type { Browser, Page } from '@playwright/test'
 
 import { expect, test, watchCsp } from './fixtures'
-import { createUserViaApi, navLink, signIn, signInAsAdmin, signInFirstTime, signOut, uniqueName } from './helpers'
+import { createUserViaApi, expectSignedOutHome, navLink, signIn, signInAsAdmin, signInFirstTime, signOut, uniqueName } from './helpers'
 
 const TEMPORARY = 'Temporary-Pass-123'
 const CHOSEN = 'Chosen-Pass-456789'
@@ -84,8 +84,9 @@ test('a user signs out their other session from Signed-in devices', async ({ pag
     await expect(sessions).toHaveCount(1)
     await expect(sessions.first()).toContainText('This device')
 
+    // Its session is gone: reloading Home lands on the signed-out front door.
     await other.page.reload()
-    await expect(other.page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expectSignedOutHome(other.page)
     await expect(page).toHaveURL(/\/account\/sessions$/)
   } finally {
     expect(other.violations, 'Content Security Policy violations (other context)').toEqual([])

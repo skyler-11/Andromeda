@@ -396,7 +396,7 @@ Feedback (`ui/feedback`)
 - `useConfirm()` - `if (await confirm({ title: 'Delete?', tone: 'danger', confirmLabel: 'Delete' })) …`; focus starts on Cancel.
 - `ConfirmDialog` - the same dialog, controlled, for confirmations with a pending state.
 - `ErrorBoundary` - `<ErrorBoundary fallback={({ reset }) => …} resetKey={key}>`; pages already get one from the shell.
-- `SessionExpiryWarning` - `<SessionExpiryWarning open secondsLeft onStayIn onSignOut />`. Presentation only: it is **not wired**, because the backend does not expose session timing yet.
+- `SessionExpiryWarning` - `<SessionExpiryWarning open secondsLeft onStayIn onSignOut extendable endsAt onDismiss pending error />`. The alert dialog behind the session warning (see [Session expiry and other tabs](#session-expiry-and-other-tabs)); presentation only. `extendable={false}` (the absolute limit binds) replaces **Stay signed in** with **OK** (`onDismiss`, also Escape) and says when the session ends (`endsAt`). The countdown is in the dialog's description, read once when it opens, not a live region that speaks every second.
 
 Data display (`ui/data-display`)
 - `DataTable` - hairline frame with a plain sticky header and rows of the user's density (`h-row`: 44px Comfortable, 36px Compact), hover rows; typed `columns` (`header`, `cell`, `sortable`, `sortValue`, `rowHeader`, `className`; hide secondary columns on phones with `max-sm:hidden` and friends), `rows`, `rowKey`, `caption`, `loading`, `empty`. Row actions: `rowActions={(row) => [{ label, icon, onSelect, disabled?, loading?, unavailable?, tone? }]}` with `rowLabel={(row) => name}` renders right-aligned icon buttons, and folds them into one "More actions for {name}" menu when the table would be wider than its frame or the frame is under 640px, so actions never cause a horizontal scrollbar on desktop (`unavailable` is the button's tooltip or the menu item's second line). `actions={(row) => …}` remains for actions that are not icon buttons. Without `onSortChange` it sorts rows itself; with `sort` + `onSortChange` it leaves order to the server. Sorted headers carry `aria-sort`. With `maxHeight` the table scrolls inside a focusable, named region. `virtualize={{ rowHeight }}` (with `maxHeight`) renders only the rows in view for thousands of rows: rows have that fixed height (keep cells to one line), the table keeps `aria-rowcount`/`aria-rowindex` and announces the row count in its caption, and the virtualizer (`@tanstack/react-virtual`) loads only for such tables. The gallery shows 10,000 rows; no production list needs it yet (they are paged on the server).
@@ -410,7 +410,7 @@ Charts (`ui/charts`)
 - The canvas is exposed as one image named by `title`; put the key numbers in nearby text or a table when users need exact values. System health puts each chart in a `<figure>` with its name as the caption and a summary sentence beneath (totals, peak and when).
 
 Error pages (`platform/errors`)
-- `ErrorPage` layout (status icon tile, the code, one `<h1>`, the explanation, actions and an optional `reference`) plus `NotFoundPage` (catch-all route, inside the shell), `ForbiddenPage` (`RequireRole`), `ServerErrorPage` (page crashes; shows the crash report's reference; `standalone` outside the shell), `ServiceUnavailablePage` and `SessionExpiredPage` (available; not routed yet). `standalone` pages, the startup error and the set-password and maintenance pages use the sign-in frame (`AuthLayout`).
+- `ErrorPage` layout (status icon tile, the code, one `<h1>`, the explanation, actions and an optional `reference`) plus `NotFoundPage` (catch-all route, inside the shell), `ForbiddenPage` (`RequireRole`), `ServerErrorPage` (page crashes; shows the crash report's reference; `standalone` outside the shell), `ServiceUnavailablePage` and `SessionExpiredPage` (available; not routed: an ended session goes to sign-in with a notice instead). `standalone` pages, the startup error and the set-password and maintenance pages use the sign-in frame (`AuthLayout`).
 - `PageErrorBoundary` (`resetKey`, `standalone`) - the shell wraps every page in one; `/login` and `/set-password` use `standalone`. A crash is reported once (`kind: render`) and the 500 page shows its reference and **Try again**.
 
 Deleting old data (`platform/system/PurgeFlow.view.tsx`)
@@ -565,17 +565,25 @@ it for `PasswordTips`.
   the app), with primary-tinted icon tiles. Hidden on phones.
 - **About link:** when the app has a landing page, a small "About {app}" link under the form leads
   back to it.
+- **Notices:** above the form, an info notice (`role="status"`) says why the user is here: "Your
+  session has ended. Sign in again to continue." after a session ended (expired, or the server
+  answered 401), or "You signed out in another tab." Nothing shows on an ordinary visit, and a
+  sign-in error replaces the notice.
 
-### Landing page (optional)
+### Landing page (on by default)
 
-An app may add a public landing page at `/welcome` (`platform/landing`). It is **off by default**:
-`LANDING` in `src/app/brand.ts` is `null`, `/welcome` is not registered (it falls to the usual
-sign-in redirect or not-found page) and every behaviour is as described above.
+An app has a public landing page at `/welcome` (`platform/landing`). The template ships it **on**
+with neutral sample content: `LANDING` in `src/app/brand.ts` is a sample `LandingConfig` (a
+generic headline and text, `SIGN_IN_TILES`, `showWhatsNew: false` because release notes are
+written for signed-in users). Rewrite it for the app, or set `LANDING = null` to switch it off:
+then `/welcome` is not registered (it falls to the usual sign-in redirect or not-found page), a
+signed-out `/` and a deliberate sign-out go straight to `/login`, and sign-in shows no About link.
 
-- **Switch it on** by setting `LANDING` to `{ headline, text, tiles, showWhatsNew }` (documented
-  in the file's header; `tiles` has the sign-in tile shape and may reuse `SIGN_IN_TILES`).
+- **Configure it** with `{ headline, text, tiles, showWhatsNew }` (documented in the file's
+  header; `tiles` has the sign-in tile shape and may reuse `SIGN_IN_TILES`).
   `App` passes it to `buildRoutes(meta, catalog, landing)`; tests pass their own through
-  `<App landing={…} />`.
+  `<App landing={…} />`. Test helpers `findSignedOutHome()` and `continueToSignIn()`
+  (`src/test/account.ts`) follow whichever `LANDING` the app has, so tests survive switching it.
 - **What it shows:** the brand mark and app name, a hero (the Home `hero-glow` on the sign-in
   `auth-glow` page) with the headline, the text and a strong **Sign in** button to `/login`, the
   tiles on every screen size and, with `showWhatsNew`, the latest released version from
@@ -589,6 +597,37 @@ sign-in redirect or not-found page) and every behaviour is as described above.
   probe `/auth/me` (both made by every page); it reads nothing behind sign-in. Write only content
   meant for anyone who can reach the address. Hiding pages is not security: the server enforces it.
 - Web Vitals from `/welcome` are reported like the sign-in page's (route pattern `/welcome`).
+
+## Session expiry and other tabs
+
+The current user carries `session: { idleExpiresAt, expiresAt }` (CONTRACT.md "Sessions and
+refresh"). Auth state keeps the latest deadlines from `/auth/login`, `/auth/me`, `/auth/refresh`
+and every other route that returns the current user.
+
+- **Warning** (`platform/auth/SessionExpiry.view.tsx`, `sessionExpiry.hook.ts`): the session ends
+  at the earlier of the two deadlines. `SESSION_WARNING_LEAD_SECONDS` (120) before that,
+  `SessionExpiryWarning` opens with a countdown. **Stay signed in** calls `extendSession()` (the
+  client's single-flight refresh, shared with the automatic 401 refresh); a 401 ends the session,
+  any other failure (429, network) keeps the dialog with an error. When `expiresAt <=
+  idleExpiresAt` the absolute limit binds: the dialog says the session cannot be extended and when
+  it ends, with **OK** instead of Stay signed in. At the deadline the tab ends the session itself
+  (reason `ended`: `/login` with the ended notice and the remembered page). Timers are
+  `setTimeout`s (no polling between warnings) and are re-checked when the tab becomes visible.
+- **Every refresh counts:** `onSessionRefreshed` in `platform/api/client.ts` reports each
+  successful refresh, automatic or explicit (including the 30-second grace answer, which also
+  returns the user), so the deadlines and the warning stay accurate.
+- **Clock skew:** server deadlines are compared with the device clock. A clock that is behind
+  warns late (the server's 401 still ends the session); one that is ahead warns early. A deadline
+  already past when it arrives is treated as skew and ignored rather than ending a live session.
+- **Other tabs** (`platform/auth/crossTab.ts`): a `BroadcastChannel` named `{shortName}:auth`
+  (`localStorage` `storage` events where it is missing; the entry is removed at once). Messages
+  are only `signed-out`, `signed-in` (user ID) and `refreshed` (user ID and deadlines), never
+  tokens or names. Signing out in one tab signs out the others (reason `other-tab`: `/login` with
+  "You signed out in another tab."); a sign-in elsewhere moves tabs on sign-in or the landing page
+  into the app; a **different** user signing in elsewhere resets this tab (passing through
+  signed-out, so `SessionQueryProvider` drops the old cache) and adopts the new user at Home; a
+  `refreshed` message updates the deadlines, closing the warning in every tab.
+- **Not security:** these keep the UI honest; the server enforces every session limit.
 
 ## Signing in: return address
 
@@ -654,7 +693,7 @@ loaded only with those pages.
 
 ## Bundles and code splitting
 
-- Lazy routes: Users, System health, Signed-in devices, Help, What's new, the optional landing
+- Lazy routes: Users, System health, Signed-in devices, Help, What's new, the landing
   page, module and feature pages
   and the development gallery (`app/lazyPages.view.tsx`, module and feature `*Route.view.tsx`). Home, sign-in and the
   forced password change stay in the main chunk because they are the first screens.

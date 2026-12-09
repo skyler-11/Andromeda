@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { envelope, errorResponse, metaEnvelope, stubApi, testUser } from '@/test/api'
 
-import { api, ApiError, configureCsrf, expectOk, onSessionEnded, unwrap } from './client'
+import { api, ApiError, configureCsrf, expectOk, extendSession, onSessionEnded, onSessionRefreshed, unwrap } from './client'
 
 afterEach(() => {
   configureCsrf(undefined)
@@ -116,5 +116,62 @@ describe('session transport', () => {
 
     expect(ended).not.toHaveBeenCalled()
     expect(fetchMock).toHaveBeenCalledOnce()
+  })
+})
+
+describe('extendSession', () => {
+  const later = { idleExpiresAt: '2026-12-09T17:00:00Z', expiresAt: '2026-12-16T09:00:00Z' }
+
+  it('refreshes and passes the new deadlines to refresh listeners', async () => {
+    const refreshed = vi.fn()
+    const unsubscribe = onSessionRefreshed(refreshed)
+    const fetchMock = stubApi({ '/api/v1/auth/refresh': envelope(testUser({ session: later })) })
+
+    const outcome = await extendSession()
+    unsubscribe()
+
+    expect(outcome).toBe('refreshed')
+    expect(fetchMock.mock.calls[0]?.[0].method).toBe('POST')
+    expect(refreshed).toHaveBeenCalledWith(expect.objectContaining({ id: 1, session: later }))
+  })
+
+  it('treats the grace answer (already refreshed, no cookies) as refreshed', async () => {
+    const refreshed = vi.fn()
+    const unsubscribe = onSessionRefreshed(refreshed)
+    stubApi({ '/api/v1/auth/refresh': envelope(testUser({ session: later }), 'Session was already refreshed') })
+
+    expect(await extendSession()).toBe('refreshed')
+    unsubscribe()
+    expect(refreshed).toHaveBeenCalledOnce()
+  })
+
+  it('shares a refresh already running', async () => {
+    const fetchMock = stubApi({ '/api/v1/auth/refresh': envelope(testUser()) })
+
+    expect(await Promise.all([extendSession(), extendSession()])).toEqual(['refreshed', 'refreshed'])
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it('reports a lost session (401) to session-ended listeners', async () => {
+    const ended = vi.fn()
+    const unsubscribe = onSessionEnded(ended)
+    stubApi({ '/api/v1/auth/refresh': errorResponse(401, 'SESSION_EXPIRED') })
+
+    expect(await extendSession()).toBe('ended')
+    unsubscribe()
+    expect(ended).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['rate limiting', () => stubApi({ '/api/v1/auth/refresh': errorResponse(429, 'RATE_LIMITED') })],
+    ['a network failure', () => vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))],
+  ])('only reports failure on %s; the session is not ended', async (_, stub) => {
+    const ended = vi.fn()
+    const unsubscribe = onSessionEnded(ended)
+    stub()
+
+    expect(await extendSession()).toBe('failed')
+    unsubscribe()
+    expect(ended).not.toHaveBeenCalled()
   })
 })

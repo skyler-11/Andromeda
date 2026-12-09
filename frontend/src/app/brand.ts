@@ -5,10 +5,12 @@
  * narrow ones). Each has a title, one line of text and an icon from @heroicons/react/24/outline.
  * Use [] to show none. Keep the text short and true for every user who can reach the page.
  *
- * LANDING: an optional public landing page at /welcome. null (the default) means none: every page
- * except sign-in and set-password needs sign-in. When set, signed-out visitors to / and people who
- * sign out land there instead of on sign-in (links to other pages still go to sign-in and back),
- * and the sign-in page links back to it. The page is public: write nothing that is not for
+ * LANDING: an optional public landing page at /welcome. The template ships a neutral sample so a
+ * new app has a front door; replace its text with the app's own, or set LANDING to null to have
+ * none: then every page except sign-in and set-password needs sign-in. When set, signed-out
+ * visitors to / and people who sign out land there instead of on sign-in (links to other pages
+ * still go to sign-in and back), and the sign-in page links back to it. The app's name (from the
+ * server's APP_NAME) is shown above the headline. The page is public: write nothing that is not for
  * everyone who can reach the address. Fields:
  * - headline: the large hero line, e.g. what the app is for.
  * - text: one short paragraph under it.
@@ -16,13 +18,8 @@
  *   ({ title, text, icon }); [] for none. SIGN_IN_TILES itself may be reused.
  * - showWhatsNew: true to show the latest release's version, date and first few entries from the
  *   app's CHANGELOG.md (the same notes as What's new); nothing shows while it has no release.
- * Example:
- *   export const LANDING: LandingConfig | null = {
- *     headline: 'Requests and approvals in one place',
- *     text: 'Raise a request, follow its progress and approve your team’s work.',
- *     tiles: SIGN_IN_TILES,
- *     showWhatsNew: true,
- *   }
+ * To turn it off:
+ *   export const LANDING: LandingConfig | null = null
  */
 import { LifebuoyIcon, ShieldCheckIcon, SparklesIcon } from '@heroicons/react/24/outline'
 
@@ -35,4 +32,10 @@ export const SIGN_IN_TILES: readonly AuthTile[] = [
   { title: 'Help built in', text: 'Searchable help and release notes from the account menu.', icon: LifebuoyIcon },
 ]
 
-export const LANDING: LandingConfig | null = null
+export const LANDING: LandingConfig | null = {
+  headline: 'Your team’s everyday work in one place',
+  text: 'Sign in to pick up where you left off, keep track of what needs doing and find help when you need it.',
+  tiles: SIGN_IN_TILES,
+  // Off: release notes are written for signed-in users and this page is public.
+  showWhatsNew: false,
+}

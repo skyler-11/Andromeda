@@ -52,6 +52,8 @@ def test_login_sets_hardened_cookies_and_returns_user(client: TestClient) -> Non
             "layout": "sidebar",
             "density": "comfortable",
         },
+        # Idle 480 minutes and absolute 168 hours from the fake clock's sign-in at 09:00.
+        "session": {"idleExpiresAt": "2030-01-01T17:00:00Z", "expiresAt": "2030-01-08T09:00:00Z"},
     }
     cookies = {header.split("=", 1)[0]: header for header in _set_cookie_headers(response)}
     for name in (ACCESS, REFRESH):
@@ -240,6 +242,27 @@ def test_absolute_session_lifetime_is_enforced(
     clock.advance(minutes=25)
 
     assert error_code(client.post(REFRESH_URL, headers=csrf(client))) == "SESSION_EXPIRED"
+
+
+def test_session_times_follow_refreshes_but_not_ordinary_requests(
+    client: TestClient, clock: FakeClock
+) -> None:
+    add_user(client)
+    login(client)
+    clock.advance(minutes=10)
+    assert client.get(ME).json()["data"]["session"] == {
+        "idleExpiresAt": "2030-01-01T17:00:00Z",
+        "expiresAt": "2030-01-08T09:00:00Z",
+    }
+    clock.advance(minutes=20)
+
+    refreshed = client.post(REFRESH_URL, headers=csrf(client)).json()["data"]["session"]
+
+    assert refreshed == {
+        "idleExpiresAt": "2030-01-01T17:30:00Z",
+        "expiresAt": "2030-01-08T09:00:00Z",
+    }
+    assert client.get(ME).json()["data"]["session"] == refreshed
 
 
 def test_logout_revokes_session_and_clears_cookies(client: TestClient) -> None:

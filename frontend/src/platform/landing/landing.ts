@@ -2,7 +2,8 @@ import type { AuthTile } from '@/platform/auth/AuthLayout.view'
 
 /**
  * An app's optional public landing page (`/welcome`), set in `src/app/brand.ts` as `LANDING`.
- * Off (`null`) by default: then every page but sign-in and set-password needs sign-in, as before.
+ * The template ships a neutral sample; `null` turns it off, and then every page but sign-in and
+ * set-password needs sign-in.
  */
 export type LandingConfig = {
   /** The large hero line, e.g. what the app is for. */

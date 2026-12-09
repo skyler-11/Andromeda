@@ -67,6 +67,8 @@ export function testUser(overrides: Record<string, unknown> = {}) {
     role: 'USER',
     mustChangePassword: false,
     preferences: { theme: 'dark', accent: null, customAccent: null, layout: 'sidebar', density: 'comfortable' },
+    // Far enough ahead that no test meets the session-expiry warning unless it sets its own.
+    session: { idleExpiresAt: '2999-01-01T00:00:00Z', expiresAt: '2999-01-08T00:00:00Z' },
     ...overrides,
   }
 }

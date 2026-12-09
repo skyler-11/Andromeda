@@ -1078,6 +1078,7 @@ export interface components {
             mustChangePassword: boolean;
             preferences: components["schemas"]["UserPreferences"];
             role: components["schemas"]["Role"];
+            session: components["schemas"]["SessionTimes"];
             /** Username */
             username: string;
         };
@@ -1643,6 +1644,23 @@ export interface components {
             lastUsedAt: string;
             /** Useragent */
             userAgent: string | null;
+        };
+        /**
+         * SessionTimes
+         * @description When the current session ends: `idleExpiresAt` if unused (a refresh moves it), and
+         *     `expiresAt` at the latest, from sign-in. It ends at whichever comes first.
+         */
+        SessionTimes: {
+            /**
+             * Expiresat
+             * Format: date-time
+             */
+            expiresAt: string;
+            /**
+             * Idleexpiresat
+             * Format: date-time
+             */
+            idleExpiresAt: string;
         };
         /** SignalsOut */
         SignalsOut: {

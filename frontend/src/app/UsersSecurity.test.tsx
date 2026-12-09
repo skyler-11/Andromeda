@@ -203,6 +203,7 @@ describe('lock status', () => {
 
 describe('rate limits and locks on sign-in', () => {
   function signInWith(response: Parameters<typeof stubApi>[0][string]) {
+    window.history.pushState({}, '', '/login')
     stubApi({
       '/api/v1/meta': { body: metaEnvelope() },
       '/api/v1/auth/me': errorResponse(401, 'NOT_AUTHENTICATED'),

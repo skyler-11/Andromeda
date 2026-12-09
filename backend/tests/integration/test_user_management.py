@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Event
 
@@ -52,7 +53,8 @@ def _seed_roles(database: Database, *roles: Role) -> list[int]:
 
 
 def _principal(user_id: int, role: Role) -> Principal:
-    return Principal(user_id, "synthetic", "Synthetic", None, role, False, "session")
+    soon = datetime.now(UTC) + timedelta(hours=1)
+    return Principal(user_id, "synthetic", "Synthetic", None, role, False, "session", soon, soon)
 
 
 def _admin(client: TestClient, role: Role = Role.ADMIN) -> int:

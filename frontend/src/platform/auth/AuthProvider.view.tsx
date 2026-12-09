@@ -10,10 +10,16 @@ import type { Role } from './auth.api'
 import { AuthContext, useAuth, useAuthSession, useCurrentUser } from './auth.hook'
 import { ChangePasswordPage } from './ChangePassword.view'
 import { hasRole } from './roles'
+import { SessionExpiry } from './SessionExpiry.view'
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const auth = useAuthSession()
-  return <AuthContext value={auth}>{children}</AuthContext>
+export function AuthProvider({ children, appKey }: { children: ReactNode; appKey?: string }) {
+  const { auth, endSession } = useAuthSession(appKey)
+  return (
+    <AuthContext value={auth}>
+      {children}
+      <SessionExpiry auth={auth} endSession={endSession} />
+    </AuthContext>
+  )
 }
 
 type RequireAuthProps = {
@@ -38,6 +44,10 @@ export function RequireAuth({ children, appName, signedOutHome }: RequireAuthPro
     // After a deliberate sign-out the next person starts at Home; otherwise remember the page
     // and whose it was, so only that user returns to it (see SignInPage).
     if (state.reason === 'explicit') return <Navigate to={signedOutHome ?? '/login'} replace />
+    // Signed out in another tab: deliberate too, so nothing is remembered; sign-in says why.
+    if (state.reason === 'other-tab') return <Navigate to="/login" replace />
+    // Another account signed in in another tab and is being adopted: it starts at Home.
+    if (state.reason === 'switched') return location.pathname === '/' ? <Loading /> : <Navigate to="/" replace />
     // Home itself is not worth remembering: with a landing page, it is the signed-out front door.
     if (signedOutHome && location.pathname === '/' && !location.search && !location.hash) return <Navigate to={signedOutHome} replace />
     const from = `${location.pathname}${location.search}`

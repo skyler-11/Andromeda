@@ -14,6 +14,9 @@ export const SIGN_IN_TEXT = {
   waiting: (seconds: number) => `Try again in ${seconds} s`,
   /** The small link back to an app's public landing page, when it has one. */
   about: (appName: string) => `About ${appName}`,
+  /** Why this page is showing, after a session ended on its own or in another tab. */
+  ended: 'Your session has ended. Sign in again to continue.',
+  otherTab: 'You signed out in another tab.',
 } as const
 
 /** Sign-in refusals that the page treats specially. */

@@ -39,6 +39,14 @@ class ChangePasswordRequest(ApiModel):
     new_password: str = Field(min_length=1, max_length=_MAX_PASSWORD)
 
 
+class SessionTimes(ApiModel):
+    """When the current session ends: `idleExpiresAt` if unused (a refresh moves it), and
+    `expiresAt` at the latest, from sign-in. It ends at whichever comes first."""
+
+    idle_expires_at: datetime
+    expires_at: datetime
+
+
 class CurrentUser(ApiModel):
     id: int
     username: str
@@ -47,6 +55,7 @@ class CurrentUser(ApiModel):
     role: Role
     must_change_password: bool
     preferences: UserPreferences
+    session: SessionTimes
 
     @classmethod
     def of(cls, principal: Principal) -> "CurrentUser":
@@ -58,6 +67,9 @@ class CurrentUser(ApiModel):
             role=principal.role,
             must_change_password=principal.must_change_password,
             preferences=read_preferences(principal.preferences),
+            session=SessionTimes(
+                idle_expires_at=principal.idle_expires_at, expires_at=principal.expires_at
+            ),
         )
 
 

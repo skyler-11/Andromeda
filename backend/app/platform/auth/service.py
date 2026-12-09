@@ -88,6 +88,9 @@ class Principal:
     role: Role
     must_change_password: bool
     session_id: str
+    # When the session ends if unused (from its last refresh), and at the latest (from sign-in).
+    idle_expires_at: datetime
+    expires_at: datetime
     # The user's display preferences as stored JSON (see auth/preferences.py); None for defaults.
     preferences: str | None = None
 
@@ -104,7 +107,9 @@ def _unauthenticated(code: str = AuthErrorCodes.NOT_AUTHENTICATED) -> AppError:
     return AppError(401, message, code)
 
 
-def _principal(user: User, session_id: str) -> Principal:
+def _principal(
+    user: User, session_id: str, idle_expires_at: datetime, expires_at: datetime
+) -> Principal:
     return Principal(
         user_id=user.id,
         username=user.username,
@@ -113,6 +118,8 @@ def _principal(user: User, session_id: str) -> Principal:
         role=Role(user.role),
         must_change_password=user.must_change_password,
         session_id=session_id,
+        idle_expires_at=idle_expires_at,
+        expires_at=expires_at,
         preferences=user.preferences,
     )
 
@@ -204,7 +211,10 @@ class AuthService:
         self._audit(AuthAuditActions.LOGIN, user)
         self.repo.commit()
         self.log.info(AuthLogEvents.LOGIN_SUCCEEDED, user_id=user.id)
-        return _principal(user, session_id), self._tokens(user.id, session_id, refresh, now)
+        principal = _principal(
+            user, session_id, now + self._idle, now + self.runtime.session_lifetime
+        )
+        return principal, self._tokens(user.id, session_id, refresh, now)
 
     def _apply_gate(self, gate: Callable[[Role], None], user: User) -> None:
         try:
@@ -258,16 +268,17 @@ class AuthService:
                 auth_session.id, auth_session.refresh_hash, tokens.hash_token(new_refresh), now
             )
             self.repo.commit()
+            # Either way the session was just used: this request or a concurrent one rotated it.
+            principal = _principal(user, auth_session.id, now + self._idle, auth_session.expires_at)
             if not rotated:
                 # A concurrent request rotated it first; the browser already holds its cookies.
-                return _principal(user, auth_session.id), None
-            new_tokens = self._tokens(user.id, auth_session.id, new_refresh, now)
-            return _principal(user, auth_session.id), new_tokens
+                return principal, None
+            return principal, self._tokens(user.id, auth_session.id, new_refresh, now)
 
         if tokens.tokens_match(auth_session.previous_refresh_hash, refresh_token):
             grace = timedelta(seconds=self.runtime.settings.refresh_grace_seconds)
             if auth_session.rotated_at is not None and now - auth_session.rotated_at <= grace:
-                return _principal(user, auth_session.id), None
+                return self._session_principal(user, auth_session), None
             # An old token reappeared after the grace window: assume it was stolen.
             self._audit(AuthAuditActions.REFRESH_REUSE, user, "failure")
             self._revoke(auth_session.id, now)
@@ -281,9 +292,16 @@ class AuthService:
             raise _unauthenticated()
         return found
 
+    @property
+    def _idle(self) -> timedelta:
+        return timedelta(minutes=self.runtime.settings.session_idle_minutes)
+
+    def _session_principal(self, user: User, auth_session: AuthSession) -> Principal:
+        idle_expires_at = auth_session.last_used_at + self._idle
+        return _principal(user, auth_session.id, idle_expires_at, auth_session.expires_at)
+
     def _expired(self, auth_session: AuthSession, now: datetime) -> bool:
-        idle = timedelta(minutes=self.runtime.settings.session_idle_minutes)
-        return now >= auth_session.expires_at or now - auth_session.last_used_at > idle
+        return now >= auth_session.expires_at or now - auth_session.last_used_at > self._idle
 
     def _revoke(self, session_id: str, now: datetime) -> None:
         self.repo.revoke_session(session_id, now)
@@ -323,7 +341,7 @@ class AuthService:
             raise _unauthenticated()
         if now >= auth_session.expires_at:
             raise _unauthenticated(AuthErrorCodes.SESSION_EXPIRED)
-        return _principal(user, auth_session.id)
+        return self._session_principal(user, auth_session)
 
     def verify_csrf(self, session_id: str, header: str | None) -> None:
         expected = tokens.csrf_token(self.runtime.secret, session_id)
@@ -334,7 +352,7 @@ class AuthService:
         found = self.repo.session_with_user(principal.session_id)
         if found is None:
             raise _unauthenticated()
-        user = found[1]
+        auth_session, user = found
         if not passwords.verify_password(user.password_hash, current):
             raise AppError(
                 400, AuthErrorMessages.WRONG_CURRENT_PASSWORD, AuthErrorCodes.WRONG_CURRENT_PASSWORD
@@ -356,7 +374,7 @@ class AuthService:
         self.repo.commit()
         self.log.info(AuthLogEvents.PASSWORD_CHANGED, user_id=user.id)
         # The bulk update above also synchronized this loaded user object.
-        return _principal(user, principal.session_id)
+        return self._session_principal(user, auth_session)
 
     def _tokens(self, user_id: int, session_id: str, refresh: str, now: datetime) -> SessionTokens:
         ttl = timedelta(minutes=self.runtime.settings.access_token_minutes)

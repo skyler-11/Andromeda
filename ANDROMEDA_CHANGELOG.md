@@ -11,6 +11,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- The current user now includes `session: {idleExpiresAt, expiresAt}`, the deadlines of the session
+  making the request, so the web UI can warn before a session ends.
+- Session expiry warning in the web UI. Two minutes (`SESSION_WARNING_LEAD_SECONDS`) before the
+  session ends, a dialog counts down the time left:
+  - **Stay signed in** refreshes the session through the client's shared single-flight refresh.
+  - When the absolute limit binds, the dialog says the session cannot be extended and when it
+    ends.
+  - At the deadline the tab ends the session itself and shows sign-in with "Your session has
+    ended."
+  - Every successful refresh, including the automatic one on an expired access token, updates the
+    deadlines.
+- Cross-tab sign-in sync (`platform/auth/crossTab.ts`: `BroadcastChannel`, or `storage` events where
+  that is missing). Signing out in one tab signs out the others, with "You signed out in another
+  tab." on sign-in. A sign-in moves waiting tabs into the app. A different user signing in elsewhere
+  resets the tab and its query cache. Refreshes keep the warning in every tab accurate. Messages
+  carry only the user ID and the session deadlines.
 - Admin user-management API with bounded pagination and search, role-scoped access, account
   creation, profile/role/active updates, unlock, temporary-password reset and last-active-superadmin
   protection. Account deactivation and password reset revoke existing sessions.
@@ -288,6 +304,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The landing page at `/welcome` is on by default, with neutral sample content in `LANDING`
+  (`frontend/src/app/brand.ts`). A signed-out `/` and a deliberate sign-out now land there. Set
+  `LANDING = null` to go straight to sign-in as before. `SessionExpiryWarning` gains `extendable`,
+  `endsAt`, `onDismiss`, `pending` and `error`, and is now wired into the app.
 - The top bar follows the personal accent: the bar keeps the brand navy start and middle, and its
   far end becomes a dark shade of the Personalize accent (corrected so white text keeps at least
   4.5:1); with Brand it keeps the brand stops.

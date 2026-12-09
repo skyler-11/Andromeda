@@ -22,7 +22,20 @@ there; then sign in with it.
 ## Signing out
 
 Choose **Sign out** in the account menu. On a shared or public computer, always sign out when you
-are done. Sessions also end by themselves after a period without activity.
+are done. Signing out in one browser tab signs you out in all of the app's tabs in that browser,
+and signing in in one tab signs in the others.
+
+## When your session ends
+
+Sessions end by themselves after a period without activity, and in any case some days after you
+signed in. Two minutes before that, a message counts down the time left:
+
+- Choose **Stay signed in** to carry on. Using the app also keeps you signed in.
+- If the message says the session **cannot be extended**, it has reached its time limit. Save your
+  work and sign in again when it ends.
+
+When a session has ended, the sign-in page says so. Sign in again to continue; you return to the
+page you were on.
 
 ## When something goes wrong
 

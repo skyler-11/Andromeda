@@ -22,11 +22,20 @@ export async function signInAsAdmin(page: Page) {
   await expect(navLink(page, 'Users')).toBeVisible()
 }
 
+/**
+ * Where a signed-out visit to `/` and a deliberate sign-out land: the landing page (on by default,
+ * `LANDING` in frontend/src/app/brand.ts), whose "Sign in" is a link to the form.
+ */
+export async function expectSignedOutHome(page: Page) {
+  await expect(page).toHaveURL(/\/welcome$/)
+  await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible()
+}
+
 /** The CLI-created administrator's display name is its username. */
 export async function signOut(page: Page, displayName = ADMIN.username) {
   await page.getByRole('button', { name: displayName, exact: true }).click()
   await page.getByRole('menuitem', { name: 'Sign out' }).click()
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+  await expectSignedOutHome(page)
 }
 
 /** Unique per run, so tests never depend on data left by an earlier test. */

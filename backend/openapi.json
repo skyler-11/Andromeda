@@ -717,6 +717,9 @@
           "role": {
             "$ref": "#/components/schemas/Role"
           },
+          "session": {
+            "$ref": "#/components/schemas/SessionTimes"
+          },
           "username": {
             "title": "Username",
             "type": "string"
@@ -729,7 +732,8 @@
           "email",
           "role",
           "mustChangePassword",
-          "preferences"
+          "preferences",
+          "session"
         ],
         "title": "CurrentUser",
         "type": "object"
@@ -2385,6 +2389,27 @@
           "current"
         ],
         "title": "SessionInfo",
+        "type": "object"
+      },
+      "SessionTimes": {
+        "description": "When the current session ends: `idleExpiresAt` if unused (a refresh moves it), and\n`expiresAt` at the latest, from sign-in. It ends at whichever comes first.",
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "title": "Expiresat",
+            "type": "string"
+          },
+          "idleExpiresAt": {
+            "format": "date-time",
+            "title": "Idleexpiresat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idleExpiresAt",
+          "expiresAt"
+        ],
+        "title": "SessionTimes",
         "type": "object"
       },
       "SignalsOut": {

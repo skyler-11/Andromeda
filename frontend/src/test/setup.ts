@@ -5,6 +5,8 @@ import { afterEach, vi } from 'vitest'
 
 import { resetErrorReporting } from '@/platform/errors/reporting'
 
+import { closeAllBroadcastChannels, FakeBroadcastChannel } from './broadcastChannel'
+
 // jsdom has no ResizeObserver; Headless UI uses it to track menu anchors. Every supported browser has it.
 class NoopResizeObserver {
   observe() {}
@@ -12,6 +14,8 @@ class NoopResizeObserver {
   disconnect() {}
 }
 globalThis.ResizeObserver ??= NoopResizeObserver
+
+globalThis.BroadcastChannel = FakeBroadcastChannel as unknown as typeof BroadcastChannel
 
 // jsdom has no Web Animations API. Headless UI waits for CSS transitions through it (menus and
 // dialogs animate in and out); with none running, transitions finish on the next frames.
@@ -23,6 +27,7 @@ configure({ asyncUtilTimeout: 4000 })
 
 afterEach(() => {
   cleanup()
+  closeAllBroadcastChannels()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   window.history.pushState({}, '', '/')

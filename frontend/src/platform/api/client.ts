@@ -3,6 +3,10 @@ import createClient from 'openapi-fetch'
 import type { components, paths } from './schema.gen'
 
 export type ErrorEnvelope = components['schemas']['ErrorEnvelope']
+type RefreshedUser = components['schemas']['CurrentUser']
+
+/** What a refresh did: extended the session, found it gone (401), or failed otherwise (network, 429, 5xx). */
+export type RefreshOutcome = 'refreshed' | 'ended' | 'failed'
 
 export class ApiError extends Error {
   readonly status: number
@@ -44,8 +48,9 @@ const LOGIN_PATH = '/api/v1/auth/login'
 const NO_CSRF_PATHS = new Set(['/api/v1/auth/password-link/inspect', '/api/v1/auth/password-link/complete'])
 
 let csrf: CsrfConfig | undefined
-let refreshing: Promise<boolean> | undefined
+let refreshing: Promise<RefreshOutcome> | undefined
 const sessionEndedListeners = new Set<() => void>()
+const refreshedListeners = new Set<(user: RefreshedUser) => void>()
 const maintenanceListeners = new Set<(message: string) => void>()
 const connectionListeners = new Set<() => void>()
 
@@ -63,6 +68,15 @@ export function configureCsrf(config: CsrfConfig | undefined): void {
 export function onSessionEnded(listener: () => void): () => void {
   sessionEndedListeners.add(listener)
   return () => sessionEndedListeners.delete(listener)
+}
+
+/**
+ * Called after every successful refresh, automatic or explicit, with the current user the server
+ * returned (including the session's new deadlines).
+ */
+export function onSessionRefreshed(listener: (user: RefreshedUser) => void): () => void {
+  refreshedListeners.add(listener)
+  return () => refreshedListeners.delete(listener)
 }
 
 /** Called when the server answers 503 `MAINTENANCE`; the message is the administrator's text. */
@@ -126,16 +140,39 @@ async function errorCodeOf(response: Response): Promise<string | undefined> {
   return isErrorEnvelope(body) ? body.error.errorCode : undefined
 }
 
-/** One refresh at a time: concurrent expired requests share it. */
-function refreshSession(): Promise<boolean> {
+function isRefreshedUser(value: unknown): value is RefreshedUser {
+  const session = (value as { session?: { idleExpiresAt?: unknown; expiresAt?: unknown } } | null)?.session
+  return typeof (value as { id?: unknown } | null)?.id === 'number' && typeof session?.idleExpiresAt === 'string' && typeof session.expiresAt === 'string'
+}
+
+async function refreshOutcome(response: Response): Promise<RefreshOutcome> {
+  if (!response.ok) return response.status === 401 ? 'ended' : 'failed'
+  const body: unknown = await response.json().catch(() => undefined)
+  const user = (body as { data?: unknown } | undefined)?.data
+  if (isRefreshedUser(user)) refreshedListeners.forEach((listener) => listener(user))
+  return 'refreshed'
+}
+
+/** One refresh at a time: concurrent expired requests and "Stay signed in" share it. */
+function refreshSession(): Promise<RefreshOutcome> {
   refreshing ??= globalThis
     .fetch(withCsrf(new Request(`${apiOrigin()}${REFRESH_PATH}`, { method: 'POST' })))
-    .then((response) => response.ok)
-    .catch(() => false)
+    .then(refreshOutcome)
+    .catch((): RefreshOutcome => 'failed')
     .finally(() => {
       refreshing = undefined
     })
   return refreshing
+}
+
+/**
+ * Refresh the session now (e.g. "Stay signed in"), sharing any refresh already running. A 401
+ * means the session is gone, so session-ended listeners are told; other failures are only returned.
+ */
+export async function extendSession(): Promise<RefreshOutcome> {
+  const outcome = await refreshSession()
+  if (outcome === 'ended') sessionEndedListeners.forEach((listener) => listener())
+  return outcome
 }
 
 async function send(request: Request): Promise<Response> {
@@ -147,7 +184,7 @@ async function send(request: Request): Promise<Response> {
   }
 
   const errorCode = await errorCodeOf(response)
-  if (!request.signal.aborted && errorCode === 'ACCESS_TOKEN_EXPIRED' && (await refreshSession())) {
+  if (!request.signal.aborted && errorCode === 'ACCESS_TOKEN_EXPIRED' && (await refreshSession()) === 'refreshed') {
     response = await fetchReporting(withCsrf(retry))
   }
   if (response.status === 401 && !request.signal.aborted) {

@@ -38,7 +38,7 @@ function ReadyApp({ meta, catalog, landing }: ReadyAppProps) {
   }, [router])
   return (
     <MaintenanceProvider initial={meta.maintenance}>
-      <AuthProvider>
+      <AuthProvider appKey={meta.shortName}>
         <PreferencesProvider>
           <SessionQueryProvider>
             <ReconnectingBanner />

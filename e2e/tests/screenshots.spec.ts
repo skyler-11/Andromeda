@@ -142,6 +142,11 @@ for (const theme of ['dark', 'light'] as const) {
         await page.goto('/')
         await page.getByRole('button', { name: ADMIN.username, exact: true }).click()
         await page.getByRole('menuitem', { name: 'Sign out' }).click()
+        // Sign-out lands on the landing page; the screenshot is of the sign-in form itself.
+        await expect(page).toHaveURL(/\/welcome$/)
+        await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible()
+        await shot(width, '00-landing', false)
+        await page.goto('/login')
         await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
         await shot(width, '01-sign-in', false)
         await page.getByLabel('Username').fill(ADMIN.username)

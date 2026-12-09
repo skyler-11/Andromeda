@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { RECONNECT_POLL_MS } from '@/platform/connection/connection.hook'
 import { MAINTENANCE_POLL_MS } from '@/platform/maintenance/maintenance.hook'
-import { envelope, errorResponse, HOME_HEADING, metaEnvelope, SIGN_IN_HEADING, stubApi, testUser } from '@/test/api'
+import { findSignedOutHome } from '@/test/account'
+import { envelope, errorResponse, HOME_HEADING, metaEnvelope, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
 
@@ -96,7 +97,7 @@ describe('maintenance mode', () => {
       },
     })
     await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
-    expect(await screen.findByRole('heading', { name: SIGN_IN_HEADING })).toBeInTheDocument()
+    expect(await findSignedOutHome()).toBeInTheDocument()
     expect(signedOut).toBe(true)
   })
 

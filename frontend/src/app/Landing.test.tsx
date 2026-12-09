@@ -10,7 +10,7 @@ import { signOutFromAccountMenu } from '@/test/account'
 import { envelope, errorResponse, HOME_HEADING, metaEnvelope, SIGN_IN_HEADING, stubApi, testUser } from '@/test/api'
 
 import { App } from './App'
-import { SIGN_IN_TILES } from './brand'
+import { LANDING as BRAND_LANDING, SIGN_IN_TILES } from './brand'
 
 // The template's own changelog has no releases; the landing page reads the made-up history.
 vi.mock('virtual:app-changelog', () => ({
@@ -60,7 +60,7 @@ async function signIn() {
   await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 }
 
-describe('without a landing page (the default)', { timeout: 20000 }, () => {
+describe('without a landing page (LANDING = null)', { timeout: 20000 }, () => {
   it('sends a signed-out visit to / to sign-in, with no link to a landing page', async () => {
     open('/', null)
     expect(await screen.findByRole('heading', { name: SIGN_IN_HEADING })).toBeInTheDocument()
@@ -78,6 +78,20 @@ describe('without a landing page (the default)', { timeout: 20000 }, () => {
   it('shows the not-found page at /welcome when signed in', async () => {
     open('/welcome', null, { signedIn: true })
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+  })
+})
+
+describe('the template default', { timeout: 20000 }, () => {
+  it('ships with the sample landing page on, without release notes', async () => {
+    expect(BRAND_LANDING).not.toBeNull()
+    window.history.pushState({}, '', '/')
+    stubSession()
+    render(<App />)
+    expect(
+      await screen.findByRole('heading', { level: 1, name: BRAND_LANDING?.headline }, { timeout: 10000 }),
+    ).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/welcome')
+    expect(screen.queryByRole('list', { name: 'Highlights of the latest release' })).not.toBeInTheDocument()
   })
 })
 

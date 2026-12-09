@@ -6,7 +6,7 @@ import { ApiError } from '@/platform/api/client'
 import { MAINTENANCE_CODE } from '@/platform/maintenance/maintenance.messages'
 import { MaintenanceSignInNotice } from '@/platform/maintenance/Maintenance.view'
 import { Loading } from '@/platform/pages/pages.view'
-import { Button, cn, Field, Input } from '@/platform/ui'
+import { Alert, Button, cn, Field, Input } from '@/platform/ui'
 
 import { useAuth } from './auth.hook'
 import { SIGN_IN_ERROR_CODES, SIGN_IN_TEXT as TEXT } from './auth.messages'
@@ -91,6 +91,8 @@ export function SignInPage({ appName, tiles, aboutPath }: SignInPageProps) {
   }
 
   const waiting = waitSeconds > 0
+  const reason = state.status === 'signedOut' ? state.reason : 'none'
+  const notice = reason === 'ended' ? TEXT.ended : reason === 'other-tab' ? TEXT.otherTab : null
   return (
     <AuthLayout appName={appName} tiles={tiles}>
       <AuthHeading title={TEXT.title} subtitle={TEXT.subtitle(appName)} help={TEXT.help} />
@@ -100,6 +102,11 @@ export function SignInPage({ appName, tiles, aboutPath }: SignInPageProps) {
         onAnimationEnd={() => setShaking(false)}
         className={cn('space-y-5', shaking && 'motion-safe:animate-shake')}
       >
+        {notice && !failure && (
+          <Alert tone="info" role="status">
+            {notice}
+          </Alert>
+        )}
         <MaintenanceSignInNotice showMessage={!refusedForMaintenance} />
         <FormError failure={failure} />
         <Field label={TEXT.username} id="username">

@@ -338,7 +338,10 @@ providers (Keycloak, LDAP) are planned as optional modules.
 | `POST /api/v1/admin/users/{user_id}/sessions/revoke` | `ADMIN` or `SUPER_ADMIN` + CSRF | Sign that user out everywhere; returns `{count}` |
 
 Usernames are trimmed and case-insensitive. The current user is
-`{id, username, displayName, email, role, mustChangePassword, preferences}`.
+`{id, username, displayName, email, role, mustChangePassword, preferences, session}`.
+
+`session` is `{idleExpiresAt, expiresAt}` (UTC) for the session making the request: when it ends
+if it is not refreshed, and when it ends regardless (see Sessions and refresh).
 
 `preferences` is `{theme, accent, customAccent, layout, density}`, saved on the account so it follows the
 user to other devices. `PUT /api/v1/auth/preferences` (signed in + CSRF) replaces it and returns
@@ -420,7 +423,13 @@ change user state. Login relies on the JSON body plus `SameSite=Strict`.
 ### Sessions and refresh
 
 - Idle timeout `AUTH_SESSION_IDLE_MINUTES` (480) is measured from the last refresh; absolute
-  lifetime `AUTH_SESSION_ABSOLUTE_HOURS` (168) from login. Neither is extended by normal requests.
+  lifetime `AUTH_SESSION_ABSOLUTE_HOURS` (168) from login. Requests themselves extend neither; only
+  a refresh moves the idle deadline, including the client's automatic refresh when the access
+  token expires, so a user who keeps working (or a tab that keeps polling) stays signed in.
+- The current user's `session` reports both deadlines. `idleExpiresAt` moves on every refresh;
+  `expiresAt` never moves. To keep a session alive (for example from an expiry warning), the client
+  calls `/auth/refresh`, which returns the current user with the new deadlines. When `expiresAt` is
+  not later than `idleExpiresAt`, refreshing cannot extend the session.
 - On `401 ACCESS_TOKEN_EXPIRED` the client calls `/auth/refresh` once (single-flight across
   concurrent requests) and retries the original request. Any other 401 means "sign in again".
 - Concurrent refreshes from several tabs are safe: a refresh token replaced within the last
