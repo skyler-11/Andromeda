@@ -20,6 +20,13 @@ dependencies (`cd frontend && npm ci`).
   earlier runs' databases. The build uses the test changelog
   (`frontend/src/test/fixtures/CHANGELOG.fixture.md`, through `APP_CHANGELOG_FILE`), so What's new
   has releases to test.
+- `tests/a11y.spec.ts` scans the key pages with axe-core (WCAG 2.0 and 2.1, levels A and AA) in
+  the light and the dark theme. A "serious" or "critical" violation fails the test; "minor" and
+  "moderate" ones are printed and attached to the report. Run it alone with
+  `npx playwright test a11y`. Fix the page rather than the scan: exclude an element only with a
+  comment explaining why axe is wrong about it. The Requests pages are skipped once the example
+  is removed. Automated rules catch only part of accessibility; keyboard and screen-reader
+  behaviour still need the other specs and manual checks.
 - `tests/screenshots.spec.ts` takes the design-review screenshots (light and dark, at 1440px,
   1920px and 390px). It is skipped unless `SCREENSHOTS_DIR` names an output folder:
   `$env:SCREENSHOTS_DIR = 'C:\temp\shots'; npx playwright test screenshots`.

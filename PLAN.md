@@ -124,9 +124,12 @@ do not authorize deployment to a real server or establish SQLite as a production
    6. Done: `README.md` and `docs/GETTING_STARTED.md`.
    7. Done: released `andromeda-v0.3.0` (tagged locally).
    8. Then: push to the user's private GitHub repository (after confirmation) and get CI green.
-5. Then step 4 (quality):
-   - a wider security test suite and checks on the built frontend;
-   - accessibility tests in the browser and a dependency-audit policy;
-   - a deploy checklist and a demo-data command.
+5. Step 4 (quality), implemented and locally verified:
+   - wider security tests and a built-frontend bundle check in CI;
+   - axe-core accessibility scans in light/dark themes, with serious and critical findings gated;
+   - weekly dependency audits and Dependabot, with documented exception policy;
+   - a Windows/IIS deploy checklist;
+   - an idempotent demo-data command and feature seeder hook, refused in production.
+   The workflow has not yet run on GitHub because no remote is configured.
 6. Still open: try email against the real SMTP relay; validate Oracle on a disposable instance;
    the Docker/Linux option; the remaining planned modules.

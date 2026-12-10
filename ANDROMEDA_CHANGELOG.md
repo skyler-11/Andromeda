@@ -16,6 +16,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   the console only. **Upgrading:** a deployment that never set `APP_LOG_DIR` now creates a `logs`
   folder in its working directory; the server process needs write access there.
 
+### Added
+
+- Wider security coverage for built frontend bundles, static-file traversal and cache/security
+  headers, API error disclosure, auth session fixation and log file boundaries. CI checks the
+  built frontend for source maps, secret-looking values, development/internal addresses and
+  markup blocked by the backend Content-Security-Policy.
+- Browser accessibility scans with axe-core for key screens in light and dark themes (WCAG 2.0
+  and 2.1 A/AA); serious and critical findings fail. Contrast and accessible-name issues found
+  by the scans are fixed.
+- A separate weekly and push/PR dependency-audit CI job, weekly Dependabot updates, and
+  `SECURITY.md` covering reporting and time-limited, reviewed audit exceptions.
+- `docs/deploy-checklist.md` for Windows/IIS installation, update, verification and rollback.
+- `uv run python -m app.manage seed-demo` creates synthetic demo accounts and feature-provided
+  sample data. It requires the database at the latest migration, refuses production, prompts for
+  a shared password, preserves existing accounts, and rolls back if a seeder fails. The Requests
+  example contributes sample requests in every status.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

@@ -77,6 +77,8 @@ The full list is in [AGENTS.md](AGENTS.md#commands). The most used:
 | [CONTRACT.md](CONTRACT.md) | The API between backend and frontend |
 | [docs/frontend-design-system.md](docs/frontend-design-system.md) | Components, tokens, branding, adding a feature in the UI |
 | [docs/windows-iis-deployment.md](docs/windows-iis-deployment.md) | Deploying on Windows Server behind IIS |
+| [docs/deploy-checklist.md](docs/deploy-checklist.md) | Before, during, verify and rollback for Windows/IIS releases |
+| [SECURITY.md](SECURITY.md) | Vulnerability reporting, dependency audits and Dependabot |
 | [docs/RELEASING.md](docs/RELEASING.md) | Versions, changelogs and tags |
 | [IDENTITY.md](IDENTITY.md) | What Andromeda is, its principles and status |
 | [AGENTS.md](AGENTS.md) | Instructions for AI coding agents working in this repository |

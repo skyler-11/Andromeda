@@ -1,5 +1,5 @@
 /** Values shared with scripts/start-server.mjs through settings.json. Synthetic test data only. */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 import settings from '../settings.json' with { type: 'json' }
 
@@ -18,3 +18,6 @@ function storagePrefix(): string {
 }
 
 export const STORAGE_PREFIX = storagePrefix()
+
+/** False in apps created with tools/new_app.py --remove-requests, which deletes the example. */
+export const HAS_REQUESTS = existsSync(new URL('../../frontend/src/features/requests', import.meta.url))

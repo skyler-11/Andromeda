@@ -2,7 +2,8 @@
 
 Builds one self-contained release folder that runs on a Windows server either in a CMD window
 (**blackbox**) or as a **Windows service**, with IIS in front as a reverse proxy. The full guide
-is [docs/windows-iis-deployment.md](../docs/windows-iis-deployment.md).
+is [docs/windows-iis-deployment.md](../docs/windows-iis-deployment.md); use
+[docs/deploy-checklist.md](../docs/deploy-checklist.md) for every installation or update.
 
 ```text
 deploy/

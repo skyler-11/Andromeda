@@ -11,6 +11,9 @@ import { SYSTEM_TEXT } from './system.messages'
 const TEXT = SYSTEM_TEXT.logs
 const headClass = 'sticky top-0 z-10 h-control border-b border-border bg-surface px-[calc(var(--spacing-cell-x)-4px)] text-xs font-medium whitespace-nowrap text-fg-muted'
 const cellClass = 'px-[calc(var(--spacing-cell-x)-4px)] py-cell-y align-middle'
+/** Request IDs are shortened to this many characters in the table; the details show them whole. */
+const SHORT_ID = 12
+const shortId = (id: string) => id.slice(0, SHORT_ID)
 
 function Details({ entry }: { entry: LogEntry }) {
   const fields = Object.entries(entry.fields)
@@ -95,11 +98,13 @@ function LogRow({ entry, index, onRequestId }: { entry: LogEntry; index: number;
             <button
               type="button"
               onClick={() => onRequestId(entry.requestId ?? '')}
-              aria-label={TEXT.filterByRequest(entry.requestId)}
+              // The name holds the ID as shown, so speech users can say what they see; the full
+              // ID is the title (the description).
+              aria-label={TEXT.filterByRequest(shortId(entry.requestId))}
               title={entry.requestId}
               className="rounded-sm font-mono text-code text-accent underline-offset-2 hover:underline"
             >
-              {entry.requestId.length > 12 ? `${entry.requestId.slice(0, 12)}…` : entry.requestId}
+              {entry.requestId.length > SHORT_ID ? `${shortId(entry.requestId)}…` : entry.requestId}
             </button>
           ) : (
             <span className="text-fg-muted">{SYSTEM_TEXT.errors.none}</span>

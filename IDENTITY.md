@@ -173,7 +173,11 @@ Built and tested (backend, frontend unit and Playwright end-to-end tests, run lo
   "What's new" viewer.
 - **Modules:** `audit` and `email`, each tested on and off.
 - **Enforcement:** import boundaries, API-type drift, lint, types and a size-warning script, in a
-  GitHub Actions workflow.
+  GitHub Actions workflow; dependency audits and a built-frontend security check are also
+  configured in CI.
+- **Quality:** wider backend security tests, axe-core browser scans for key pages in light and
+  dark themes, weekly dependency audits/Dependabot, a Windows/IIS deploy checklist, and an
+  idempotent demo-data command with a feature seeder hook.
 - **Adoption:** a removable "Requests" example feature, `tools/new_app.py`, `README.md` and
   `docs/GETTING_STARTED.md`. The `template` remote update flow was proven locally with throwaway
   sample apps (Requests kept and removed): all checks passed and a template change merged without
@@ -183,7 +187,7 @@ Verified on the Windows test server: blackbox mode behind IIS with HTTPS, and II
 client address to the app.
 
 Not yet verified:
-- the CI workflow on GitHub;
+- the CI and audit workflows on GitHub (no remote is configured);
 - service mode;
 - Oracle against a real database, and email against a real SMTP relay;
 - the update flow with a hosted remote, and the deployment scripts with an app's own short name.
@@ -194,5 +198,4 @@ Not yet built:
 
 Next:
 1. Run CI on GitHub.
-2. Step 4 (quality): wider security and accessibility tests, a dependency-audit policy, a deploy
-   checklist and a demo-data command.
+2. Verify service mode, template updates with a hosted remote, Oracle and email as listed above.

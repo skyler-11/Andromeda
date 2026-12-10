@@ -11,9 +11,10 @@ a feature uses the platform without changing it.
 | API | `routes.py`, `schemas.py` | Thin routes, validated input, `canCancel`/`canDecide` hints for the UI |
 | Dashboard | `dashboard.py` | Contributing home-page cards through `Registrar.add_dashboard_cards` |
 | Account references | `repository.py`, `__init__.py` | `Registrar.add_user_reference`, so deleting an account that has requests anonymises it instead of removing the rows |
+| Demo data | `demo.py`, `__init__.py` | `Registrar.add_demo_seeder`: sample requests in every status for `python -m app.manage seed-demo`, added idempotently and within the feature's rules (no self-decision, rejections give a reason) |
 | Text | `constants.py` | Messages, error codes and audit action names kept out of the code |
 | Wiring | `__init__.py` | The one `register()` function `app/features/__init__.py` calls |
-| Tests | `backend/tests/features/test_requests.py` | Access rules, a concurrent-decision race, audit and email |
+| Tests | `backend/tests/features/test_requests.py` | Access rules, a concurrent-decision race, audit, email and the demo data |
 
 The API is described in `CONTRACT.md` §9a. The frontend half lives in
 `frontend/src/features/requests/`.
@@ -28,7 +29,8 @@ creates the app (the migration and contract steps only if `uv` and `npm` depende
 installed; otherwise it lists them). To remove the example by hand later:
 
 **Backend**
-1. Delete `backend/app/features/requests/` and `backend/tests/features/test_requests.py`.
+1. Delete `backend/app/features/requests/` and `backend/tests/features/test_requests.py`. Its
+   demo-data seeder is registered inside that folder, so `seed-demo` then simply adds no requests.
 2. In `backend/app/features/__init__.py`, remove `from app.features import requests` and the
    `requests.register(registrar)` line.
 3. In `backend/app/migrations/env.py`, remove `import app.features.requests.models`.

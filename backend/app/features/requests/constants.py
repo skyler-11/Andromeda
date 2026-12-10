@@ -8,6 +8,8 @@ DETAILS_MAX: Final = 4000
 NOTE_MAX: Final = 1000
 # Named in the audit event when requests keep a deleted account from being removed.
 USER_REFERENCE: Final = "requests"
+# Names this feature's part of the `seed-demo` report.
+DEMO_SEED: Final = "requests"
 
 
 class RequestStatus(StrEnum):
@@ -78,3 +80,8 @@ class RequestLogEvents:
     CREATED: Final = "request_created"
     DECIDED: Final = "request_decided"
     CANCELLED: Final = "request_cancelled"
+
+
+class RequestDemoText:
+    SUMMARY: Final = "added {added} sample requests ({kept} already present or skipped)"
+    SKIPPED: Final = "skipped: needs an active user and an active administrator"

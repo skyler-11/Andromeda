@@ -20,6 +20,10 @@ This is an operator procedure. Blackbox mode behind IIS with HTTPS has been veri
 test server; the service mode and the update procedure have not. See
 [Verification status](#verification-status).
 
+For each installation or update, work through the
+[deploy checklist](deploy-checklist.md): backups, migration and settings review, the
+deployment steps, verification and rollback.
+
 ## Prerequisites
 
 | Where | Needs |
@@ -260,7 +264,8 @@ that name.
 
 ## 5. Update and roll back
 
-Use the copy-over procedure:
+Use the copy-over procedure, with the [deploy checklist](deploy-checklist.md) for the checks
+before and after it:
 
 1. Stop the app: close the CMD window, or run `service.bat stop`.
 2. Back up `.env` and `secrets\`, keeping them access-controlled. Back up a non-SQLite database

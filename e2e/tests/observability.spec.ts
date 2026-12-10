@@ -60,7 +60,10 @@ test('System health → Logs follows the log live and exports lines', async ({ p
   expect(response.ok()).toBe(true)
   const line = page.getByRole('row').filter({ hasText: 'GET /api/v1/meta 200' })
   await expect(line).toHaveCount(1)
-  await expect(line.getByRole('button', { name: `Show only lines for request ${requestId}` })).toBeVisible()
+  // Named by the shortened ID the button shows; the full ID is its description.
+  const filter = line.getByRole('button', { name: `Show only lines for request ${requestId.slice(0, 12)}` })
+  await expect(filter).toBeVisible()
+  await expect(filter).toHaveAccessibleDescription(requestId)
 
   await page.getByRole('button', { name: 'Pause' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Live view status' })).toContainText('Paused')

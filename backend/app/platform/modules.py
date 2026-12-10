@@ -17,6 +17,7 @@ from app.platform.audit import AuditRecorder
 from app.platform.auth.references import UserReference, UserReferenceCheck
 from app.platform.constants import ModuleErrors
 from app.platform.dashboard import CardProvider
+from app.platform.demo import DemoSeed, DemoSeeder
 from app.platform.email import EmailSender
 from app.platform.ops.health import HealthCheck
 
@@ -38,6 +39,7 @@ class Registrar:
     email_sender: EmailSender | None = None
     dashboard_providers: list[CardProvider] = field(default_factory=list)
     user_references: list[UserReference] = field(default_factory=list)
+    demo_seeds: list[DemoSeed] = field(default_factory=list)
 
     def include_router(self, router: APIRouter, prefix: str = "") -> None:
         full_prefix = f"{self.api_prefix}{prefix}"
@@ -79,6 +81,14 @@ class Registrar:
         then anonymises it instead of removing the row while the check reports data.
         """
         self.user_references.append(UserReference(name, check))
+
+    def add_demo_seeder(self, name: str, seeder: DemoSeeder) -> None:
+        """Contribute sample data to `python -m app.manage seed-demo` (see platform/demo.py).
+
+        Seeders run in registration order, after the demo accounts exist, in one transaction.
+        They must be idempotent: skip what an earlier run added.
+        """
+        self.demo_seeds.append(DemoSeed(name, seeder))
 
 
 @dataclass(frozen=True)

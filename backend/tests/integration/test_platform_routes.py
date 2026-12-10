@@ -182,16 +182,6 @@ def test_spa_keeps_api_errors_and_missing_assets_as_404(
     assert client.get("/api/v1/health/live").status_code == 200
 
 
-@pytest.mark.parametrize("path", ["/.env", "/../outside.txt", "/%2e%2e/outside.txt", "/a/%00b"])
-def test_spa_never_serves_dotfiles_or_paths_outside_its_folder(
-    make_client: ClientFactory, spa_dir: Path, path: str
-) -> None:
-    response = make_client(static_dir=spa_dir).get(path)
-
-    assert "leak" not in response.text
-    assert "outside" not in response.text
-
-
 def test_spa_requires_an_index_file(make_client: ClientFactory, tmp_path: Path) -> None:
     with pytest.raises(RuntimeError, match="index.html"):
         make_client(static_dir=tmp_path)

@@ -6,25 +6,34 @@ uv run python -m app.manage create-superadmin --username admin --if-no-users
 uv run python -m app.manage unlock --username admin
 uv run python -m app.manage backup
 uv run python -m app.manage restore --name app-auto-20260101-020000.db   (app stopped)
+uv run python -m app.manage seed-demo   (development/test only; prompts for the demo password)
 """
 
 import argparse
 import getpass
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
+from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from app.main import create_app
 from app.platform.auth.constants import CliMessages
 from app.platform.auth.models import Role, User
 from app.platform.auth.passwords import hash_password
 from app.platform.auth.repository import AuthRepository
 from app.platform.auth.service import normalize_username
-from app.platform.database import Database
+from app.platform.constants import DemoText
+from app.platform.database import Database, utcnow
+from app.platform.demo import DemoReport, DemoSeed, DemoSeedError, get_demo_seeds, seed_demo
 from app.platform.ops.backup import BackupService, BackupUnavailableError, InvalidBackupError
 from app.platform.ops.constants import BackupCli
 from app.platform.settings import PlatformSettings
+
+MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 
 
 def create_superadmin(
@@ -133,6 +142,90 @@ def restore(settings: PlatformSettings, name: str, confirmed: bool) -> int:
     return 0
 
 
+def _migration_heads(settings: PlatformSettings) -> tuple[set[str], set[str]]:
+    """The database's current Alembic revisions and the latest ones in the code."""
+    latest = set(ScriptDirectory(str(MIGRATIONS_DIR)).get_heads())
+    database = Database(settings.database_url)
+    try:
+        with database.engine.connect() as connection:
+            current = set(MigrationContext.configure(connection).get_current_heads())
+    finally:
+        database.dispose()
+    return current, latest
+
+
+def _quiet(settings: PlatformSettings) -> PlatformSettings:
+    # The app is built only to collect registered seeders; keep its startup warnings (such as the
+    # development-only temporary sign-in key) off the report.
+    return settings.model_copy(update={"log_level": "ERROR", "log_dir": None})
+
+
+def _report_demo(report: DemoReport, seeds: Sequence[DemoSeed]) -> None:
+    out = sys.stdout.write
+    out(DemoText.HEADER_ACCOUNTS)
+    for account in report.created:
+        state = DemoText.STATE_ACTIVE
+        if not account.is_active:
+            state = DemoText.STATE_INACTIVE
+        elif account.must_change_password:
+            state = DemoText.STATE_MUST_CHANGE
+        out(DemoText.CREATED.format(username=account.username, role=account.role, state=state))
+    for username in report.existing:
+        out(DemoText.EXISTING.format(username=username))
+    out(DemoText.HEADER_DATA)
+    if not seeds:
+        out(DemoText.NO_SEEDERS)
+    for name, summary in report.seeded:
+        out(DemoText.SEEDED.format(name=name, summary=summary))
+    out(DemoText.DONE)
+
+
+def seed_demo_data(
+    settings: PlatformSettings, password: str, seeds: Sequence[DemoSeed] | None = None
+) -> int:
+    """Create the demo accounts and every registered seeder's sample data, in one transaction."""
+    if seeds is None:
+        seeds = get_demo_seeds(create_app(_quiet(settings)))
+    database = Database(settings.database_url)
+    try:
+        with database.session_factory() as session:
+            report = seed_demo(session, password, seeds, utcnow())
+            session.commit()
+    except DemoSeedError as exc:
+        sys.stderr.write(DemoText.FAILED.format(name=exc.name, error=exc))
+        return 1
+    except IntegrityError:
+        sys.stderr.write(DemoText.CONFLICT)
+        return 1
+    finally:
+        database.dispose()
+    _report_demo(report, seeds)
+    return 0
+
+
+def seed_demo_command(settings: PlatformSettings, from_stdin: bool) -> int:
+    if settings.environment == "production":
+        sys.stderr.write(DemoText.PRODUCTION)
+        return 2
+    current, latest = _migration_heads(settings)
+    if current != latest:
+        sys.stderr.write(
+            DemoText.NOT_AT_HEAD.format(
+                current=", ".join(sorted(current)) or DemoText.NO_REVISION,
+                latest=", ".join(sorted(latest)),
+            )
+        )
+        return 2
+    password = _read_password(from_stdin)
+    if password is None:
+        return 2
+    min_length = settings.auth.password_min_length
+    if len(password) < min_length:
+        sys.stderr.write(CliMessages.TOO_SHORT.format(min_length=min_length))
+        return 2
+    return seed_demo_data(settings, password)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.manage")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -155,9 +248,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     restore_parser.add_argument("--name", required=True, help="A file name from the backups folder")
     restore_parser.add_argument("--yes", action="store_true", help="Do not ask for confirmation")
+    seed_parser = commands.add_parser(
+        "seed-demo",
+        help="Add made-up demo accounts and sample data (refused in production; safe to rerun)",
+    )
+    seed_parser.add_argument(
+        "--password-stdin", action="store_true", help="Read the shared demo password from stdin"
+    )
     args = parser.parse_args(argv)
 
     settings = PlatformSettings()
+    if args.command == "seed-demo":
+        return seed_demo_command(settings, args.password_stdin)
     if args.command == "unlock":
         return unlock(settings, args.username)
     if args.command == "backup":

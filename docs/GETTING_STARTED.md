@@ -81,6 +81,15 @@ npm run dev
 Open the address Vite prints (by default `http://localhost:5173`) and sign in as `admin`. Vite
 forwards `/api` to the backend on port 8000.
 
+**Optional: demo data.** To try the screens with something in them, run
+`uv run python -m app.manage seed-demo` in `backend` (after `alembic upgrade head`). It asks for
+one password (same rules as above; `--password-stdin` reads it from a pipe) and creates made-up
+accounts that all use it: two administrators (`demo.admin`, `demo.reviewer`), several users, one
+that must change its password (`demo.newcomer`) and one inactive (`demo.former`), all with
+`@example.com` addresses. Features add their own sample data, such as a few requests in each
+status. Running it again adds nothing and changes no existing account. It refuses to run when
+`APP_ENVIRONMENT=production`; never use it on a database with real users.
+
 `.env` is local and never committed. Without `AUTH_SECRET_KEY`, development uses a random key, so
 every backend restart signs everyone out; to avoid that, generate one with
 `uv run python -c "import secrets; print(secrets.token_urlsafe(48))"` and put it in `.env`.

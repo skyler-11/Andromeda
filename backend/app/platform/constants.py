@@ -78,6 +78,37 @@ class EmailErrors:
     SUBJECT_LENGTH: Final = "An email subject must be 1 to {limit} characters"
 
 
+class DemoText:
+    """Output of `python -m app.manage seed-demo`."""
+
+    PRODUCTION: Final = (
+        "seed-demo refuses to run when APP_ENVIRONMENT is production: demo accounts share one "
+        "known password\n"
+    )
+    NOT_AT_HEAD: Final = (
+        "The database is not at the latest migration (current: {current}, latest: {latest}).\n"
+        "Run `uv run alembic upgrade head` in backend/ first.\n"
+    )
+    NO_REVISION: Final = "none"
+    SEED_FAILED: Final = "{kind}: {detail}"
+    FAILED: Final = "Demo data '{name}' failed, so nothing was saved: {error}\n"
+    CONFLICT: Final = (
+        "Another change to the same accounts happened at the same time; run it again\n"
+    )
+    CREATED: Final = "  created  {username:<16} {role:<11} {state}\n"
+    EXISTING: Final = "  kept     {username:<16} (already exists; left unchanged)\n"
+    SEEDED: Final = "  {name}: {summary}\n"
+    HEADER_ACCOUNTS: Final = "Demo accounts:\n"
+    HEADER_DATA: Final = "Sample data:\n"
+    NO_SEEDERS: Final = "  (no feature or module registered sample data)\n"
+    DONE: Final = (
+        "Done. New accounts use the password you entered; nothing was printed or logged.\n"
+    )
+    STATE_ACTIVE: Final = "active"
+    STATE_INACTIVE: Final = "inactive (cannot sign in)"
+    STATE_MUST_CHANGE: Final = "must change password at first sign-in"
+
+
 class LogEvents:
     STARTUP: Final = "app_startup"
     SHUTDOWN: Final = "app_shutdown"

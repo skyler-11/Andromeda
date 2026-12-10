@@ -215,7 +215,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
         data-selected={selected || undefined}
         className={cn(
           'h-row border-t border-border transition-colors first:border-t-0',
-          selected ? 'bg-accent-quiet' : 'hover:bg-row-hover',
+          // Muted cell text is too faint on the accent tint (under 4.5:1 in dark mode): lift it.
+          selected ? 'bg-accent-quiet [&_.text-fg-muted]:text-fg' : 'hover:bg-row-hover',
           reveal && 'animate-row-enter',
         )}
         // Virtual rows have one fixed height, so offsets stay exact without measuring each row.

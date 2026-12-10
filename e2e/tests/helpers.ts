@@ -58,6 +58,15 @@ export async function createUserViaApi(page: Page, username: string, displayName
   expect(response.status(), await response.text()).toBe(201)
 }
 
+/** A JSON call with the signed-in session's CSRF token, as the app makes it; resolves to `data`. */
+export async function callApi(page: Page, method: 'POST' | 'PUT', path: string, data: unknown) {
+  const meta = (await (await page.request.get('/api/v1/meta')).json()).data
+  const csrf = (await page.context().cookies()).find((cookie) => cookie.name === meta.auth.csrfCookie)?.value ?? ''
+  const response = await page.request.fetch(path, { method, headers: { [meta.auth.csrfHeader]: csrf }, data })
+  expect(response.ok(), await response.text()).toBe(true)
+  return (await response.json()).data
+}
+
 /** First sign-in of a user created with a temporary password: replace it and reach the app. */
 export async function signInFirstTime(page: Page, username: string, displayName: string, temporary: string, chosen: string) {
   await signIn(page, username, temporary)

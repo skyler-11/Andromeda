@@ -30,7 +30,8 @@ export function SessionRow({ session, action }: SessionRowProps) {
             </Badge>
           )}
         </p>
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-muted">
+        {/* Muted text is too faint on the accent tint (under 4.5:1 in dark mode). */}
+        <p className={cn('flex flex-wrap gap-x-4 gap-y-1 text-sm', session.current ? 'text-fg' : 'text-fg-muted')}>
           <span>{session.ipAddress ?? TEXT.unknownAddress}</span>
           <span>
             {TEXT.lastActive}{' '}

@@ -8,11 +8,14 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from app.features.requests.constants import RequestStatus
+from app.features.requests.models import Request
 from app.modules.audit import AUDIT
 from app.modules.email import EMAIL
 from app.modules.email.models import OutboxEmail
-from app.platform.auth.models import Role
-from tests.helpers import add_user, csrf, error_code, https_client, login
+from app.platform.auth.models import Role, User
+from app.platform.demo import seed_demo
+from tests.helpers import PASSWORD, FakeClock, add_user, csrf, error_code, https_client, login
 from tests.integration.test_email_module import SMTP_ENV
 
 ClientFactory = Callable[..., TestClient]
@@ -175,3 +178,48 @@ def test_input_is_validated(client: TestClient) -> None:
     for body in ({"title": "   "}, {"title": "x" * 201}, {"title": "Ok", "category": "holiday"}):
         assert alice.post(REQUESTS, json=body, headers=csrf(alice)).status_code == 422
     assert alice.get(REQUESTS, params={"scope": "everyone"}).status_code == 422
+
+
+def _seed_demo(client: TestClient, clock: FakeClock) -> str:
+    app: Any = client.app
+    seeds = [seed for seed in app.state.demo_seeds if seed.name == "requests"]
+    with app.state.database.session_factory() as session:
+        report = seed_demo(session, PASSWORD, seeds, clock())
+        session.commit()
+    [(_, summary)] = report.seeded
+    return summary
+
+
+def test_demo_seeder_adds_requests_in_every_status_within_the_rules(
+    client: TestClient, clock: FakeClock
+) -> None:
+    assert _seed_demo(client, clock).startswith("added 9 ")
+    assert _seed_demo(client, clock).startswith("added 0 ")
+
+    app: Any = client.app
+    with app.state.database.session_factory() as session:
+        rows = session.scalars(select(Request)).all()
+        roles = {user.id: user.role for user in session.scalars(select(User))}
+        inactive = {user.id for user in session.scalars(select(User)) if not user.is_active}
+    assert len(rows) == 9
+    assert {row.status for row in rows} == {status.value for status in RequestStatus}
+    for row in rows:
+        assert row.requester_id not in inactive
+        assert row.created_at <= row.updated_at <= clock()
+        decided = row.status in ("approved", "rejected")
+        assert (row.decided_by_id is not None) is decided
+        if decided:
+            assert row.decided_by_id != row.requester_id
+            assert roles[row.decided_by_id] in ("ADMIN", "SUPER_ADMIN")
+            assert row.decided_at is not None and row.created_at < row.decided_at
+        if row.status == "rejected":
+            assert row.decision_note
+    # The API agrees: a reviewer sees them all and may decide on others' pending requests only.
+    admin = https_client(client.app)
+    assert login(admin, "demo.admin").status_code == 200
+    listed = admin.get(REQUESTS, params={"scope": "all", "pageSize": 50}).json()["data"]
+    assert listed["total"] == 9
+    pending = [item for item in listed["items"] if item["status"] == "pending"]
+    own = [item for item in pending if item["requester"]["username"] == "demo.admin"]
+    assert len(own) == 1 and own[0]["canDecide"] is False
+    assert all(item["canDecide"] for item in pending if item not in own)

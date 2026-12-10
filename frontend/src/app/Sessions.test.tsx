@@ -48,6 +48,9 @@ describe('signed-in devices page', () => {
     const other = item('Safari on iPhone')!
     expect(other).toHaveTextContent('10.0.0.9')
     expect(other).not.toHaveTextContent('This device')
+    // On this device's accent tint muted text would be under 4.5:1 (dark theme); e2e a11y.spec.ts measures it.
+    expect(within(current).getByText(/Last active/).parentElement).toHaveClass('text-fg')
+    expect(within(other).getByText(/Last active/).parentElement).toHaveClass('text-fg-muted')
   })
 
   it('signs out one other session and reloads the list', async () => {

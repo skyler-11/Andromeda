@@ -145,6 +145,8 @@ describe('user selection', () => {
     const bar = screen.getByRole('region', { name: 'Bulk actions' })
     expect(within(bar).getByText('1 selected')).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /Alex Example/ })).toHaveAttribute('data-selected', 'true')
+    // Muted cell text is lifted on the selected row's accent tint (contrast; e2e a11y.spec.ts measures it).
+    expect(screen.getByRole('row', { name: /Alex Example/ }).className).toContain('[&_.text-fg-muted]:text-fg')
     expect(screen.getByRole('row', { name: /alice/ })).not.toHaveAttribute('data-selected')
     await userEvent.click(all)
     expect(all).toBeChecked()

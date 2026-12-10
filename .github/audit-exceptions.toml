@@ -1,0 +1,15 @@
+# Accepted dependency-audit exceptions. Read by .github/scripts/audit_gate.py; policy in SECURITY.md.
+#
+# Add an entry only when an advisory cannot be fixed yet (no patched release, or the upgrade
+# needs work that is planned) AND the risk has been reviewed. Every field is required.
+# review_by is a TOML date at most 90 days ahead. After that date the entry stops applying and
+# the audit fails again, so it must be re-reviewed: fix the dependency, or renew with a new reason.
+# Delete the entry when the fix lands. Never record credentials or internal host names here.
+#
+# [[exception]]
+# id = "GHSA-xxxx-xxxx-xxxx"        # the ID the audit prints (GHSA-..., PYSEC-..., CVE-...)
+# ecosystem = "npm"                 # "npm" or "python"
+# package = "example-package"
+# reason = "Only reachable through the dev server, which never runs on a server; fixed upstream in 2.1, blocked by plugin X."
+# owner = "app owner or team"
+# review_by = 2027-03-01

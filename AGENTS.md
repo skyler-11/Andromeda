@@ -18,14 +18,17 @@ Entry point for any AI coding agent (Claude Code, GitHub Copilot, Codex, Cursor 
 | Task | Command (run from the folder shown) |
 | --- | --- |
 | Backend install | `backend`: `uv sync` |
-| Backend checks | `backend`: `uv run ruff check .` · `uv run lint-imports` · `uv run mypy` · `uv run pytest` |
+| Backend checks | `backend`: `uv run ruff check .` · `uv run ruff format --check .` · `uv run lint-imports` · `uv run mypy` · `uv run pytest` |
 | Backend dev server | `backend`: `uv run uvicorn app.main:create_app --factory --reload` |
 | Database migrations | `backend`: `uv run alembic upgrade head` · new revision: `uv run alembic revision --autogenerate -m "..."` · Oracle SQL for review: `uv run alembic upgrade head --sql` with `APP_DATABASE_URL=oracle+oracledb://` |
 | First administrator | `backend`: `uv run python -m app.manage create-superadmin --username admin` |
+| Demo data | `backend`: `uv run python -m app.manage seed-demo` (requires migrations at head; refused in production) |
 | Frontend install | `frontend`: `npm ci` |
 | Frontend checks | `frontend`: `npm run lint` · `npm run typecheck` · `npm test` · `npm run build` |
 | Frontend dev server | `frontend`: `npm run dev` (proxies `/api` to the backend on port 8000) |
-| End-to-end tests | `e2e`: `npm ci` · `npm run install-browsers` (once) · `npm test` (builds the frontend and starts the backend itself; see [e2e/README.md](e2e/README.md)) |
+| End-to-end tests | `e2e`: `npm ci` · `npm run install-browsers` (once) · `npm test` (builds the frontend and starts the backend itself; includes axe accessibility scans, alone: `npx playwright test a11y`; see [e2e/README.md](e2e/README.md)) |
+| Dependency audits | repo root: `uv run --no-project python .github/scripts/audit_gate.py python` · `... npm frontend` · `... npm e2e`; see [SECURITY.md](SECURITY.md) |
+| Windows/IIS deployment | Follow [docs/deploy-checklist.md](docs/deploy-checklist.md) for each install or update |
 | Design system | Components in `frontend/src/platform/ui`; re-brand in `frontend/src/app/brand.css`; gallery at `/dev/ui` in `npm run dev`. See [docs/frontend-design-system.md](docs/frontend-design-system.md) |
 | API contract | `backend`: `uv run python -m app.openapi_export`, then `frontend`: `npm run gen:api`; commit both |
 | Changelog and releases | See [docs/RELEASING.md](docs/RELEASING.md): template changes go in `ANDROMEDA_CHANGELOG.md`, app changes in `CHANGELOG.md` |

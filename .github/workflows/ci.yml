@@ -4,12 +4,17 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Weekly dependency audit, so new advisories surface without a code change. Only `audit` runs.
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   backend:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -20,8 +25,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --locked
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
+      - run: uv run ruff check . ../tools/check_frontend_bundle.py
+      - run: uv run ruff format --check . ../tools/check_frontend_bundle.py
       - run: uv run lint-imports
       - run: uv run mypy
       - run: uv run pytest
@@ -29,6 +34,7 @@ jobs:
       - run: uv run python ../tools/check_sizes.py
 
   frontend:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -46,8 +52,11 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Check built bundle (source maps, leaks, CSP)
+        run: python3 ../tools/check_frontend_bundle.py dist
 
   e2e:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     needs: [backend, frontend]
     steps:
@@ -80,3 +89,26 @@ jobs:
           name: playwright-report
           path: e2e/playwright-report
           retention-days: 7
+
+  # Separate job so a newly published advisory turns only this check red, not the test signals.
+  # Policy and exceptions: SECURITY.md and .github/audit-exceptions.toml.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Each step audits a lock file only; nothing is installed into the project.
+      - name: Python (backend/uv.lock, any advisory fails)
+        if: ${{ !cancelled() }}
+        run: uv run --no-project python .github/scripts/audit_gate.py python
+      - name: npm frontend (high and critical fail)
+        if: ${{ !cancelled() }}
+        run: uv run --no-project python .github/scripts/audit_gate.py npm frontend
+      - name: npm e2e (high and critical fail)
+        if: ${{ !cancelled() }}
+        run: uv run --no-project python .github/scripts/audit_gate.py npm e2e

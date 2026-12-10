@@ -114,6 +114,21 @@ describe('System health → Logs', () => {
     expect(screen.getByRole('searchbox', { name: 'Request ID' })).toHaveValue('abc123')
   })
 
+  it('names a shortened request ID as shown, with the full ID as its description', async () => {
+    const id = '4f1a2b3c-9d0e-4c2b-8a7f-0123456789ab'
+    const fetchMock = renderSystem(tail([{ ...ENTRIES[0]!, requestId: id }]))
+    await screen.findByText('1.4.0')
+    await openLogs()
+    const row = await screen.findByRole('row', { name: /http_request/ })
+
+    // Speech users say the visible text, so the name contains it (WCAG 2.5.3, label in name).
+    const button = within(row).getByRole('button', { name: 'Show only lines for request 4f1a2b3c-9d0' })
+    expect(button).toHaveTextContent('4f1a2b3c-9d0…')
+    expect(button).toHaveAccessibleDescription(id)
+    await userEvent.click(button)
+    await waitFor(() => expect(lastQuery(fetchMock)?.get('requestId')).toBe(id))
+  })
+
   it('expands a line to all its fields, with the traceback in a scrollable block', async () => {
     renderSystem()
     await screen.findByText('1.4.0')
