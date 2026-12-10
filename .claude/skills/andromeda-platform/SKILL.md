@@ -117,10 +117,11 @@ Pre-alpha. Built and tested:
 - **Modules:** `audit` and `email`.
 - **Deployment:** the Windows/IIS kit, verified in blackbox mode only.
 - **Adoption:** the Requests example feature, `tools/new_app.py`, `README.md` and
-  `docs/GETTING_STARTED.md`; the template update flow proven locally.
+  `docs/GETTING_STARTED.md`; the template update flow proven locally and against GitHub in a
+  disposable app.
 
 Not yet done:
-- CI on GitHub, and the update flow with a hosted remote;
+- successful CI on GitHub (the initial run failed; the user reports billing is blocking execution);
 - service mode, Oracle and a real SMTP relay.
 
 `IDENTITY.md` § Status is the authority.

@@ -74,9 +74,9 @@ sufficient. Reviewers never write reports directly.
   enforce them, so reviewers' read-only rule is then an instruction, not a permission control.
 - If an existing Claude Code session started before this project had an `agents/` directory, restart
   it so the newly created agent definitions can be discovered.
-- The project is a local Git repository with no remote. The CI workflow exists but has not run on
-  GitHub. The template-remote update flow was proven locally with `tools/new_app.py` (see
-  `docs/GETTING_STARTED.md`), not yet with a hosted remote.
+- The project is connected to its GitHub `origin`. Hosted CI was attempted, but the first run
+  failed; the user reports a billing issue is blocking hosted execution. The template-remote
+  update flow has been proven locally and in a disposable app against GitHub's `main` branch.
 
 ## Starting or checking an app
 

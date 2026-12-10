@@ -75,3 +75,16 @@ def test_changelog_reset_keeps_the_introduction_only() -> None:
         "# Changelog\n\nAll notable changes.\n\nThe format follows Keep a Changelog.\n\n"
         "## [Unreleased]\n"
     )
+
+
+def test_template_update_instructions_use_template_default_branch(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(new_app, "git", lambda *_args, **_kwargs: "feature/app")
+
+    new_app.print_next_steps("Leave Planner", [])
+
+    output = capsys.readouterr().out
+    assert "git push -u origin feature/app" in output
+    assert "git merge template/main" in output
+    assert "git merge template/feature/app" not in output

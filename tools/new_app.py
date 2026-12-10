@@ -30,6 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE_SHORT_NAME = "andromeda"
+TEMPLATE_BRANCH = "main"
 APP_VERSION = "0.1.0"
 # Same rule as PlatformSettings.short_name (backend/app/platform/settings.py).
 SHORT_NAME = re.compile(r"[a-z][a-z0-9_]{0,30}")
@@ -446,7 +447,8 @@ def print_next_steps(name: str, left: list[str]) -> None:
     for number, step in enumerate(steps, 1):
         print(f"  {number}. {step}")
     print(
-        f"\nTemplate updates later: git fetch template --tags ; git merge template/{branch}\n"
+        f"\nTemplate updates later: git fetch template --tags ; "
+        f"git merge template/{TEMPLATE_BRANCH}\n"
         "then read ANDROMEDA_CHANGELOG.md. This script did not commit anything."
     )
 

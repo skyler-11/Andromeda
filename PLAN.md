@@ -119,17 +119,20 @@ do not authorize deployment to a real server or establish SQLite as a production
       in the same format with the user, browser error reports, request ID on error pages, log
       viewer).
    4. Done: a visual polish pass toward CATHERINE's look, including the split sign-in layout.
-   5. Done: `tools/new_app.py`, and the `template` remote update flow proven locally with
-      throwaway sample apps (Requests kept and removed; a template change merged cleanly).
+   5. Done: `tools/new_app.py`, and the `template` remote update flow proven locally and against
+      GitHub in a disposable app; its app-specific feature survived a clean merge from `main`.
    6. Done: `README.md` and `docs/GETTING_STARTED.md`.
    7. Done: released `andromeda-v0.3.0` (tagged locally).
-   8. Then: push to the user's private GitHub repository (after confirmation) and get CI green.
+   8. Done: pushed to GitHub after confirmation. The first hosted CI run failed; the user reports
+      a billing issue is blocking hosted execution, so rerun when resolved.
 5. Step 4 (quality), implemented and locally verified:
    - wider security tests and a built-frontend bundle check in CI;
    - axe-core accessibility scans in light/dark themes, with serious and critical findings gated;
    - weekly dependency audits and Dependabot, with documented exception policy;
    - a Windows/IIS deploy checklist;
    - an idempotent demo-data command and feature seeder hook, refused in production.
-   The workflow has not yet run on GitHub because no remote is configured.
-6. Still open: try email against the real SMTP relay; validate Oracle on a disposable instance;
-   the Docker/Linux option; the remaining planned modules.
+   The workflow was attempted on GitHub but did not complete successfully because of a
+   user-reported billing issue.
+6. Still open: verify service mode and the deployment scripts with an app's own short name; try
+   email against the real SMTP relay; validate Oracle on a disposable instance; the Docker/Linux
+   option; the remaining planned modules.

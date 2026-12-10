@@ -16,6 +16,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   the console only. **Upgrading:** a deployment that never set `APP_LOG_DIR` now creates a `logs`
   folder in its working directory; the server process needs write access there.
 
+### Fixed
+
+- New-app instructions now fetch updates from `template/main` even when the app uses another
+  branch name.
+
 ### Added
 
 - Wider security coverage for built frontend bundles, static-file traversal and cache/security

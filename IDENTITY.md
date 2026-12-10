@@ -180,22 +180,24 @@ Built and tested (backend, frontend unit and Playwright end-to-end tests, run lo
   idempotent demo-data command with a feature seeder hook.
 - **Adoption:** a removable "Requests" example feature, `tools/new_app.py`, `README.md` and
   `docs/GETTING_STARTED.md`. The `template` remote update flow was proven locally with throwaway
-  sample apps (Requests kept and removed): all checks passed and a template change merged without
-  conflicts.
+  sample apps (Requests kept and removed), and against GitHub in a disposable app initialized at
+  the 0.3.0 release commit: a synthetic app feature survived a clean merge from `template/main`.
 
 Verified on the Windows test server: blackbox mode behind IIS with HTTPS, and IIS passing the real
 client address to the app.
 
 Not yet verified:
-- the CI and audit workflows on GitHub (no remote is configured);
+- GitHub Actions CI and audit checks: the initial run was attempted but failed; the user reports a
+  billing issue is blocking hosted execution, so rerun after it is resolved;
 - service mode;
 - Oracle against a real database, and email against a real SMTP relay;
-- the update flow with a hosted remote, and the deployment scripts with an app's own short name.
+- the deployment scripts with an app's own short name.
 
 Not yet built:
 - the Docker/Linux option and Redis;
 - seven of the nine planned modules.
 
 Next:
-1. Run CI on GitHub.
-2. Verify service mode, template updates with a hosted remote, Oracle and email as listed above.
+1. Rerun CI on GitHub when hosted execution is available.
+2. Verify service mode, the deployment scripts with an app's own short name, Oracle and email as
+   listed above.
