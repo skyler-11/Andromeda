@@ -8,7 +8,7 @@ import { otherTab } from '@/test/broadcastChannel'
 
 import { useAuth } from './auth.hook'
 import { AuthProvider } from './AuthProvider.view'
-import { SESSION_WARNING_LEAD_SECONDS, sessionDeadline } from './sessionExpiry.hook'
+import { ACTIVITY_RENEWAL_INTERVAL_MS, SESSION_WARNING_LEAD_SECONDS, sessionDeadline } from './sessionExpiry.hook'
 
 const T0 = new Date('2026-12-09T09:00:00Z').getTime()
 const MINUTE = 60_000
@@ -75,20 +75,20 @@ describe('session expiry warning', () => {
     await settle()
     expect(authState()).toBe('signedIn')
 
-    await advance(3 * MINUTE - 1000)
+    await advance(4 * MINUTE - 1000)
     expect(warning()).not.toBeInTheDocument()
 
     await advance(1000)
     const dialog = screen.getByRole('alertdialog', { name: 'Your session is about to expire' })
-    expect(dialog).toHaveTextContent('For your security you will be signed out in 2:00.')
+    expect(dialog).toHaveTextContent('For your security you will be signed out in 1:00.')
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Stay signed in' })).toHaveFocus())
     // The countdown lives in the dialog's description: read when it opens, not a live region.
     expect(dialog.querySelector('[aria-live]')).toBeNull()
 
     await advance(1000)
-    expect(dialog).toHaveTextContent('signed out in 1:59.')
-    await advance(59_000)
-    expect(dialog).toHaveTextContent('signed out in 1:00.')
+    expect(dialog).toHaveTextContent('signed out in 0:59.')
+    await advance(29_000)
+    expect(dialog).toHaveTextContent('signed out in 0:30.')
   })
 
   it('stays signed in: one refresh moves the deadline, closes the warning and tells the other tabs', async () => {
@@ -97,7 +97,7 @@ describe('session expiry warning', () => {
       '/api/v1/auth/refresh': envelope(testUser({ session: session(480 * MINUTE, 600 * MINUTE) })),
     })
     await settle()
-    await advance(MINUTE)
+    await advance(2 * MINUTE)
     expect(warning()).toBeInTheDocument()
 
     click(screen.getByRole('button', { name: 'Stay signed in' }))
@@ -113,7 +113,7 @@ describe('session expiry warning', () => {
   })
 
   it('keeps the warning with a message when staying signed in fails for another reason than a lost session', async () => {
-    renderAuth(session(2 * MINUTE, 600 * MINUTE), {
+    renderAuth(session(MINUTE, 600 * MINUTE), {
       '/api/v1/auth/refresh': { ...errorResponse(429, 'RATE_LIMITED'), headers: { 'Retry-After': '5' } },
     })
     await settle()
@@ -125,18 +125,18 @@ describe('session expiry warning', () => {
   })
 
   it('ends the session when staying signed in finds it already gone', async () => {
-    renderAuth(session(2 * MINUTE, 600 * MINUTE), { '/api/v1/auth/refresh': errorResponse(401, 'SESSION_EXPIRED') })
+    renderAuth(session(MINUTE, 600 * MINUTE), { '/api/v1/auth/refresh': errorResponse(401, 'SESSION_EXPIRED') })
     await settle()
     click(screen.getByRole('button', { name: 'Stay signed in' }))
     await vi.waitFor(() => expect(authState()).toBe('signedOut:ended'))
   })
 
   it('cannot be extended when the absolute limit comes first: no "Stay signed in", only when it ends', async () => {
-    const fetchMock = renderAuth(session(480 * MINUTE, 2 * MINUTE))
+    const fetchMock = renderAuth(session(480 * MINUTE, MINUTE))
     await settle()
 
     const dialog = screen.getByRole('alertdialog', { name: 'Your session is about to end' })
-    expect(dialog).toHaveTextContent(/cannot be extended\. It ends at .+ \(in 2:00\)\./)
+    expect(dialog).toHaveTextContent(/cannot be extended\. It ends at .+ \(in 1:00\)\./)
     expect(screen.queryByRole('button', { name: 'Stay signed in' })).not.toBeInTheDocument()
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'OK' })).toHaveFocus())
 
@@ -144,7 +144,7 @@ describe('session expiry warning', () => {
     click(screen.getByRole('button', { name: 'OK' }))
     await vi.waitFor(() => expect(warning()).not.toBeInTheDocument())
     expect(refreshCalls(fetchMock)).toHaveLength(0)
-    await advance(2 * MINUTE)
+    await advance(MINUTE)
     expect(authState()).toBe('signedOut:ended')
   })
 
@@ -159,7 +159,7 @@ describe('session expiry warning', () => {
 
   it('signs out from the warning', async () => {
     const tab = otherTab()
-    const fetchMock = renderAuth(session(2 * MINUTE, 600 * MINUTE), { '/api/v1/auth/logout': envelope(null) })
+    const fetchMock = renderAuth(session(MINUTE, 600 * MINUTE), { '/api/v1/auth/logout': envelope(null) })
     await settle()
     click(screen.getByRole('button', { name: 'Sign out' }))
 
@@ -170,7 +170,7 @@ describe('session expiry warning', () => {
 
   it('closes when an automatic refresh (an expired access token) moves the deadline', async () => {
     let expired = true
-    const fetchMock = renderAuth(session(2 * MINUTE, 600 * MINUTE), {
+    const fetchMock = renderAuth(session(MINUTE, 600 * MINUTE), {
       '/api/v1/dashboard': () => (expired ? errorResponse(401, 'ACCESS_TOKEN_EXPIRED') : envelope({ cards: [] })),
       '/api/v1/auth/refresh': () => {
         expired = false
@@ -189,7 +189,7 @@ describe('session expiry warning', () => {
 
   it('closes when another tab refreshed the session', async () => {
     const tab = otherTab()
-    renderAuth(session(2 * MINUTE, 600 * MINUTE))
+    renderAuth(session(MINUTE, 600 * MINUTE))
     await settle()
     expect(warning()).toBeInTheDocument()
 
@@ -201,7 +201,7 @@ describe('session expiry warning', () => {
 
   it("ignores another user's refresh", async () => {
     const tab = otherTab()
-    renderAuth(session(2 * MINUTE, 600 * MINUTE))
+    renderAuth(session(MINUTE, 600 * MINUTE))
     await settle()
     await act(async () => tab.post({ type: 'refreshed', userId: 99, session: session(480 * MINUTE, 600 * MINUTE) }))
     await settle()
@@ -213,5 +213,55 @@ describe('session expiry warning', () => {
     await advance(10 * MINUTE)
     expect(authState()).toBe('signedIn')
     expect(warning()).not.toBeInTheDocument()
+  })
+})
+
+describe('renewal while the page is in use', () => {
+  const press = () => act(() => {
+    fireEvent.keyDown(window, { key: 'a' })
+  })
+  const renewed = () => envelope(testUser({ session: session(20 * MINUTE, 600 * MINUTE) }))
+
+  it('renews quietly on input, at most once a minute, so an active user never sees the warning', async () => {
+    const fetchMock = renderAuth(session(10 * MINUTE, 600 * MINUTE), { '/api/v1/auth/refresh': renewed })
+    await settle()
+
+    press()
+    await settle()
+    expect(refreshCalls(fetchMock)).toHaveLength(0)
+
+    await advance(ACTIVITY_RENEWAL_INTERVAL_MS)
+    press()
+    press()
+    act(() => {
+      fireEvent.wheel(window)
+    })
+    await vi.waitFor(() => expect(refreshCalls(fetchMock)).toHaveLength(1))
+    await settle()
+
+    // Well past the first deadline the user is still signed in and was never warned.
+    await advance(12 * MINUTE)
+    expect(authState()).toBe('signedIn')
+    expect(warning()).not.toBeInTheDocument()
+  })
+
+  it('does not renew while the warning is showing: the user has to answer it', async () => {
+    const fetchMock = renderAuth(session(MINUTE, 600 * MINUTE), { '/api/v1/auth/refresh': renewed })
+    await settle()
+    expect(warning()).toBeInTheDocument()
+
+    await advance(30_000)
+    press()
+    await settle()
+    expect(refreshCalls(fetchMock)).toHaveLength(0)
+  })
+
+  it('does not renew a session that cannot be extended', async () => {
+    const fetchMock = renderAuth(session(600 * MINUTE, 300 * MINUTE), { '/api/v1/auth/refresh': renewed })
+    await settle()
+    await advance(2 * ACTIVITY_RENEWAL_INTERVAL_MS)
+    press()
+    await settle()
+    expect(refreshCalls(fetchMock)).toHaveLength(0)
   })
 })

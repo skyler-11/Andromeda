@@ -16,6 +16,8 @@ export const REQUESTS_PAGE_SIZE = 25
 
 /** Input limits, the same as the backend's (`features/requests/constants.py`). */
 export const REQUEST_LIMITS = { title: 200, details: 4000, note: 1000, search: 100, maxPage: 10_000 } as const
+/** The backend's Excel import of requests (spreadsheet_import module). */
+export const REQUEST_IMPORT_KEY = 'requests'
 
 export type RequestListQuery = { scope: RequestScope; status?: RequestStatus; search: string; page: number }
 

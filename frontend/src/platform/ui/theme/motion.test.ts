@@ -40,8 +40,8 @@ function reducedGroup(marker: string): Set<string> {
   return new Set([...(rule?.[1] ?? '').matchAll(/\.animate-([\w-]+)/g)].map(([, name]) => name!))
 }
 
-// Loaders and the slow hero decorations may repeat; nothing else does.
-const MAY_REPEAT = new Set(['spin-slow', 'dot-bounce', 'dot-pulse', 'shimmer', 'indeterminate', 'float-sm', 'float-md', 'float-lg', 'aurora', 'gradient-shift', 'orbit'])
+// Loaders and the slow hero and error-scene decorations may repeat; nothing else does.
+const MAY_REPEAT = new Set(['spin-slow', 'dot-bounce', 'dot-pulse', 'shimmer', 'indeterminate', 'float-sm', 'float-md', 'float-lg', 'aurora', 'gradient-shift', 'orbit', 'twinkle', 'sway', 'beacon', 'revolve'])
 // Compositor-friendly properties, plus the documented exceptions (shimmer/aurora backgrounds, stroke drawing, accordion height).
 const ALLOWED_PROPERTIES = new Set(['opacity', 'transform', 'background-position', 'stroke-dasharray', 'stroke-dashoffset', 'height'])
 

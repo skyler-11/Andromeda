@@ -1,9 +1,15 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import type { CurrentUser } from './auth.api'
 
 /** How long before a session ends its warning appears, in seconds. */
-export const SESSION_WARNING_LEAD_SECONDS = 120
+export const SESSION_WARNING_LEAD_SECONDS = 60
+
+/** At most one quiet renewal per this many milliseconds while the user is active. */
+export const ACTIVITY_RENEWAL_INTERVAL_MS = 60_000
+
+// Deliberate input only: a pointer resting on the page is not someone using it.
+const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const
 
 // setTimeout's longest delay (about 24.8 days); a longer wait simply re-checks when it fires.
 const MAX_TIMER_MS = 2 ** 31 - 1
@@ -76,4 +82,39 @@ export function useSessionCountdown(endsAt: number | null, onEnd: () => void): n
   }, [endsAt])
 
   return tick?.endsAt === endsAt ? tick.secondsLeft : null
+}
+
+/**
+ * Keeps a session alive while someone is using the page: a click, key press, scroll or touch
+ * renews it quietly, at most once per `ACTIVITY_RENEWAL_INTERVAL_MS`. The interval restarts
+ * whenever the session changes, so a refresh here, in another tab or by sign-in counts as renewal.
+ * `renew` is not called while `enabled` is false (for example while the warning asks the user).
+ */
+export function useActivityRenewal(session: CurrentUser['session'] | undefined, enabled: boolean, renew: () => Promise<unknown>) {
+  const lastRenewal = useRef(0)
+  const pending = useRef(false)
+  const onActivity = useEffectEvent(() => {
+    if (!enabled || pending.current || Date.now() - lastRenewal.current < ACTIVITY_RENEWAL_INTERVAL_MS) return
+    lastRenewal.current = Date.now()
+    pending.current = true
+    // A lost session ends through the client's listeners; any other failure waits for the next try.
+    void renew()
+      .catch(() => undefined)
+      .finally(() => {
+        pending.current = false
+      })
+  })
+
+  useEffect(() => {
+    lastRenewal.current = Date.now()
+  }, [session])
+
+  const signedIn = session !== undefined
+  useEffect(() => {
+    if (!signedIn) return
+    const listener = () => onActivity()
+    const options = { capture: true, passive: true }
+    ACTIVITY_EVENTS.forEach((type) => window.addEventListener(type, listener, options))
+    return () => ACTIVITY_EVENTS.forEach((type) => window.removeEventListener(type, listener, options))
+  }, [signedIn])
 }

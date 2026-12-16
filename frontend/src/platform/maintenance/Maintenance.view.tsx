@@ -1,12 +1,13 @@
 import { ExclamationTriangleIcon } from '@heroicons/react/20/solid'
-import { ArrowPathIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline'
+import { ArrowPathIcon } from '@heroicons/react/24/outline'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { useAuth } from '@/platform/auth/auth.hook'
 import { AuthLayout } from '@/platform/auth/AuthLayout.view'
+import { ErrorScene } from '@/platform/errors/ErrorScene.view'
 import { useDocumentTitle } from '@/platform/layout/documentTitle.hook'
-import { Alert, Button, cn, IconTile } from '@/platform/ui'
+import { Alert, Button, cn } from '@/platform/ui'
 
 import { useMaintenance } from './maintenance.hook'
 import { MAINTENANCE_TEXT as TEXT } from './maintenance.messages'
@@ -27,7 +28,7 @@ export function MaintenancePage({ appName }: { appName: string }) {
   return (
     <AuthLayout appName={appName} size="md">
       <div className="flex flex-col items-center gap-3 text-center">
-        <IconTile icon={WrenchScrewdriverIcon} tint="warning" size="lg" />
+        <ErrorScene kind="maintenance" />
         <h1 className="text-title text-fg">{TEXT.pageTitle}</h1>
         <p role="status" className="text-base whitespace-pre-line text-fg">
           {info.message || TEXT.defaultMessage}

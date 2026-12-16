@@ -26,9 +26,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   reduced motion.
 - **Compact layout** now tightens lists, tables, cards and the navigation.
 
-- **Session ending warning**: two minutes before your session ends, a message counts
+- **Session ending warning**: a minute before your session ends, a message counts
   down the time left and lets you stay signed in. When the session can't be extended, it says when
-  it ends.
+  it ends. Clicking, typing and scrolling keep your session going, so the warning only appears
+  after about 10 minutes without using the app.
 - **Signing out in one tab signs you out in your other tabs** of the same browser, and signing in
   brings your other open tabs back in.
 - **Signed-in devices**: see every browser where you are signed in, and sign out the ones you

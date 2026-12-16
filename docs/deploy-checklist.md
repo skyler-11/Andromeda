@@ -87,8 +87,9 @@ log into a ticket or chat without redacting it.
   - [ ] `APP_LOG_DIR`: the server template sets `logs`. It also **defaults** to `logs` when the
         line is missing (see `ANDROMEDA_CHANGELOG.md`, "The log file is on by default"); a blank
         `APP_LOG_DIR=` logs to the console only, and System Health → Logs then has no file. A
-        relative path resolves against `D:\Apps\myapp`, where both modes start. The process
-        needs write access:
+        relative path resolves against `D:\Apps\myapp`, where both modes start. `setup.bat`,
+        `service.bat install` and `service.bat start` print the resolved `Log file:` path, or a
+        warning when `APP_LOG_DIR` is blank. The process needs write access:
     - blackbox: the user running `setup.bat`;
     - service: `service.bat install` grants `NT SERVICE\<APP_SHORT_NAME>` modify on
       `D:\Apps\myapp\logs` only. For any other folder, grant it yourself, for example
@@ -108,7 +109,10 @@ log into a ticket or chat without redacting it.
 | Copy | Copy the new release's files over the folder | Same |
 | Start | `setup.bat` | `service.bat start` |
 
-- [ ] Stopped. Requests in progress get up to 30 seconds; IIS answers 502 meanwhile.
+- [ ] Stopped. Requests in progress get up to 30 seconds; IIS answers 502 meanwhile, which users
+      see as the "We'll be right back" page (`offline.html`). On the first update that adds this
+      file, grant the app pool read on it:
+      `icacls "D:\Apps\myapp\offline.html" /grant "IIS AppPool\<pool>:(R)"`.
 - [ ] `app\` and `static\` deleted, then the new release copied over. `.env`, `secrets\`,
       `certs\`, `.venv`, `data\`, `logs\` and `service\` are not in a release and are kept.
 - [ ] Started, and the output read:

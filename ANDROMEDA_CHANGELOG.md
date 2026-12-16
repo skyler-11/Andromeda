@@ -11,18 +11,99 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Redesigned the System Health log table with user/IP context and a selectable details panel
+  showing copyable, formatted JSON from the existing log viewer response. Rows open the details,
+  and the loaded recent lines have pagination and a bounded scrolling area. The details remain
+  separate from the table and stay open when changing pages.
+- **Database connections** follow DIANA's production settings: a pool of 10 connections with no
+  overflow, a 30-second wait, 30-minute recycle and a pre-use check, all adjustable with the new
+  `APP_DB_*` settings. **Upgrading:** Oracle deployments previously used SQLAlchemy's defaults
+  (5 connections plus 10 overflow, never recycled).
+- SQLite now checks foreign keys on every connection and uses write-ahead logging (WAL) for
+  files, so readers no longer wait for a writer. The lock wait is `APP_DB_SQLITE_BUSY_TIMEOUT_MS`
+  (5 seconds, as before). **Upgrading:** the database file gains `-wal` and `-shm` companion
+  files while the app runs; copy all three if you copy the database by hand while it runs.
+  App backups are still single files. Rows that already break a foreign key stay, but new writes
+  that would break one are refused, as Oracle and PostgreSQL always did.
+- A request that cannot get a database connection, or finds the database unreachable, now gets
+  503 `DATABASE_UNAVAILABLE` with `Retry-After` instead of 500 `INTERNAL_ERROR`.
+- The request session rolls back explicitly when a request fails.
 - The log file is on by default: `APP_LOG_DIR` defaults to `logs` (relative to the folder the
   server starts in), so System Health → Logs works without configuration. Set it blank to log to
   the console only. **Upgrading:** a deployment that never set `APP_LOG_DIR` now creates a `logs`
-  folder in its working directory; the server process needs write access there.
+  folder in its working directory; the server process needs write access there. The Windows
+  kit's startup check (`setup.bat`, `service.bat install` and `start`) prints the resolved log
+  file, or warns when an existing `.env` still has a blank `APP_LOG_DIR=`.
+- Signed-in sessions now end after **10 minutes** without activity instead of 8 hours, with the
+  warning **1 minute** before instead of 2. Activity now means using the page: clicks, key
+  presses, scrolling and touches renew the session quietly (at most once a minute), and a still
+  valid access token is refused (401 `SESSION_EXPIRED`) once its session is idle-expired.
+  **Upgrading:** set `AUTH_SESSION_IDLE_MINUTES=480` to keep the old limit.
+- Every log line written during a request now carries the client's address (`client_ip`) and,
+  once signed in, the username (`user`) and `user_id`. These are personal data: they stay in the
+  rotating log files (`APP_LOG_FILE_MAX_MB` × `APP_LOG_FILE_BACKUPS`, 10 MB × 10 by default).
+- Recovery after an outage is automatic. The "Reconnecting" banner waits until `/health/ready`
+  answers, checking again when the network returns or the tab becomes visible. The startup
+  "Service unavailable" page keeps checking and opens the app by itself once the server is back.
+- The error, maintenance and startup pages show animated space scenes that follow the theme and
+  accent colour, instead of a plain icon.
+
+### Removed
+
+- The unused "session expired" page (`SessionExpiredPage`, `ERROR_PAGES.sessionExpired` and
+  `ERROR_ACTIONS.signIn`). An ended session already returns to the sign-in page.
 
 ### Fixed
 
 - New-app instructions now fetch updates from `template/main` even when the app uses another
   branch name.
+- CSV and Excel exports now also neutralise formulas hidden behind leading spaces or control
+  characters, and cells starting with `|`, a tab or a carriage return. Before, such cells could
+  still run as formulas when the file was opened in a spreadsheet.
 
 ### Added
 
+- Optional shared calendar with administrator-managed events, working days, annual recurrence
+  and individual occurrence exceptions. Calendar content is visible to signed-in users.
+  Apply database migrations before enabling `calendar`; see
+  [the module guide](backend/app/modules/calendar/README.md).
+- **PostgreSQL support** (`postgresql+psycopg://` URLs; `uv sync --extra postgres`). All
+  migrations and the whole backend test suite pass on PostgreSQL 16: set
+  `ANDROMEDA_TEST_POSTGRES_URL` to run the suite there. The Windows bundle includes the driver.
+- **Oracle thick mode** (`APP_DB_ORACLE_THICK_MODE`, `APP_DB_ORACLE_CLIENT_DIR`) for servers
+  that need Native Network Encryption. Instant Client is found through the configured folder,
+  `ORACLE_HOME` or `PATH`, and a missing client stops startup with the folders searched. Not yet
+  tested against a real Oracle server.
+- `Database(url, read_only=True)` for a second database the app only reads: writes are refused
+  by a statement check and, on SQLite and PostgreSQL, by the database itself. See
+  `docs/database.md`.
+- **Spreadsheet import module** (`APP_MODULES=spreadsheet_import`, `SPREADSHEET_IMPORT_*`
+  settings): add many records from an Excel workbook (.xlsx). The page at `/imports/{key}`
+  offers a template download, then checks every row and shows the problems before anything is
+  saved. Rows with problems can be skipped. The import saves all accepted rows in one
+  transaction with one audit event (`spreadsheet_import.saved`). The browser re-sends the file
+  with the preview's checksum, so the server keeps nothing between steps and a changed file is
+  refused. Old .xls, password-protected and macro-enabled files, zip bombs, too many rows and
+  files over the limit (5 MB and 5,000 rows by default) are refused with clear messages.
+  Formulas are never evaluated. Features register imports with
+  `Registrar.add_spreadsheet_import`; see `backend/app/modules/spreadsheet_import/README.md`
+  and `CONTRACT.md`.
+- `ErrorScene` (`frontend/src/platform/errors`) with five scenes (lost, locked, broken, offline,
+  maintenance), each built around a shaded, cratered moon. The scenes appear in the design
+  gallery. They use the decorative animations `twinkle`, `sway`, `beacon` and `revolve`, which
+  stop when the user prefers reduced motion.
+- **IIS offline page:** while the backend is stopped or restarting, IIS shows the self-contained
+  `offline.html` instead of its own 502 error, and the page retries every 15 seconds. The page
+  shows the same moon, with a comet that passes behind and in front of it. The app's
+  own 503 responses pass through unchanged. **Upgrading:** grant the app pool read access to
+  `offline.html` (see `docs/deploy-checklist.md`). Not yet tested on a real IIS server.
+- `Registrar.allow_body_size`, so a module can accept larger request bodies under its own path
+  while every other route keeps `APP_MAX_BODY_BYTES`.
+- Frontend `useModuleEnabled(name)`, so features show entry points only for enabled modules.
+- The Requests example can be imported from Excel ("Import from Excel" on its page when the
+  module is on).
+- Backend dependencies `python-multipart` (form uploads) and `defusedxml` (safe XML parsing in
+  openpyxl).
 - Wider security coverage for built frontend bundles, static-file traversal and cache/security
   headers, API error disclosure, auth session fixation and log file boundaries. CI checks the
   built frontend for source maps, secret-looking values, development/internal addresses and

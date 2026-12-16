@@ -4,7 +4,7 @@ import { extendSession } from '@/platform/api/client'
 import { SessionExpiryWarning, UI_TEXT } from '@/platform/ui'
 
 import type { Auth } from './auth.hook'
-import { sessionDeadline, useSessionCountdown } from './sessionExpiry.hook'
+import { sessionDeadline, useActivityRenewal, useSessionCountdown } from './sessionExpiry.hook'
 
 type SessionExpiryProps = {
   auth: Auth
@@ -13,9 +13,10 @@ type SessionExpiryProps = {
 }
 
 /**
- * Warns before the signed-in session ends and ends it here when its deadline passes. "Stay signed
- * in" refreshes the session (sharing any refresh already running); every successful refresh, here
- * or in another tab, moves the deadline and so closes the warning.
+ * Warns before the signed-in session ends and ends it here when its deadline passes. Using the page
+ * (clicks, keys, scrolling) renews the session quietly, so the warning means real inactivity.
+ * "Stay signed in" refreshes the session (sharing any refresh already running); every successful
+ * refresh, here or in another tab, moves the deadline and so closes the warning.
  */
 export function SessionExpiry({ auth, endSession }: SessionExpiryProps) {
   const { state, signOut } = auth
@@ -29,6 +30,8 @@ export function SessionExpiry({ auth, endSession }: SessionExpiryProps) {
 
   const endsAt = deadline?.endsAt ?? null
   const open = endsAt !== null && secondsLeft !== null && dismissedAt !== endsAt
+  // Only the warning (or a session that cannot be extended) stops activity from renewing it.
+  useActivityRenewal(session, secondsLeft === null && (deadline?.extendable ?? false), extendSession)
 
   async function stayIn() {
     if (pending) return

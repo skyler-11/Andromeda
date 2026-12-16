@@ -12,6 +12,7 @@ a feature uses the platform without changing it.
 | Dashboard | `dashboard.py` | Contributing home-page cards through `Registrar.add_dashboard_cards` |
 | Account references | `repository.py`, `__init__.py` | `Registrar.add_user_reference`, so deleting an account that has requests anonymises it instead of removing the rows |
 | Demo data | `demo.py`, `__init__.py` | `Registrar.add_demo_seeder`: sample requests in every status for `python -m app.manage seed-demo`, added idempotently and within the feature's rules (no self-decision, rejections give a reason) |
+| Excel import | `importer.py`, `__init__.py` | `Registrar.add_spreadsheet_import`: requests from a workbook, checked with the same schema as the form; offered only when the `spreadsheet_import` module is on |
 | Text | `constants.py` | Messages, error codes and audit action names kept out of the code |
 | Wiring | `__init__.py` | The one `register()` function `app/features/__init__.py` calls |
 | Tests | `backend/tests/features/test_requests.py` | Access rules, a concurrent-decision race, audit, email and the demo data |

@@ -83,6 +83,9 @@ C. PUT IIS IN FRONT (either mode)
 2. Give the app pool read access to this folder (not recursive, so .env and data stay private):
      icacls "D:\Apps\myapp" /grant "IIS AppPool\<pool name>:(RX)"
      icacls "D:\Apps\myapp\web.config" /grant "IIS AppPool\<pool name>:(R)"
+     icacls "D:\Apps\myapp\offline.html" /grant "IIS AppPool\<pool name>:(R)"
+   offline.html is the "We'll be right back" page IIS shows instead of its raw 502 error while
+   the app is stopped or updating; it retries every 15 seconds.
    The yellow "Cannot verify access" in IIS Manager > Test Settings is normal for app-pool
    identities and is not an error.
 3. Add the HTTPS binding with a certificate that matches the host name.
@@ -93,7 +96,9 @@ What the IIS error code means:
   403.14  web.config is not in the site's physical path (IIS points at the wrong folder).
   404.x   ARR "Enable proxy" is off, or the URL is blocked on purpose (.env, .venv).
   500.19  URL Rewrite is not installed, or a web.config section is locked on this server.
-  502.3   The app is not running: start run.bat or service.bat start.
+  502.3   The app is not running: start run.bat or service.bat start. Users see offline.html;
+          if they see the raw IIS page instead, offline.html is missing or the app pool cannot
+          read it (step 2).
 
 System Health > Logs says "Live view unavailable, refreshing every few seconds":
   ARR holds back streamed responses until its buffer fills. The log page still works by polling.
@@ -128,7 +133,8 @@ To restore:
    Everyone must sign in again, and changes made after the backup are lost.
 3. Start again: run.bat or service.bat start.
 Stopping: the app lets requests in progress finish for up to 30 seconds. While it is stopped,
-IIS answers 502 and open browsers show "Reconnecting..." until it is back.
+IIS answers 502: open pages show "Reconnecting..." and newly opened ones the offline page, and
+both continue by themselves once the app is back.
 
 
 Troubleshooting

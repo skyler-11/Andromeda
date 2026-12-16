@@ -1,8 +1,8 @@
 import { ArrowDownTrayIcon, PauseIcon, PlayIcon } from '@heroicons/react/20/solid'
 import { DocumentMagnifyingGlassIcon } from '@heroicons/react/24/outline'
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 
-import { Alert, Badge, Button, Card, EmptyState, Field, SearchInput, Select, Switch, type Tint } from '@/platform/ui'
+import { Alert, Badge, Button, Card, cn, EmptyState, Field, SearchInput, Select, Switch, type Tint } from '@/platform/ui'
 
 import { LIVE_MAX_ROWS, useLiveLogs, type LiveStatus } from './liveLogs.hook'
 import { LogExportDialog } from './LogExport.view'
@@ -47,6 +47,8 @@ export function LogsTab({ requestId = '' }: { requestId?: string }) {
   const [autoRefresh, setAutoRefresh] = useState(false)
   const [liveOn, setLiveOn] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const filtersId = useId()
   const live = useLiveLogs(liveOn, filters.level)
   const polling = liveOn && live.status === 'polling'
   const streaming = liveOn && !polling
@@ -97,41 +99,50 @@ export function LogsTab({ requestId = '' }: { requestId?: string }) {
     return (
       <div className="space-y-2">
         {file && !streaming && <p className="text-xs text-fg-muted">{TEXT.file(file)}</p>}
-        <LogTable entries={entries} onRequestId={filterByRequest} />
+        <LogTable key={JSON.stringify(filters)} entries={entries} onRequestId={filterByRequest} />
       </div>
     )
   }
 
   return (
     <div className="space-y-5">
-      <Card className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[12rem_minmax(0,1fr)_minmax(0,1fr)_7rem]">
-        <Field label={TEXT.level}>
-          <Select value={filters.level} options={LEVEL_OPTIONS} onChange={(event) => change({ level: event.target.value as LogLevel })} />
-        </Field>
-        <Field label={TEXT.search}>
-          <SearchInput
-            value={searchText}
-            onChange={setSearchText}
-            onSearch={(search) => change({ search })}
-            placeholder={TEXT.searchPlaceholder}
-            maxLength={100}
-          />
-        </Field>
-        <Field label={TEXT.requestId}>
-          <SearchInput
-            value={requestText}
-            onChange={setRequestText}
-            onSearch={(id) => change({ requestId: id })}
-            placeholder={TEXT.requestIdPlaceholder}
-            maxLength={64}
-            spellCheck={false}
-            className="font-mono"
-          />
-        </Field>
-        <Field label={TEXT.limit}>
-          <Select value={String(filters.limit)} options={LIMIT_OPTIONS} onChange={(event) => change({ limit: Number(event.target.value) })} />
-        </Field>
-      </Card>
+      <div className="relative sm:contents">
+        <Button variant="outline" size="sm" className="sm:hidden" aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen((open) => !open)}>
+          {TEXT.toggleFilters}
+        </Button>
+        <Card id={filtersId} className={cn(
+          filtersOpen ? 'grid' : 'hidden sm:grid',
+          'absolute top-full right-0 left-0 z-20 mt-2 max-h-[60dvh] gap-4 overflow-auto p-4 shadow-float',
+          'sm:static sm:mt-0 sm:max-h-none sm:grid-cols-2 sm:overflow-visible sm:shadow-none lg:grid-cols-[12rem_minmax(0,1fr)_minmax(0,1fr)_7rem]',
+        )}>
+          <Field label={TEXT.level}>
+            <Select value={filters.level} options={LEVEL_OPTIONS} onChange={(event) => change({ level: event.target.value as LogLevel })} />
+          </Field>
+          <Field label={TEXT.search}>
+            <SearchInput
+              value={searchText}
+              onChange={setSearchText}
+              onSearch={(search) => change({ search })}
+              placeholder={TEXT.searchPlaceholder}
+              maxLength={100}
+            />
+          </Field>
+          <Field label={TEXT.requestId}>
+            <SearchInput
+              value={requestText}
+              onChange={setRequestText}
+              onSearch={(id) => change({ requestId: id })}
+              placeholder={TEXT.requestIdPlaceholder}
+              maxLength={64}
+              spellCheck={false}
+              className="font-mono"
+            />
+          </Field>
+          <Field label={TEXT.limit}>
+            <Select value={String(filters.limit)} options={LIMIT_OPTIONS} onChange={(event) => change({ limit: Number(event.target.value) })} />
+          </Field>
+        </Card>
+      </div>
       {polling && (
         <Alert tone="info" title={LIVE.fallbackTitle}>
           {LIVE.fallback}

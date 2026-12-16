@@ -37,6 +37,8 @@ describe('error pages', () => {
     renderAt('/no/such/page')
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+    // The scene is decoration: hidden from assistive technology, the heading says it in words.
+    expect(document.querySelector('svg[data-scene="lost"]')).toHaveAttribute('aria-hidden', 'true')
     expect(within(sidebar()).getByRole('link', { name: 'Home' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: 'Go to the home page' }))
     expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeInTheDocument()

@@ -153,13 +153,19 @@ function Samples() {
       </GallerySection>
 
       <GallerySection title="Decorative">
-        <p className="text-sm text-fg-muted">Hero backgrounds only: slow, faint, off under reduced motion.</p>
+        <p className="text-sm text-fg-muted">Hero backgrounds and error-page scenes only: slow, faint, off under reduced motion.</p>
         <div className="grid grid-cols-2 gap-item sm:grid-cols-3 lg:grid-cols-6">
-          {['animate-float-sm', 'animate-float-md', 'animate-float-lg'].map((className) => (
+          {['animate-float-sm', 'animate-float-md', 'animate-float-lg', 'animate-twinkle', 'animate-sway', 'animate-revolve'].map((className) => (
             <div key={className} className={BOX}>
               <span className={`${SHAPE} ${className}`}>{className.replace('animate-', '')}</span>
             </div>
           ))}
+          <div className={BOX}>
+            <span className="relative flex size-8 items-center justify-center">
+              <span className="absolute inset-0 animate-beacon rounded-full border-2 border-accent" />
+              <span className="text-xs text-fg">beacon</span>
+            </span>
+          </div>
           <div className={`${BOX} relative isolate hero-glow`}>
             <span className="hero-aurora animate-aurora" />
             <span className="text-xs text-fg">aurora</span>

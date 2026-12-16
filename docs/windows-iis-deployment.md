@@ -215,12 +215,13 @@ The same steps apply to both methods.
 1. Confirm `http://127.0.0.1:<APP_PORT>/` shows the web UI on the server.
 2. Create the IIS site, or edit an existing one, and set its **physical path to the release
    folder**. Its `web.config` is ready to use, so there is nothing else to publish.
-3. Give the app pool read access to the root and `web.config`. Do not make this recursive, so that
-   `.env`, `secrets`, `data` and `logs` stay private:
+3. Give the app pool read access to the root, `web.config` and `offline.html`. Do not make this
+   recursive, so that `.env`, `secrets`, `data` and `logs` stay private:
 
    ```bat
    icacls "D:\Apps\myapp" /grant "IIS AppPool\<pool>:(RX)"
    icacls "D:\Apps\myapp\web.config" /grant "IIS AppPool\<pool>:(R)"
+   icacls "D:\Apps\myapp\offline.html" /grant "IIS AppPool\<pool>:(R)"
    ```
 
    "Cannot verify access" under **Test Settings** in IIS Manager is normal for app-pool
@@ -236,7 +237,12 @@ The same steps apply to both methods.
   never serves files from the folder itself;
 - allows only GET, POST, PUT, PATCH, DELETE and HEAD;
 - removes the `Server` and `X-Powered-By` headers;
-- hides `.env`, `.env.example` and `.venv`.
+- hides `.env`, `.env.example` and `.venv`;
+- answers a 502, which ARR sends when the app is not running, with `offline.html` instead of the
+  raw IIS page. That page is self-contained (inline style and drawing, no script) and reloads the
+  same address every 15 seconds, so users land back where they were. Only 502 is replaced: the
+  app never sends one, and its own 404, 500 and 503 (maintenance, database unavailable) answers
+  pass through unchanged. If the page is missing or unreadable, IIS shows its own 502 page.
 
 Other paths are not hidden, because app routes such as `/api/v1/data` would collide with folder
 names. That is still safe: IIS serves no files, and the backend serves only `static\`. For
@@ -260,7 +266,7 @@ that name.
 | 403.14 | The site's physical path is not the release folder, so `web.config` is not there |
 | 404 | ARR **Enable proxy** is off, or the path is blocked on purpose (`.env`, `.venv`) |
 | 500.19 | URL Rewrite is not installed, or a section is locked on this server |
-| 502.3 | The app is not running; start `run.bat` or `service.bat start` |
+| 502.3 | The app is not running; start `run.bat` or `service.bat start`. Users normally see `offline.html` instead; the raw page means it is missing or the pool cannot read it |
 
 ## 5. Update and roll back
 
@@ -311,7 +317,8 @@ Limits:
   - Both modes stop accepting connections and give requests in progress up to 30 seconds
     (`--timeout-graceful-shutdown 30`); WinSW waits up to 60 seconds.
   - Background jobs finish the item they are working on.
-  - While the app is down, IIS answers 502 and open browsers show "Reconnecting…" until it is back.
+  - While the app is down, IIS answers 502. Open pages show "Reconnecting…" and pages opened
+    meanwhile show `offline.html`; both continue by themselves once the app is ready again.
 - **Maintenance mode:** for planned work, a SUPER_ADMIN switches it on in System Health. Only
   administrators can then use the app; others see the maintenance message. The setting survives
   restarts.
@@ -334,6 +341,11 @@ ARR and an HTTPS binding (2026-12-08):
 3. creating a user, then signing in as that user without the administrator menu;
 4. `/.env` and `/secrets/app.env` not exposing file contents;
 5. with the app window closed, IIS answering 502.3, confirming that IIS only proxies.
+
+Not yet verified on IIS: the `offline.html` 502 page (added after that test). Check it on the test
+server by stopping the app and opening the site from another PC (IIS shows detailed errors to
+local browsers by default), then confirm that a 503 maintenance answer still arrives as the app's
+JSON.
 
 Verified locally on a Windows workstation (not Windows Server) with Windows PowerShell 5.1 and
 Python 3.12, using SQLite, in a temporary folder whose path contains spaces and parentheses:

@@ -17,6 +17,7 @@ import { PLATFORM_NAV } from '@/platform/layout/nav'
 import { PersonalizeMenu } from '@/platform/preferences/Personalize.view'
 import type { AppMeta } from '@/platform/meta/meta.api'
 import { Loading } from '@/platform/pages/pages.view'
+import { EnabledModulesContext } from '@/platform/registry/enabledModules'
 import { selectEnabledModules, type FrontendModule } from '@/platform/registry/registry'
 
 import { DevicesRoute, HelpPagesRoute, LandingPageRoute, SystemHealthRoute, UsersRoute, WhatsNewPageRoute } from './lazyPages.view'
@@ -86,9 +87,11 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[], l
     {
       path: '/',
       element: (
-        <RequireAuth appName={meta.name} signedOutHome={landingPath}>
-          <AppShell appName={meta.name} version={meta.version} nav={nav} account={<AccountMenu version={meta.version} />} personalize={<PersonalizeMenu />} />
-        </RequireAuth>
+        <EnabledModulesContext value={meta.modules}>
+          <RequireAuth appName={meta.name} signedOutHome={landingPath}>
+            <AppShell appName={meta.name} version={meta.version} nav={nav} account={<AccountMenu version={meta.version} />} personalize={<PersonalizeMenu />} />
+          </RequireAuth>
+        </EnabledModulesContext>
       ),
       children: [
         { index: true, element: <DashboardPage appName={meta.name} modules={meta.modules} nav={nav} icons={icons} /> },

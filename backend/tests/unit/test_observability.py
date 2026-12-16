@@ -204,6 +204,12 @@ def test_spreadsheet_formulas_are_neutralised() -> None:
     assert safe_cell('=HYPERLINK("http://x")') == '\'=HYPERLINK("http://x")'
     assert safe_cell("-1+2") == "'-1+2"
     assert safe_cell("@SUM(A1)") == "'@SUM(A1)"
+    # Spreadsheet programs skip leading blanks before reading a formula; `|` starts DDE.
+    assert safe_cell("  =1+1") == "'  =1+1"
+    assert safe_cell("\n@SUM(A1)") == "'\n@SUM(A1)"
+    assert safe_cell("|cmd") == "'|cmd"
+    assert safe_cell("\tplain") == "'\tplain"
+    assert safe_cell("  plain") == "  plain"
     assert safe_cell("plain") == "plain"
     assert safe_cell(-5) == -5  # real numbers stay numbers
     assert safe_cell(NOW) == NOW.isoformat()

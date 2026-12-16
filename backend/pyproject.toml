@@ -15,10 +15,15 @@ dependencies = [
     "argon2-cffi>=25.1.0",
     "psutil>=7.2.2",
     "openpyxl>=3.1.5",
+    "python-multipart>=0.0.20",
+    "defusedxml>=0.7.1",
 ]
 
 [project.optional-dependencies]
 oracle = ["oracledb>=2.4"]
+postgres = [
+    "psycopg[binary]>=3.2",
+]
 
 [dependency-groups]
 dev = [
@@ -54,6 +59,11 @@ python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["app", "tests"]
+
+[[tool.mypy.overrides]]
+# Optional driver (the `oracle` extra), imported only when Oracle thick mode is switched on.
+module = ["oracledb"]
+ignore_missing_imports = true
 
 [tool.importlinter]
 root_package = "app"

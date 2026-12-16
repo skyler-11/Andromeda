@@ -85,3 +85,17 @@ class RequestLogEvents:
 class RequestDemoText:
     SUMMARY: Final = "added {added} sample requests ({kept} already present or skipped)"
     SKIPPED: Final = "skipped: needs an active user and an active administrator"
+
+
+# Key of the Excel import; also its address, /imports/requests.
+IMPORT_KEY: Final = "requests"
+
+
+class RequestImportText:
+    TITLE: Final = "Requests"
+    TITLE_HEADER: Final = "Title"
+    DETAILS_HEADER: Final = "Details"
+    CATEGORY_HEADER: Final = "Category"
+    TITLE_HINT: Final = f"Up to {TITLE_MAX} characters"
+    DETAILS_HINT: Final = f"Optional, up to {DETAILS_MAX} characters"
+    CATEGORY_HINT: Final = "equipment, access, training or other; other when empty"

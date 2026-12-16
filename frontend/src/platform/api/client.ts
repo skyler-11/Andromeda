@@ -57,7 +57,8 @@ const connectionListeners = new Set<() => void>()
 const MAINTENANCE_CODE = 'MAINTENANCE'
 // Gateway and availability failures: the server is restarting or unreachable (IIS answers 502).
 const UNAVAILABLE_STATUSES = new Set([502, 503, 504])
-const LIVE_PATH = '/api/v1/health/live'
+// Ready, not just live: the server answers and so does its database.
+const READY_PATH = '/api/v1/health/ready'
 
 /** Use the CSRF cookie and header names the backend publishes in `/meta`. */
 export function configureCsrf(config: CsrfConfig | undefined): void {
@@ -91,13 +92,19 @@ export function onConnectionProblem(listener: () => void): () => void {
   return () => connectionListeners.delete(listener)
 }
 
-/** Whether the server process answers again; used to end a "Reconnecting" state. Never throws. */
-export async function isServerLive(): Promise<boolean> {
+/** Whether the server and its database answer again; used to end an outage. Never throws. */
+export async function isServerReady(): Promise<boolean> {
   try {
-    return (await globalThis.fetch(new Request(`${apiOrigin()}${LIVE_PATH}`, { cache: 'no-store' }))).ok
+    return (await globalThis.fetch(new Request(`${apiOrigin()}${READY_PATH}`, { cache: 'no-store' }))).ok
   } catch {
     return false
   }
+}
+
+/** An outage rather than a fault: the network failed, or 502/503/504 other than maintenance. */
+export function isOutage(error: unknown): boolean {
+  if (error instanceof TypeError) return true
+  return error instanceof ApiError && UNAVAILABLE_STATUSES.has(error.status) && error.envelope?.error.errorCode !== MAINTENANCE_CODE
 }
 
 async function reportAvailability(response: Response): Promise<void> {

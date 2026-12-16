@@ -1,5 +1,6 @@
 """Queries for requests. Status changes are conditional updates, so two decisions cannot race."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -28,6 +29,10 @@ class RequestRepository:
 
     def add(self, request: Request) -> None:
         self.session.add(request)
+        self.session.flush()
+
+    def add_all(self, requests: Sequence[Request]) -> None:
+        self.session.add_all(requests)
         self.session.flush()
 
     def get(self, request_id: int) -> tuple[Request, User] | None:

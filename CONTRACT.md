@@ -179,7 +179,9 @@ Other databases are backed up with their own procedure.
 **Format:** every log line is one JSON object (or a readable console line in development, with
 `APP_LOG_JSON=false`):
 - `timestamp` (UTC), `level`, `event`, `logger` and `app`;
-- during a request, `request_id`, the same value as `X-Request-ID`.
+- during a request, `request_id`, the same value as `X-Request-ID`, and `client_ip` (the client's
+  address as forwarded by the proxy);
+- once the request is signed in, `user` (the username) and `user_id`.
 
 Uvicorn's and SQLAlchemy's own messages use the same shape.
 
@@ -485,10 +487,13 @@ change user state. Login relies on the JSON body plus `SameSite=Strict`.
 
 ### Sessions and refresh
 
-- Idle timeout `AUTH_SESSION_IDLE_MINUTES` (480) is measured from the last refresh; absolute
+- Idle timeout `AUTH_SESSION_IDLE_MINUTES` (10) is measured from the last refresh; absolute
   lifetime `AUTH_SESSION_ABSOLUTE_HOURS` (168) from login. Requests themselves extend neither; only
-  a refresh moves the idle deadline, including the client's automatic refresh when the access
-  token expires, so a user who keeps working (or a tab that keeps polling) stays signed in.
+  a refresh moves the idle deadline. Every authenticated request checks both, so an access token
+  that is still valid stops working (401 `SESSION_EXPIRED`) once its session is idle-expired. The
+  web client refreshes when the access token expires and, while the user clicks, types or scrolls,
+  at most once a minute, so a user who keeps working stays signed in; a tab that only polls does
+  not.
 - The current user's `session` reports both deadlines. `idleExpiresAt` moves on every refresh;
   `expiresAt` never moves. To keep a session alive (for example from an expiry warning), the client
   calls `/auth/refresh`, which returns the current user with the new deadlines. When `expiresAt` is
@@ -565,6 +570,7 @@ Limits are kept in memory per process, which matches the single worker.
 | 400 | `CURRENT_SESSION` | Use sign-out to end the session in use |
 | 404 | `SESSION_NOT_FOUND` | Unknown, ended or another user's session |
 | 503 | `MAINTENANCE` | Maintenance mode; `message` is for the user |
+| 503 | `DATABASE_UNAVAILABLE` | No free database connection, or the database cannot be reached; retry after `Retry-After` seconds. Coding errors such as a missing table stay 500 `INTERNAL_ERROR` |
 | 409 | `BACKUP_UNAVAILABLE` | Backups need a SQLite database file |
 | 409 | `BACKUP_BUSY` | Another backup is running |
 | 409 | `USERNAME_EXISTS` | Username is already in use |
@@ -613,6 +619,39 @@ included.
 Module routes exist only when the module is enabled through `APP_MODULES`; otherwise they return
 404. `openapi.json` is exported with **every catalog module enabled**, so generated frontend types
 cover all module APIs; the frontend shows a module only when `/api/v1/meta` lists it.
+
+### Calendar (`calendar`)
+
+All dates are inclusive ISO `YYYY-MM-DD` dates with no time of day. `GET /calendar` accepts
+`start` and `end`, up to 62 days inclusive, and returns `{items, week}` for any signed-in user.
+`week.workingDays` uses 0 for Monday through 6 for Sunday; it defaults to `[0,1,2,3,4]`.
+Events include their `id`, original `occurrenceDate`, displayed dates, title, optional
+description, `annual`, `nonWorking`, `exception` and current `version`. Calendar content is
+shared with every signed-in user. An excessively large result returns 400 `CALENDAR_TOO_MANY`;
+an invalid range returns 400 `CALENDAR_INVALID_RANGE`.
+
+The following paths are relative to `/api/v1/calendar`. All writes require `ADMIN` or
+`SUPER_ADMIN` and CSRF:
+
+| Endpoint | Access | Purpose |
+| --- | --- | --- |
+| `POST /events` | admin + CSRF | Create a one-time or annual event; 201 |
+| `GET /events/{id}` | signed in | Get an event's series definition |
+| `PUT /events/{id}` | admin + CSRF | Update the whole event, including its `version` |
+| `DELETE /events/{id}?version=...` | admin + CSRF | Delete the event and its exceptions |
+| `GET /series?page=1` | admin | Annual definitions, 25 per page: `{items,page,totalPages}` |
+| `GET /events/{id}/exceptions` | admin | List changed and deleted occurrences |
+| `PUT /events/{id}/occurrences/{original}` | admin + CSRF | Change one annual occurrence; body includes `version` |
+| `DELETE /events/{id}/occurrences/{original}?version=...` | admin + CSRF | Cancel one occurrence |
+| `DELETE /events/{id}/exceptions/{original}?version=...` | admin + CSRF | Restore one occurrence |
+| `PUT /week` | admin + CSRF | Replace `{workingDays,version}` |
+
+`original` is the annual occurrence's original start date, even if it was moved. Events and
+individual occurrences span at most 366 days. February 29 endpoints only repeat in valid years.
+Stale versions return 409 `CALENDAR_CONFLICT`; changing a series' dates or recurrence while it
+has exceptions returns 409 `CALENDAR_EXCEPTIONS_EXIST`. Resolve exceptions first. Missing events
+and occurrences return 404. Writes emit `calendar.*` audit events in the same transaction when
+the audit module is enabled. The calendar does not itself schedule work or notify users.
 
 ### Audit log (`audit`)
 
@@ -665,6 +704,39 @@ Outbox items have `id`, `createdAt`, `recipients` (array), `subject`, `status`, 
 `nextAttemptAt`, `sentAt` and `lastError`. Message bodies are not returned. An invalid `to`
 address is a 422 validation error; a message the server's own checks reject is 400
 `EMAIL_INVALID_MESSAGE`. Audit actions: `email.test` and `email.retry`.
+
+### Spreadsheet import (`spreadsheet_import`)
+
+Features register imports (`Registrar.add_spreadsheet_import`); `{key}` is one of them (lowercase
+letters, digits and hyphens). Every route needs a signed-in user whose role is at least the
+import's minimum (403 `FORBIDDEN` otherwise); an unknown key is 404 `IMPORT_NOT_FOUND`.
+
+| Endpoint | Access | Purpose |
+| --- | --- | --- |
+| `GET /api/v1/imports` | signed in | `[{key, title}]` for the imports the caller may use |
+| `GET /api/v1/imports/{key}` | import's role | `{key, title, returnPath, maxRows, maxFileBytes, columns: [{key, header, required, hint}]}` |
+| `GET /api/v1/imports/{key}/template` | import's role | An empty .xlsx with the column headings (attachment) |
+| `POST /api/v1/imports/{key}/preview` | import's role + CSRF | Multipart `file`; checks every row, saves nothing |
+| `POST /api/v1/imports/{key}/commit` | import's role + CSRF | Multipart `file`, `sha256` (from the preview), `skipInvalid` (`true`/`false`, default false); saves the accepted rows |
+
+- **Preview:** `{fileName, sheet, sha256, totalRows, validRows, invalidRows, ignoredHeaders,
+  rows: [{row, values, problems: [{column, message}]}]}`. `row` is the Excel row number,
+  `values` is keyed by column key (dates as ISO 8601 text), and a problem's `column` is null when
+  it concerns the whole row.
+- **Commit:** `{saved, skipped}`, message `Imported {saved} rows`. All rows are saved in one
+  transaction together with the audit event `spreadsheet_import.saved` (target type
+  `spreadsheet_import`, target ID the key; details `file`, `sha256`, `saved`, `skipped`).
+- **Errors:** 409 `IMPORT_FILE_CHANGED` when the file's checksum differs from `sha256`; 422
+  `IMPORT_HAS_PROBLEMS` when rows have problems and `skipInvalid` is false; 422
+  `IMPORT_NOTHING_TO_SAVE` when no row is valid; 503 `IMPORT_BUSY` when other workbooks kept the
+  parser busy for 30 seconds. A refused file is `IMPORT_{REASON}`: 413 `IMPORT_TOO_LARGE`, or
+  422 `IMPORT_EMPTY`, `IMPORT_NOT_XLSX`, `IMPORT_LEGACY_OR_PROTECTED`, `IMPORT_MACROS`,
+  `IMPORT_UNREADABLE`, `IMPORT_NO_SHEET`, `IMPORT_NO_HEADER`, `IMPORT_MISSING_COLUMNS`,
+  `IMPORT_DUPLICATE_COLUMNS`, `IMPORT_NO_ROWS` or `IMPORT_TOO_MANY_ROWS`, each with a message
+  for the user. An invalid `sha256` is a 422 validation error.
+- **Body size:** requests under `/api/v1/imports/` may be as large as
+  `SPREADSHEET_IMPORT_MAX_FILE_BYTES` plus 1 MB; larger ones get the platform's 413
+  `BODY_TOO_LARGE`.
 
 ## 9a. Example app feature: Requests (`features/requests`)
 

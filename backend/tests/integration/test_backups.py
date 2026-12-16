@@ -14,6 +14,7 @@ from app import manage
 from app.platform.auth.models import Role
 from app.platform.ops.backup import BackupBusyError, BackupService, InvalidBackupError
 from tests.helpers import add_user, csrf, error_code, https_client, login
+from tests.postgres import sqlite_only
 
 ClientFactory = Callable[..., TestClient]
 BACKUPS = "/api/v1/admin/backups"
@@ -43,6 +44,7 @@ def _notes(path: Path) -> list[str]:
         return [row[0] for row in connection.execute("SELECT body FROM notes ORDER BY body")]
 
 
+@sqlite_only
 def test_superadmins_back_up_on_request(make_client: ClientFactory) -> None:
     client = make_client(backup_enabled=True)
     add_user(client, "root", Role.SUPER_ADMIN)
@@ -96,6 +98,20 @@ def test_scheduled_backups_run_once_per_interval_and_keep_the_newest(tmp_path: P
     assert other_app.exists()
     with pytest.raises(FileNotFoundError):
         service.find(other_app.name)
+
+
+def test_a_backup_of_a_wal_database_is_one_self_contained_file(tmp_path: Path) -> None:
+    source = _database(tmp_path / "app.db", ["a"])
+    with closing(sqlite3.connect(source)) as connection:
+        connection.execute("PRAGMA journal_mode = WAL")
+    folder = tmp_path / "backups"
+
+    made = BackupService(source, folder, keep=2, interval_hours=24).create()
+
+    assert [path.name for path in folder.iterdir()] == [made.name]
+    with closing(sqlite3.connect(folder / made.name)) as copy:
+        assert copy.execute("PRAGMA journal_mode").fetchone() == ("delete",)
+    assert _notes(folder / made.name) == ["a"]
 
 
 def test_a_second_backup_on_request_is_refused_while_one_runs(tmp_path: Path) -> None:

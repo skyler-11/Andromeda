@@ -6,6 +6,7 @@ export const REQUESTS_TEXT = {
   title: 'Requests',
   description: 'Ask for equipment, access or training, and follow the decision.',
   newRequest: 'New request',
+  importExcel: 'Import from Excel',
   tabsLabel: 'Request lists',
   tabs: { mine: 'My requests', all: 'To review' },
   statusFilter: 'Status',

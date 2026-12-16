@@ -20,6 +20,7 @@ $serverFiles = [ordered]@{
     'deploy_tools.py' = 'deploy_tools.py'
     'service.xml' = 'service.xml'
     'web.config' = 'web.config'
+    'offline.html' = 'offline.html'
     'README.txt' = 'README.txt'
     'env.server.example' = '.env.example'
     'release.gitignore' = '.gitignore'
@@ -112,10 +113,11 @@ if ($LASTEXITCODE -ge 8) { throw "Copying frontend\dist failed (robocopy $LASTEX
 Write-Host '=== [4/5] Exporting hash-pinned runtime requirements from uv.lock ==='
 Push-Location $backend
 try {
-    # The Oracle driver is always included so a server can switch APP_DATABASE_URL to Oracle.
+    # The Oracle and PostgreSQL drivers are always included so a server can switch
+    # APP_DATABASE_URL without a rebuild.
     Invoke-Checked 'uv' @(
-        'export', '--locked', '--no-dev', '--extra', 'oracle', '--no-emit-project', '--no-header',
-        '--format', 'requirements.txt', '--quiet', '--output-file', (Join-Path $stage 'requirements.lock.txt')
+        'export', '--locked', '--no-dev', '--extra', 'oracle', '--extra', 'postgres', '--no-emit-project',
+        '--no-header', '--format', 'requirements.txt', '--quiet', '--output-file', (Join-Path $stage 'requirements.lock.txt')
     ) 'uv export failed; is uv.lock up to date with pyproject.toml?'
 } finally {
     Pop-Location

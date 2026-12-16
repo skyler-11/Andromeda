@@ -1,12 +1,15 @@
 import { InboxStackIcon as ReviewIcon, UserIcon } from '@heroicons/react/16/solid'
-import { PlusIcon } from '@heroicons/react/20/solid'
+import { ArrowUpTrayIcon, PlusIcon } from '@heroicons/react/20/solid'
 import { InboxStackIcon } from '@heroicons/react/24/outline'
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
+import { importPath, SPREADSHEET_IMPORT_MODULE } from '@/modules/spreadsheet-import/imports.paths'
 import { FormError } from '@/platform/auth/form.view'
+import { useModuleEnabled } from '@/platform/registry/enabledModules'
 import {
   Button,
+  ButtonLink,
   DataTable,
   EmptyState,
   Field,
@@ -21,7 +24,7 @@ import {
 import { formatDateTime } from '@/platform/ui/format'
 
 import { NewRequestDialog } from './NewRequestDialog.view'
-import { REQUEST_LIMITS, REQUEST_STATUSES, type RequestItem, type RequestScope, type SavedRequest } from './requests.api'
+import { REQUEST_IMPORT_KEY, REQUEST_LIMITS, REQUEST_STATUSES, type RequestItem, type RequestScope, type SavedRequest } from './requests.api'
 import { useCreateRequest, useRequestList, useRequestListParams } from './requests.hook'
 import { REQUESTS_TEXT } from './requests.messages'
 import { RequestStatusBadge } from './RequestStatusBadge.view'
@@ -162,6 +165,7 @@ export function RequestsPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const [formOpen, setFormOpen] = useState(false)
+  const canImport = useModuleEnabled(SPREADSHEET_IMPORT_MODULE)
   const { query, reviewer } = params
 
   function created({ request, message }: SavedRequest) {
@@ -179,9 +183,16 @@ export function RequestsPage() {
         title={TEXT.title}
         description={TEXT.description}
         actions={
-          <Button icon={PlusIcon} onClick={() => setFormOpen(true)}>
-            {TEXT.newRequest}
-          </Button>
+          <>
+            {canImport && (
+              <ButtonLink variant="outline" icon={ArrowUpTrayIcon} to={importPath(REQUEST_IMPORT_KEY)}>
+                {TEXT.importExcel}
+              </ButtonLink>
+            )}
+            <Button icon={PlusIcon} onClick={() => setFormOpen(true)}>
+              {TEXT.newRequest}
+            </Button>
+          </>
         }
       />
       {reviewer ? (

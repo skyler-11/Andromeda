@@ -22,6 +22,7 @@ class ErrorMessages:
     BODY_TOO_LARGE: Final = "The request body is too large"
     URL_TOO_LONG: Final = "The request address is too long"
     RATE_LIMITED: Final = "Too many requests. Wait a moment and try again"
+    DATABASE_UNAVAILABLE: Final = "The service is busy or its database is unavailable. Try again"
 
 
 class ErrorCodes:
@@ -32,6 +33,7 @@ class ErrorCodes:
     BODY_TOO_LARGE: Final = "BODY_TOO_LARGE"
     URL_TOO_LONG: Final = "URL_TOO_LONG"
     RATE_LIMITED: Final = "RATE_LIMITED"
+    DATABASE_UNAVAILABLE: Final = "DATABASE_UNAVAILABLE"
 
 
 class SettingsErrors:
@@ -45,6 +47,15 @@ class SettingsErrors:
     )
     LOCKOUT_OFF: Final = "AUTH_LOCKOUT_THRESHOLD must be greater than 0"
     ALERT_EMAIL: Final = "APP_ALERT_EMAILS contains an address that is not valid"
+    THICK_MODE_NOT_ORACLE: Final = "APP_DB_ORACLE_THICK_MODE needs an oracle+oracledb:// database"
+
+
+class DatabaseErrors:
+    NO_ORACLE_CLIENT: Final = (
+        "APP_DB_ORACLE_THICK_MODE is on but no Oracle Instant Client was found. Install it, or "
+        "set APP_DB_ORACLE_CLIENT_DIR to its folder. Searched: {searched}"
+    )
+    READ_ONLY: Final = "This database connection is read-only; refused: {statement}"
 
 
 class ModuleErrors:
@@ -53,6 +64,7 @@ class ModuleErrors:
     MISSING_PREREQUISITE: Final = "Module '{name}' requires module(s) {missing} to be enabled"
     INVALID_SETTINGS: Final = "Module '{name}' is enabled but its settings are invalid: {problems}"
     DUPLICATE_PROVIDER: Final = "More than one enabled module provides the {provider} provider"
+    DUPLICATE_IMPORT: Final = "More than one spreadsheet import uses the key '{key}'"
 
 
 class SpaErrors:
@@ -114,5 +126,7 @@ class LogEvents:
     SHUTDOWN: Final = "app_shutdown"
     MODULE_ENABLED: Final = "module_enabled"
     UNHANDLED_ERROR: Final = "unhandled_error"
+    DATABASE_UNAVAILABLE: Final = "database_unavailable"
+    ORACLE_THICK_MODE: Final = "oracle_thick_mode"
     READINESS_FAILED: Final = "readiness_failed"
     EMAIL_DISCARDED: Final = "email_discarded"

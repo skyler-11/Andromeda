@@ -13,15 +13,10 @@ export const ERROR_PAGES = {
     title: 'Service unavailable',
     message: 'The service is temporarily unavailable. Try again in a few minutes.',
   },
-  sessionExpired: {
-    code: '401',
-    title: 'Your session has expired',
-    message: 'For your security you were signed out. Sign in again to continue.',
-  },
 } as const satisfies Record<string, ErrorPageText>
 
 export const ERROR_ACTIONS = {
   home: 'Go to the home page',
   retry: 'Try again',
-  signIn: 'Sign in again',
+  autoContinue: 'Checking every few seconds. The app continues by itself once it is back.',
 } as const

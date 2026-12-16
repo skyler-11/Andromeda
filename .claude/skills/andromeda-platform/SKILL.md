@@ -54,7 +54,10 @@ next app without making the template harder to understand? If not, it does not b
   Layers: router → service → repository → model. Do not introduce async database sessions by
   default. Keep blocking database work off the event loop, with session lifetime and transaction
   confined to one execution context.
-- Database: SQLite in development; Oracle optional (thin or thick mode). Production Oracle schema
+- Database: SQLite by default (foreign keys checked, WAL); Oracle (thin or thick mode) or
+  PostgreSQL optional. Pools come from `APP_DB_*` settings; outages answer 503
+  `DATABASE_UNAVAILABLE`. Run the backend suite on PostgreSQL with `ANDROMEDA_TEST_POSTGRES_URL`;
+  SQLite tests do not prove Oracle behavior. Production Oracle schema
   changes require reviewable SQL and a DBA procedure. Validate Alembic SQL generation before
   relying on it; use reviewed DBA scripts when generation is unsuitable.
 - Cache: in-memory by default; Redis for multi-worker.
@@ -114,8 +117,9 @@ Pre-alpha. Built and tested:
   (rate limits, lockout, CSP, startup guard); operations (System Health, maintenance mode,
   SQLite backups, cleanup).
 - **Frontend:** design system with Personalize, help and "What's new", on TanStack Query.
-- **Modules:** `audit` and `email`.
-- **Deployment:** the Windows/IIS kit, verified in blackbox mode only.
+- **Modules:** `audit`, `email` and `spreadsheet_import`.
+- **Deployment:** the Windows/IIS kit, verified in blackbox mode only; a local release build
+  confirmed an app-specific short name in its manifest, settings and rendered service XML.
 - **Adoption:** the Requests example feature, `tools/new_app.py`, `README.md` and
   `docs/GETTING_STARTED.md`; the template update flow proven locally and against GitHub in a
   disposable app.

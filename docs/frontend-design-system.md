@@ -107,10 +107,12 @@ Animation utilities (`animate-<name>`), by category:
   `toast-in-right|left|down`, `toast-out-right|left|up`, `accordion-down`/`accordion-up` (set
   `--accordion-height`; animates height, so small panels only).
 - **Decorative:** `float-sm|md|lg`, `aurora` (with the `hero-aurora` layer inside an `isolate`
-  hero, as on Home and the landing page), `gradient-shift`, `orbit` (`--orbit-radius`). Heroes only.
+  hero, as on Home and the landing page), `gradient-shift`, `orbit` (`--orbit-radius`), and for
+  the error-page scenes `twinkle`, `sway`, `beacon` and `revolve` (SVG parts need a
+  `transform-box`/`transform-origin`, see `ErrorScene.view.tsx`). Heroes and scenes only.
 
 Rules: animate `transform` and `opacity` only (shimmer and aurora move a background, strokes move
-`stroke-dashoffset`); only loaders and hero decorations repeat; `watchPageVisibility()` (called in
+`stroke-dashoffset`); only loaders and hero and scene decorations repeat; `watchPageVisibility()` (called in
 `main.tsx`) sets `html[data-page-hidden]`, which pauses every animation in a hidden tab. Do not
 write `duration-150` or `ease-out` in components.
 
@@ -494,7 +496,8 @@ Charts (`ui/charts`)
 - The canvas is exposed as one image named by `title`; put the key numbers in nearby text or a table when users need exact values. System health puts each chart in a `<figure>` with its name as the caption and a summary sentence beneath (totals, peak and when).
 
 Error pages (`platform/errors`)
-- `ErrorPage` layout (status icon tile, the code, one `<h1>`, the explanation, actions and an optional `reference`) plus `NotFoundPage` (catch-all route, inside the shell), `ForbiddenPage` (`RequireRole`), `ServerErrorPage` (page crashes; shows the crash report's reference; `standalone` outside the shell), `ServiceUnavailablePage` and `SessionExpiredPage` (available; not routed: an ended session goes to sign-in with a notice instead). `standalone` pages, the startup error and the set-password and maintenance pages use the sign-in frame (`AuthLayout`).
+- `ErrorPage` layout (a decorative `scene`, or an icon tile for app pages; the code, one `<h1>`, the explanation, actions, an optional live `status` note and an optional `reference`) plus `NotFoundPage` (catch-all route, inside the shell), `ForbiddenPage` (`RequireRole`), `ServerErrorPage` (page crashes; shows the crash report's reference; `standalone` outside the shell) and `ServiceUnavailablePage` (with `onBack`, it checks `/health/ready` every 5 seconds, on reconnect and when the tab becomes visible, and calls `onBack` once the server and its database answer; the startup error uses it to reload by itself after an outage). An ended session goes to sign-in with a notice, not to an error page. `standalone` pages, the startup error and the set-password and maintenance pages use the sign-in frame (`AuthLayout`).
+- `ErrorScene` (`kind`: `lost` 404, `locked` 403, `broken` 500 and startup failure, `offline` 503, `maintenance`): inline SVG space scenes painted with semantic colours (`--app-accent` follows the personal accent, gold and the glow follow the brand), so they work in both themes, need no assets under the CSP, are `aria-hidden` and stand still under reduced motion. The gallery shows them all under **Error pages → Scenes**. The IIS kit has a static counterpart for when the app is not running: `deploy/server/offline.html`.
 - `PageErrorBoundary` (`resetKey`, `standalone`) - the shell wraps every page in one; `/login` and `/set-password` use `standalone`. A crash is reported once (`kind: render`) and the 500 page shows its reference and **Try again**.
 
 Deleting old data (`platform/system/PurgeFlow.view.tsx`)
@@ -570,8 +573,16 @@ health → Performance shows the 75th percentile per page.
     can be copied.
   - **Logs** (`GET /api/v1/admin/logs`): filters for the minimum level (default info), text
     (debounced), request ID and number of lines; a table of time, level, event, request ID (click to
-    filter by it) and a summary of the key fields (for `http_request`: method, route, status and
-    duration); each row expands to every field, with tracebacks in a scrollable monospace block.
+    filter by it), user and client IP when present, and a summary of the key fields (for
+    `http_request`: method, route, status and duration). Select a row to open its details panel,
+    with a readable traceback and copyable, syntax-coloured JSON. This is the viewer's response,
+    not the original file line: additional fields are strings and can be truncated at 4,000
+    characters. The details remain separate from the table (alongside it on larger screens,
+    below it on small screens); both have bounded scrolling. The table pages 20 loaded lines at
+    a time, not the full file history, and paging leaves the selected details open. Pages after the first
+    hold a snapshot during live updates or refreshes; returning to page one shows the latest lines.
+    Filters open as an overlay on small screens. At very short viewport heights, the page may
+    still scroll so the controls and a usable log area remain accessible.
     Refresh, and optional auto-refresh every 10 s while the tab is open. **Live** follows the log
     over Server-Sent Events (`liveLogs.hook.ts`, `EventSource` with the session cookie, after a
     session refresh): new lines go on top (at most 500 kept; the tab's filters apply), **Pause**
@@ -603,7 +614,8 @@ health → Performance shows the 75th percentile per page.
   during maintenance).
 - **Reconnecting banner** (`platform/connection`). A network failure or 502/503/504 that is not
   `MAINTENANCE` shows a non-blocking "Reconnecting…" notice (always-present `role="status"`);
-  `/api/v1/health/live` is polled every 5 s and the notice goes when it answers. Failed requests are
+  `/api/v1/health/ready` is polled every 5 s (and checked at once on reconnect or when the tab
+  becomes visible) and the notice goes when the server and its database answer. Failed requests are
   not retried: users repeat their action. The API client exposes this through `onConnectionProblem()`
   and `onMaintenance()`; features do not need to do anything.
 
@@ -700,7 +712,7 @@ refresh"). Auth state keeps the latest deadlines from `/auth/login`, `/auth/me`,
 and every other route that returns the current user.
 
 - **Warning** (`platform/auth/SessionExpiry.view.tsx`, `sessionExpiry.hook.ts`): the session ends
-  at the earlier of the two deadlines. `SESSION_WARNING_LEAD_SECONDS` (120) before that,
+  at the earlier of the two deadlines. `SESSION_WARNING_LEAD_SECONDS` (60) before that,
   `SessionExpiryWarning` opens with a countdown. **Stay signed in** calls `extendSession()` (the
   client's single-flight refresh, shared with the automatic 401 refresh); a 401 ends the session,
   any other failure (429, network) keeps the dialog with an error. When `expiresAt <=
@@ -708,6 +720,11 @@ and every other route that returns the current user.
   it ends, with **OK** instead of Stay signed in. At the deadline the tab ends the session itself
   (reason `ended`: `/login` with the ended notice and the remembered page). Timers are
   `setTimeout`s (no polling between warnings) and are re-checked when the tab becomes visible.
+- **Activity renews** (`useActivityRenewal`): while signed in, `pointerdown`, `keydown`, `wheel`
+  and `touchstart` call `extendSession()` quietly, at most once per `ACTIVITY_RENEWAL_INTERVAL_MS`
+  (60 s, restarted by every session change, including other tabs' refreshes). It is off while the
+  warning shows (the user must answer it) and when the absolute limit binds. Pointer movement
+  alone does not count.
 - **Every refresh counts:** `onSessionRefreshed` in `platform/api/client.ts` reports each
   successful refresh, automatic or explicit (including the 30-second grace answer, which also
   returns the user), so the deadlines and the warning stay accurate.

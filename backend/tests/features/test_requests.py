@@ -1,11 +1,13 @@
 """The Requests example feature: who may submit, see, cancel and decide, and what is recorded."""
 
+import io
 import threading
 from collections.abc import Callable
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from openpyxl import Workbook
 from sqlalchemy import select
 
 from app.features.requests.constants import RequestStatus
@@ -13,6 +15,7 @@ from app.features.requests.models import Request
 from app.modules.audit import AUDIT
 from app.modules.email import EMAIL
 from app.modules.email.models import OutboxEmail
+from app.modules.spreadsheet_import import SPREADSHEET_IMPORT
 from app.platform.auth.models import Role, User
 from app.platform.demo import seed_demo
 from tests.helpers import PASSWORD, FakeClock, add_user, csrf, error_code, https_client, login
@@ -20,6 +23,7 @@ from tests.integration.test_email_module import SMTP_ENV
 
 ClientFactory = Callable[..., TestClient]
 REQUESTS = "/api/v1/requests"
+IMPORTS = "/api/v1/imports/requests"
 
 
 def _as(client: TestClient, username: str, role: Role = Role.USER, **fields: Any) -> TestClient:
@@ -223,3 +227,36 @@ def test_demo_seeder_adds_requests_in_every_status_within_the_rules(
     own = [item for item in pending if item["requester"]["username"] == "demo.admin"]
     assert len(own) == 1 and own[0]["canDecide"] is False
     assert all(item["canDecide"] for item in pending if item not in own)
+
+
+def test_requests_can_be_imported_from_excel_as_pending_requests(
+    make_client: ClientFactory,
+) -> None:
+    client = make_client(catalog=(SPREADSHEET_IMPORT,), modules=["spreadsheet_import"])
+    alice = _as(client, "alice")
+    workbook = Workbook()
+    sheet = workbook.active
+    assert sheet is not None
+    for row in (
+        ("Title", "Details", "Category"),
+        ("Second monitor", "For spreadsheets", " Equipment "),
+        ("Badge access", None, None),
+        ("Course", None, "holiday"),
+    ):
+        sheet.append(row)
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    files = {"file": ("requests.xlsx", buffer.getvalue(), "application/octet-stream")}
+
+    preview = alice.post(f"{IMPORTS}/preview", files=files, headers=csrf(alice)).json()["data"]
+    assert [row["problems"] != [] for row in preview["rows"]] == [False, False, True]
+    assert preview["rows"][2]["problems"][0]["column"] == "category"
+    form = {"sha256": preview["sha256"], "skipInvalid": "true"}
+    result = alice.post(f"{IMPORTS}/commit", files=files, data=form, headers=csrf(alice))
+
+    assert result.json()["data"] == {"saved": 2, "skipped": 1}
+    listed = alice.get(REQUESTS).json()["data"]["items"]
+    assert {(item["title"], item["category"], item["status"]) for item in listed} == {
+        ("Second monitor", "equipment", "pending"),
+        ("Badge access", "other", "pending"),
+    }

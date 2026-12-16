@@ -339,7 +339,8 @@ class AuthService:
             or not user.is_active
         ):
             raise _unauthenticated()
-        if now >= auth_session.expires_at:
+        # The idle limit can be shorter than an access token's life, so it is checked here too.
+        if self._expired(auth_session, now):
             raise _unauthenticated(AuthErrorCodes.SESSION_EXPIRED)
         return self._session_principal(user, auth_session)
 

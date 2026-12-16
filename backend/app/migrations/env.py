@@ -11,12 +11,13 @@ from sqlalchemy.engine import Connection, Dialect
 # sees all tables whether or not a module is enabled.
 import app.features.requests.models  # noqa: F401
 import app.modules.audit.models  # noqa: F401
+import app.modules.calendar.models  # noqa: F401
 import app.modules.email.models  # noqa: F401
 import app.platform.auth.models  # noqa: F401
 import app.platform.ops.alert_models  # noqa: F401
 import app.platform.ops.models  # noqa: F401
 from app.platform.database import Base, Database, UtcDateTime
-from app.platform.settings import PlatformSettings
+from app.platform.settings import DatabaseSettings, PlatformSettings
 
 config = context.config
 if config.config_file_name is not None and config.attributes.get("configure_logger", True):
@@ -78,9 +79,14 @@ def run_online() -> None:
     if connection is not None:
         _run(connection)
         return
-    database = Database(_url())
+    database = Database(_url(), DatabaseSettings())
     try:
         with database.engine.connect() as connection:
+            if connection.dialect.name == "sqlite":
+                # Batch migrations copy and drop tables, which checked foreign keys would refuse
+                # or cascade. The pragma only takes effect outside a transaction.
+                connection.exec_driver_sql("PRAGMA foreign_keys = OFF")
+                connection.commit()
             _run(connection)
     finally:
         database.dispose()

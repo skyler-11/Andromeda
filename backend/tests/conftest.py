@@ -14,6 +14,7 @@ from app.platform.database import Base
 from app.platform.modules import ModuleSpec
 from app.platform.settings import AuthSettings, PlatformSettings
 from tests.helpers import TEST_SECRET, FakeClock, https_client
+from tests.postgres import POSTGRES_URL, PostgresDatabases
 
 SettingsFactory = Callable[..., PlatformSettings]
 
@@ -38,8 +39,9 @@ def clock() -> FakeClock:
 
 
 @pytest.fixture
-def make_settings(tmp_path: Path) -> SettingsFactory:
+def make_settings(tmp_path: Path) -> Iterator[SettingsFactory]:
     databases = itertools.count()
+    postgres = PostgresDatabases(POSTGRES_URL) if POSTGRES_URL else None
 
     def factory(auth: dict[str, Any] | None = None, **overrides: Any) -> PlatformSettings:
         database = tmp_path / f"test-{next(databases)}.db"
@@ -48,7 +50,7 @@ def make_settings(tmp_path: Path) -> SettingsFactory:
             # A file per app, not an in-memory database: module background jobs (email
             # delivery, audit retention) run in their own threads, and an in-memory database is
             # one shared connection, so their commits would interleave with a request's.
-            "database_url": f"sqlite:///{database.as_posix()}",
+            "database_url": postgres.create() if postgres else f"sqlite:///{database.as_posix()}",
             "log_json": False,
             "log_level": "WARNING",
             # Individual tests turn rate limiting on; most sign in many times in a row.
@@ -60,7 +62,9 @@ def make_settings(tmp_path: Path) -> SettingsFactory:
         values.update(overrides)
         return PlatformSettings(_env_file=None, **values)
 
-    return factory
+    yield factory
+    if postgres:
+        postgres.drop_all()
 
 
 @pytest.fixture

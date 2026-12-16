@@ -63,7 +63,7 @@ domain code (eMeal, NTE/DA cases, HRIS-specific rules), branding and history are
 | --- | --- |
 | Frontend | TypeScript (strict), React 19, Vite, Tailwind CSS v4, React Router 8 |
 | Backend | FastAPI, Pydantic v2, SQLAlchemy 2 (**synchronous by default**), Alembic, structlog |
-| Database | SQLite for development; Oracle optional (thin or thick mode) |
+| Database | SQLite for development and small deployments; Oracle (thin or thick mode) or PostgreSQL optional |
 | Cache | In-memory by default; Redis when running several workers |
 | Deployment | Windows/IIS service kit; Docker/Linux option |
 | Automated checks | GitHub Actions |
@@ -171,7 +171,8 @@ Built and tested (backend, frontend unit and Playwright end-to-end tests, run lo
 - **Frontend:** TypeScript design system with themes, per-user Personalize (accents, custom
   colour, sidebar or top navigation), dashboard, TanStack Query data layer, help pages and a
   "What's new" viewer.
-- **Modules:** `audit` and `email`, each tested on and off.
+- **Modules:** `audit`, `email` and `spreadsheet_import` (Excel import with preview and commit;
+  Requests is the first user), each tested on and off.
 - **Enforcement:** import boundaries, API-type drift, lint, types and a size-warning script, in a
   GitHub Actions workflow; dependency audits and a built-frontend security check are also
   configured in CI.
@@ -182,6 +183,9 @@ Built and tested (backend, frontend unit and Playwright end-to-end tests, run lo
   `docs/GETTING_STARTED.md`. The `template` remote update flow was proven locally with throwaway
   sample apps (Requests kept and removed), and against GitHub in a disposable app initialized at
   the 0.3.0 release commit: a synthetic app feature survived a clean merge from `template/main`.
+- **Deployment identity:** a clean bundle was built from a disposable `ops_console_test` app.
+  Its folder, manifest, server settings and rendered service XML used the custom short name;
+  no Windows service was installed.
 
 Verified on the Windows test server: blackbox mode behind IIS with HTTPS, and IIS passing the real
 client address to the app.
@@ -191,7 +195,6 @@ Not yet verified:
   billing issue is blocking hosted execution, so rerun after it is resolved;
 - service mode;
 - Oracle against a real database, and email against a real SMTP relay;
-- the deployment scripts with an app's own short name.
 
 Not yet built:
 - the Docker/Linux option and Redis;
@@ -199,5 +202,4 @@ Not yet built:
 
 Next:
 1. Rerun CI on GitHub when hosted execution is available.
-2. Verify service mode, the deployment scripts with an app's own short name, Oracle and email as
-   listed above.
+2. Verify service mode, Oracle and email as listed above.

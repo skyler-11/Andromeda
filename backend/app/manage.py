@@ -47,7 +47,7 @@ def create_superadmin(
     if len(password) < min_length:
         sys.stderr.write(CliMessages.TOO_SHORT.format(min_length=min_length))
         return 2
-    database = Database(settings.database_url)
+    database = Database(settings.database_url, settings.db)
     try:
         with database.session_factory() as session:
             session.add(
@@ -69,7 +69,7 @@ def create_superadmin(
 
 
 def has_users(settings: PlatformSettings) -> bool:
-    database = Database(settings.database_url)
+    database = Database(settings.database_url, settings.db)
     try:
         with database.session_factory() as session:
             return session.scalar(select(User.id).limit(1)) is not None
@@ -90,7 +90,7 @@ def _read_password(from_stdin: bool) -> str | None:
 def unlock(settings: PlatformSettings, username: str) -> int:
     """Emergency recovery when every administrator is locked out: clears all locks on a name."""
     username = normalize_username(username)
-    database = Database(settings.database_url)
+    database = Database(settings.database_url, settings.db)
     try:
         with database.session_factory() as session:
             repo = AuthRepository(session)
@@ -145,7 +145,7 @@ def restore(settings: PlatformSettings, name: str, confirmed: bool) -> int:
 def _migration_heads(settings: PlatformSettings) -> tuple[set[str], set[str]]:
     """The database's current Alembic revisions and the latest ones in the code."""
     latest = set(ScriptDirectory(str(MIGRATIONS_DIR)).get_heads())
-    database = Database(settings.database_url)
+    database = Database(settings.database_url, settings.db)
     try:
         with database.engine.connect() as connection:
             current = set(MigrationContext.configure(connection).get_current_heads())
@@ -186,7 +186,7 @@ def seed_demo_data(
     """Create the demo accounts and every registered seeder's sample data, in one transaction."""
     if seeds is None:
         seeds = get_demo_seeds(create_app(_quiet(settings)))
-    database = Database(settings.database_url)
+    database = Database(settings.database_url, settings.db)
     try:
         with database.session_factory() as session:
             report = seed_demo(session, password, seeds, utcnow())

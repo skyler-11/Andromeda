@@ -7,6 +7,8 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError, OperationalError, SQLAlchemyError
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.platform.constants import ErrorCodes, ErrorMessages, LogEvents
@@ -14,6 +16,8 @@ from app.platform.logging import get_logger
 from app.platform.middleware import add_response_headers
 from app.platform.ops.metrics import route_of
 from app.platform.responses import ErrorDetail, error_payload
+
+DATABASE_RETRY_AFTER_SECONDS = "5"
 
 
 class AppError(Exception):
@@ -95,6 +99,11 @@ async def _handle_validation_error(request: Request, exc: RequestValidationError
 
 async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
     get_logger().exception(LogEvents.UNHANDLED_ERROR, path=request.url.path)
+    _record_error(request, exc)
+    return _respond(request, 500, ErrorMessages.INTERNAL, "InternalError", ErrorCodes.INTERNAL)
+
+
+def _record_error(request: Request, exc: Exception) -> None:
     ops = getattr(request.app.state, "ops", None)
     if ops is not None:
         ops.metrics.record_error(
@@ -103,11 +112,45 @@ async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResp
             route_of(request.scope),
             type(exc).__name__,
         )
-    return _respond(request, 500, ErrorMessages.INTERNAL, "InternalError", ErrorCodes.INTERNAL)
+
+
+def database_unavailable(exc: BaseException) -> bool:
+    """True for failures a retry can fix: no free connection, or the database not reachable."""
+    if isinstance(exc, PoolTimeoutError):
+        return True
+    if not isinstance(exc, DBAPIError):
+        return False
+    if exc.connection_invalidated:
+        return True
+    if not isinstance(exc, OperationalError):
+        return False
+    if type(exc.orig).__module__ == "sqlite3":
+        # SQLite also reports coding errors such as a missing table as OperationalError.
+        message = str(exc.orig).lower()
+        return any(sign in message for sign in ("locked", "busy", "unable to open"))
+    return True
+
+
+async def _handle_database_error(request: Request, exc: Exception) -> JSONResponse:
+    if not database_unavailable(exc):
+        return await _handle_unexpected_error(request, exc)
+    get_logger().error(
+        LogEvents.DATABASE_UNAVAILABLE, path=request.url.path, error=type(exc).__name__
+    )
+    _record_error(request, exc)
+    return _respond(
+        request,
+        503,
+        ErrorMessages.DATABASE_UNAVAILABLE,
+        "DatabaseUnavailable",
+        ErrorCodes.DATABASE_UNAVAILABLE,
+        headers={"Retry-After": DATABASE_RETRY_AFTER_SECONDS},
+    )
 
 
 def register_error_handlers(app: FastAPI) -> None:
     app.exception_handler(AppError)(_handle_app_error)
     app.exception_handler(StarletteHTTPException)(_handle_http_error)
     app.exception_handler(RequestValidationError)(_handle_validation_error)
+    app.exception_handler(SQLAlchemyError)(_handle_database_error)
     app.exception_handler(Exception)(_handle_unexpected_error)

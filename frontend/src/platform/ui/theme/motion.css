@@ -5,7 +5,7 @@
  * Rules every animation here keeps:
  * - It moves only transform and opacity (shimmer and the hero aurora move a background; drawn
  *   strokes move stroke-dashoffset; the accordion animates height, for small panels only).
- * - It runs once, except loaders and the quiet hero decorations; every animation pauses while the
+ * - It runs once, except loaders and the quiet hero and error-scene decorations; every animation pauses while the
  *   tab is hidden (`html[data-page-hidden]`, set by watchPageVisibility in platform/ui/motion.ts).
  * - Under prefers-reduced-motion entrances become a short fade, exits a short fade-out and the
  *   rest stops (the block at the end of this file). motion.test.ts checks both.
@@ -203,6 +203,12 @@
   --animate-aurora: aurora 28s ease-in-out infinite alternate;
   --animate-gradient-shift: gradient-shift 14s ease-in-out infinite alternate;
   --animate-orbit: orbit 40s linear infinite;
+
+  /* Decorative: the error-page scenes (platform/errors/ErrorScene.view.tsx), quiet and slow. */
+  --animate-twinkle: twinkle 4s ease-in-out infinite;
+  --animate-sway: sway 7s ease-in-out infinite alternate;
+  --animate-beacon: beacon 3s var(--ease-exit) infinite;
+  --animate-revolve: rotate-turn 36s linear infinite;
 
   @keyframes fade-in {
     from {
@@ -574,6 +580,29 @@
       transform: rotate(1turn) translateX(var(--orbit-radius, 3rem)) rotate(-1turn);
     }
   }
+  @keyframes twinkle {
+    50% {
+      opacity: 0.2;
+    }
+  }
+  @keyframes sway {
+    from {
+      transform: rotate(-6deg) translateY(2px);
+    }
+    to {
+      transform: rotate(6deg) translateY(-3px);
+    }
+  }
+  @keyframes beacon {
+    from {
+      opacity: 0.7;
+      transform: scale(0.6);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.4);
+    }
+  }
 }
 
 /*
@@ -670,7 +699,11 @@ html[data-page-hidden] ::after {
   .animate-float-lg,
   .animate-aurora,
   .animate-gradient-shift,
-  .animate-orbit {
+  .animate-orbit,
+  .animate-twinkle,
+  .animate-sway,
+  .animate-beacon,
+  .animate-revolve {
     animation: none !important;
   }
 }

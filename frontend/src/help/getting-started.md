@@ -27,8 +27,9 @@ and signing in in one tab signs in the others.
 
 ## When your session ends
 
-Sessions end by themselves after a period without activity, and in any case some days after you
-signed in. Two minutes before that, a message counts down the time left:
+Sessions end by themselves after a few minutes without activity, and in any case some days after
+you signed in. Clicking, typing and scrolling in the app count as activity. One minute before the
+session ends, a message counts down the time left:
 
 - Choose **Stay signed in** to carry on. Using the app also keeps you signed in.
 - If the message says the session **cannot be extended**, it has reached its time limit. Save your

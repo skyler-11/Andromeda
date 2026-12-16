@@ -35,7 +35,7 @@ const ENTRIES: LogEntry[] = [
     event: 'http_request',
     logger: 'app.access',
     requestId: 'abc123',
-    fields: { method: 'POST', route: '/api/v1/admin/users', status: '201', duration_ms: '12.5', user_id: '1' },
+    fields: { method: 'POST', route: '/api/v1/admin/users', status: '201', duration_ms: '12.5', user_id: '1', user: 'alice', client_ip: '192.0.2.10' },
   },
   {
     timestamp: '2026-12-09T08:00:01Z',
@@ -77,6 +77,8 @@ describe('System health → Logs', () => {
     const request = within(table).getByRole('row', { name: /http_request/ })
     expect(request).toHaveTextContent('info')
     expect(request).toHaveTextContent('POST /api/v1/admin/users 201 · 12.5 ms')
+    expect(request).toHaveTextContent('alice')
+    expect(request).toHaveTextContent('192.0.2.10')
     expect(screen.getByText('Reading the end of andromeda.log.')).toBeInTheDocument()
   })
 
@@ -103,6 +105,21 @@ describe('System health → Logs', () => {
     expect(lastQuery(fetchMock)?.get('search')).toBe('KeyErr')
   })
 
+  it('toggles the narrow-screen filters without changing their values', async () => {
+    const user = userEvent.setup()
+    renderSystem()
+    await screen.findByText('1.4.0')
+    await openLogs()
+    const toggle = screen.getByRole('button', { name: 'Filters' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await user.selectOptions(screen.getByLabelText('Level'), 'warning')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByLabelText('Level')).toHaveValue('warning')
+  })
+
   it('filters to a request when its ID is clicked', async () => {
     const fetchMock = renderSystem()
     await screen.findByText('1.4.0')
@@ -112,6 +129,60 @@ describe('System health → Logs', () => {
     await userEvent.click(within(row).getByRole('button', { name: 'Show only lines for request abc123' }))
     await waitFor(() => expect(lastQuery(fetchMock)?.get('requestId')).toBe('abc123'))
     expect(screen.getByRole('searchbox', { name: 'Request ID' })).toHaveValue('abc123')
+    expect(screen.queryByRole('complementary', { name: 'Log details' })).not.toBeInTheDocument()
+  })
+
+  it('opens and closes details by clicking the row while keeping keyboard access', async () => {
+    const user = userEvent.setup()
+    renderSystem()
+    await screen.findByText('1.4.0')
+    await openLogs()
+    const row = await screen.findByRole('row', { name: /unhandled_error/ })
+    const toggle = within(row).getByRole('button', { name: /Show all fields of unhandled_error/ })
+    await user.click(within(row).getByRole('rowheader'))
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await user.click(within(row).getByRole('rowheader'))
+    expect(screen.queryByRole('complementary', { name: 'Log details' })).not.toBeInTheDocument()
+    toggle.focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('complementary', { name: 'Log details' })).toBeVisible()
+  })
+
+  it('paginates loaded lines and resets to page one when the filters change', async () => {
+    const user = userEvent.setup()
+    const entries = Array.from({ length: 45 }, (_, index) => ({ ...ENTRIES[0]!, event: `line-${index + 1}` }))
+    renderSystem(tail(entries))
+    await screen.findByText('1.4.0')
+    await openLogs()
+    const pager = await screen.findByRole('navigation', { name: 'Pagination' })
+    expect(pager).toHaveTextContent('Page 1 of 3 - 45 loaded lines')
+    expect(screen.getByRole('rowheader', { name: 'line-20' })).toBeInTheDocument()
+    expect(screen.queryByRole('rowheader', { name: 'line-21' })).not.toBeInTheDocument()
+    await user.click(within(pager).getByRole('button', { name: 'Next' }))
+    expect(pager).toHaveTextContent('Page 2 of 3')
+    expect(screen.getByRole('rowheader', { name: 'line-21' })).toBeInTheDocument()
+    expect(screen.getByText(/Older pages are a snapshot/)).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Level'), 'warning')
+    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Pagination' })).toHaveTextContent('Page 1 of 3'))
+  })
+
+  it('keeps the selected details outside the table when navigating pages', async () => {
+    const user = userEvent.setup()
+    const entries = Array.from({ length: 25 }, (_, index) => ({ ...ENTRIES[0]!, event: `line-${index + 1}` }))
+    renderSystem(tail(entries))
+    await screen.findByText('1.4.0')
+    await openLogs()
+    await user.click(await screen.findByRole('rowheader', { name: 'line-1' }))
+    const panel = screen.getByRole('complementary', { name: 'Log details' })
+    const table = screen.getByRole('table', { name: 'Server log lines, newest first' })
+    expect(table).toBeVisible()
+    expect(table.contains(panel)).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('rowheader', { name: 'line-21' })).toBeVisible()
+    expect(panel).toBeVisible()
+    expect(panel).toHaveTextContent('line-1')
+    await user.click(within(panel).getByRole('button', { name: 'Close log details' }))
+    expect(screen.getByRole('region', { name: 'Log lines' })).toHaveFocus()
   })
 
   it('names a shortened request ID as shown, with the full ID as its description', async () => {
@@ -142,9 +213,46 @@ describe('System health → Logs', () => {
     const details = document.getElementById(toggle.getAttribute('aria-controls') ?? '') as HTMLElement
     expect(details).toBeVisible()
     expect(within(details).getByText('KeyError')).toBeInTheDocument()
-    const traceback = within(details).getByText(/Traceback \(most recent call last\)/)
+    const traceback = within(details).getByText((_, element) => element?.tagName === 'PRE' && element.textContent === TRACEBACK)
     expect(traceback.tagName).toBe('PRE')
     expect(traceback).toHaveTextContent('KeyError: 42')
+  })
+
+  it('shows and copies the selected viewer JSON, and closes or switches details', async () => {
+    const user = userEvent.setup()
+    renderSystem()
+    await screen.findByText('1.4.0')
+    await openLogs()
+    const first = await screen.findByRole('row', { name: /http_request/ })
+    const second = screen.getByRole('row', { name: /unhandled_error/ })
+    await user.click(within(first).getByRole('button', { name: /Show all fields of http_request/ }))
+
+    let panel = screen.getByRole('complementary', { name: 'Log details' })
+    const jsonBlock = within(panel).getByLabelText('JSON')
+    expect(JSON.parse(jsonBlock.textContent ?? '')).toEqual(ENTRIES[0])
+    expect(within(panel).getByText(/fields are text and may be truncated/)).toBeInTheDocument()
+    await user.click(within(panel).getByRole('button', { name: 'Copy log JSON' }))
+    expect(JSON.parse(await navigator.clipboard.readText())).toEqual(ENTRIES[0])
+
+    const secondButton = within(second).getByRole('button', { name: /Show all fields of unhandled_error/ })
+    await user.click(secondButton)
+    panel = screen.getByRole('complementary', { name: 'Log details' })
+    expect(JSON.parse(within(panel).getByLabelText('JSON').textContent ?? '')).toEqual(ENTRIES[1])
+    await user.click(within(panel).getByRole('button', { name: 'Close log details' }))
+    expect(screen.queryByRole('complementary', { name: 'Log details' })).not.toBeInTheDocument()
+    expect(secondButton).toHaveFocus()
+  })
+
+  it('renders untrusted log values as text, preserving their JSON representation', async () => {
+    const unsafe = '<img src=x onerror=alert(1)>'
+    const entry = { ...ENTRIES[0]!, fields: { message: unsafe, nested: '{"number":5}' } }
+    renderSystem(tail([entry]))
+    await screen.findByText('1.4.0')
+    await openLogs()
+    await userEvent.click(await screen.findByRole('button', { name: /Show all fields of http_request/ }))
+    const panel = screen.getByRole('complementary', { name: 'Log details' })
+    expect(JSON.parse(within(panel).getByLabelText('JSON').textContent ?? '')).toEqual(entry)
+    expect(panel.querySelector('img')).not.toBeInTheDocument()
   })
 
   it('explains that APP_LOG_DIR is needed when there is no log file', async () => {

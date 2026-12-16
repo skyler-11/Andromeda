@@ -19,6 +19,7 @@ Entry point for any AI coding agent (Claude Code, GitHub Copilot, Codex, Cursor 
 | --- | --- |
 | Backend install | `backend`: `uv sync` |
 | Backend checks | `backend`: `uv run ruff check .` · `uv run ruff format --check .` · `uv run lint-imports` · `uv run mypy` · `uv run pytest` |
+| Backend tests on PostgreSQL | `backend`: `uv sync --extra postgres`, then `uv run pytest` with `ANDROMEDA_TEST_POSTGRES_URL=postgresql+psycopg://user@host:5432/postgres` (an account with CREATEDB; see [docs/database.md](docs/database.md)) |
 | Backend dev server | `backend`: `uv run uvicorn app.main:create_app --factory --reload` |
 | Database migrations | `backend`: `uv run alembic upgrade head` · new revision: `uv run alembic revision --autogenerate -m "..."` · Oracle SQL for review: `uv run alembic upgrade head --sql` with `APP_DATABASE_URL=oracle+oracledb://` |
 | First administrator | `backend`: `uv run python -m app.manage create-superadmin --username admin` |

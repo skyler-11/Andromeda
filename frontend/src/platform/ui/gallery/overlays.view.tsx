@@ -1,7 +1,9 @@
-import { ExclamationTriangleIcon, LockClosedIcon, MagnifyingGlassIcon, WrenchScrewdriverIcon } from '@heroicons/react/16/solid'
+import { ExclamationTriangleIcon, LockClosedIcon, MagnifyingGlassIcon, SparklesIcon, WrenchScrewdriverIcon } from '@heroicons/react/16/solid'
 import { useState } from 'react'
 
 import { ForbiddenPage, NotFoundPage, ServerErrorPage, ServiceUnavailablePage } from '@/platform/errors/ErrorPage.view'
+import { ErrorScene } from '@/platform/errors/ErrorScene.view'
+import { SCENE_KINDS } from '@/platform/errors/scenes'
 import { AreaChart, BarChart, DonutChart, LineChart } from '@/platform/ui/charts/Charts.view'
 import { Button } from '@/platform/ui/core/Button.view'
 import { Card, CardBody } from '@/platform/ui/core/Card.view'
@@ -120,6 +122,21 @@ export function ErrorPageSamples() {
               { id: '403', label: '403', icon: LockClosedIcon, content: <ForbiddenPage /> },
               { id: '500', label: '500', icon: ExclamationTriangleIcon, content: <ServerErrorPage onRetry={() => undefined} /> },
               { id: '503', label: '503', icon: WrenchScrewdriverIcon, content: <ServiceUnavailablePage onRetry={() => undefined} /> },
+              {
+                id: 'scenes',
+                label: 'Scenes',
+                icon: SparklesIcon,
+                content: (
+                  <ul className="grid gap-6 py-6 sm:grid-cols-2 lg:grid-cols-3">
+                    {SCENE_KINDS.map((kind) => (
+                      <li key={kind} className="flex flex-col items-center gap-2">
+                        <ErrorScene kind={kind} />
+                        <code className="text-sm text-fg-muted">{kind}</code>
+                      </li>
+                    ))}
+                  </ul>
+                ),
+              },
             ]}
           />
         </CardBody>

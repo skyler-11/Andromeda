@@ -16,13 +16,13 @@ and the design system are already there.
 | Protection | Strict security headers and CSP, rate limits, request size limits, a production startup guard |
 | Operations | Structured JSON logs with request IDs, an access log, System Health (traffic, errors, timings, alerts, live log), maintenance mode, SQLite backups, graceful restarts |
 | Frontend | React 19, TypeScript, Tailwind CSS v4 design system with light and dark themes, per-user Personalize (accent colour, navigation layout, density), help pages, What's new, an optional public landing page |
-| Optional modules | `audit` (audit log with export) and `email` (outbox with retries), off by default |
+| Optional modules | `audit` (audit log), `email` (outbox), `spreadsheet_import` and `calendar` (shared dates), off by default |
 | Example feature | "Requests" (submit, approve, reject): a complete, removable example of an app's own code |
 | Deployment | A Windows/IIS deployment kit; GitHub Actions CI (backend, frontend and end-to-end checks) |
 
-Stack: FastAPI, Pydantic v2, synchronous SQLAlchemy 2, Alembic, structlog; SQLite for development,
-Oracle optional. React 19, Vite, Tailwind CSS v4, React Router, TanStack Query; API types generated
-from the backend's OpenAPI description.
+Stack: FastAPI, Pydantic v2, synchronous SQLAlchemy 2, Alembic, structlog; SQLite by default,
+Oracle or PostgreSQL optional (see [docs/database.md](docs/database.md)). React 19, Vite, Tailwind
+CSS v4, React Router, TanStack Query; API types generated from the backend's OpenAPI description.
 
 ## Start a new app
 

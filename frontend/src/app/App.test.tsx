@@ -56,11 +56,11 @@ describe('App', () => {
   })
 
   it('shows a startup error when metadata cannot be loaded', async () => {
-    stubApi({ '/api/v1/meta': errorResponse(503, 'NOT_READY', 'Service is not ready') })
+    stubApi({ '/api/v1/meta': errorResponse(500, 'INTERNAL_ERROR', 'Something went wrong') })
 
     render(<App />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Service is not ready')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
   })
 })
 

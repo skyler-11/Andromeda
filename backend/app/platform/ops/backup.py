@@ -121,6 +121,8 @@ class BackupService:
                     closing(sqlite3.connect(partial)) as dst,
                 ):
                     src.backup(dst)
+                    # The copy inherits WAL mode, which would add -wal/-shm files beside it.
+                    dst.execute("PRAGMA journal_mode = DELETE")
                 _check(partial)
                 os.replace(partial, target)
             except BaseException:

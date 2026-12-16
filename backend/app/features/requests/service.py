@@ -39,6 +39,18 @@ def _not_found() -> AppError:
     return AppError(404, RequestErrorMessages.NOT_FOUND, RequestErrorCodes.NOT_FOUND)
 
 
+def new_request(body: NewRequest, requester_id: int, now: datetime) -> Request:
+    return Request(
+        title=body.title,
+        details=body.details,
+        category=body.category.value,
+        status=RequestStatus.PENDING.value,
+        requester_id=requester_id,
+        created_at=now,
+        updated_at=now,
+    )
+
+
 class RequestService:
     def __init__(
         self,
@@ -101,16 +113,7 @@ class RequestService:
         )
 
     def create(self, actor: Principal, body: NewRequest) -> RequestOut:
-        now = self.clock()
-        request = Request(
-            title=body.title,
-            details=body.details,
-            category=body.category.value,
-            status=RequestStatus.PENDING.value,
-            requester_id=actor.user_id,
-            created_at=now,
-            updated_at=now,
-        )
+        request = new_request(body, actor.user_id, self.clock())
         self.repo.add(request)
         self._audit(RequestAuditActions.CREATED, actor, request, category=request.category)
         self.repo.commit()

@@ -2,8 +2,11 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { ApiError } from '@/platform/api/client'
 import { RECONNECT_POLL_MS } from '@/platform/connection/connection.hook'
 import { MAINTENANCE_POLL_MS } from '@/platform/maintenance/maintenance.hook'
+import { StartupError } from '@/platform/pages/pages.view'
+import { UiProvider } from '@/platform/ui'
 import { findSignedOutHome } from '@/test/account'
 import { envelope, errorResponse, HOME_HEADING, metaEnvelope, stubApi, testUser } from '@/test/api'
 
@@ -162,14 +165,20 @@ describe('maintenance mode', () => {
 })
 
 describe('reconnecting banner', () => {
-  it.each([502, 504])('appears on %i and goes away once the server is live again', async (status) => {
+  it.each([
+    [502, 'BAD_GATEWAY'],
+    [504, 'GATEWAY_TIMEOUT'],
+    [503, 'DATABASE_UNAVAILABLE'],
+  ])('appears on %i %s and goes away once the server and its database are ready again', async (status, code) => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
-    let live = false
+    let ready = false
     const fetchMock = openApp('/', {
       '/api/v1/meta': { body: metaEnvelope() },
       '/api/v1/auth/me': envelope(testUser({ role: 'USER' })),
-      '/api/v1/dashboard': errorResponse(status, 'BAD_GATEWAY', 'Bad gateway'),
-      '/api/v1/health/live': () => (live ? envelope({ status: 'ok' }) : { status: 502, body: {} }),
+      '/api/v1/dashboard': errorResponse(status, code, 'Unavailable'),
+      // The process answers throughout; only readiness says the database is back.
+      '/api/v1/health/live': envelope({ status: 'ok' }),
+      '/api/v1/health/ready': () => (ready ? envelope({ checks: { database: 'up' } }) : errorResponse(503, 'NOT_READY')),
     })
 
     const banner = await screen.findByText('Reconnecting…')
@@ -178,7 +187,7 @@ describe('reconnecting banner', () => {
     await act(() => vi.advanceTimersByTimeAsync(RECONNECT_POLL_MS))
     expect(screen.getByText('Reconnecting…')).toBeInTheDocument()
 
-    live = true
+    ready = true
     await act(() => vi.advanceTimersByTimeAsync(RECONNECT_POLL_MS))
     await waitFor(() => expect(screen.queryByText('Reconnecting…')).not.toBeInTheDocument())
 
@@ -200,5 +209,31 @@ describe('reconnecting banner', () => {
     render(<App />)
     expect(await screen.findByText('Reconnecting…')).toBeInTheDocument()
     expect(within(screen.getByText('Reconnecting…').closest('[role="status"]') as HTMLElement).getByText(/Repeat your last action/)).toBeInTheDocument()
+  })
+})
+
+describe('starting during an outage', () => {
+  it('shows the 503 page and continues by itself once the server is ready', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const onBack = vi.fn()
+    let ready = false
+    stubApi({ '/api/v1/health/ready': () => (ready ? envelope({ checks: { database: 'up' } }) : errorResponse(503, 'NOT_READY')) })
+    render(<UiProvider><StartupError error={new ApiError(502)} onBack={onBack} /></UiProvider>)
+
+    expect(screen.getByRole('heading', { name: 'Service unavailable' })).toBeInTheDocument()
+    expect(screen.getByText(/continues by itself/)).toBeInTheDocument()
+    await act(() => vi.advanceTimersByTimeAsync(RECONNECT_POLL_MS))
+    expect(onBack).not.toHaveBeenCalled()
+
+    ready = true
+    await act(() => vi.advanceTimersByTimeAsync(RECONNECT_POLL_MS))
+    await waitFor(() => expect(onBack).toHaveBeenCalledOnce())
+  })
+
+  it('does not wait for a fault that is not an outage', () => {
+    stubApi({})
+    render(<UiProvider><StartupError error={new ApiError(500)} onBack={vi.fn()} /></UiProvider>)
+    expect(screen.getByRole('heading', { name: 'The application could not start.' })).toBeInTheDocument()
+    expect(screen.queryByText(/continues by itself/)).not.toBeInTheDocument()
   })
 })

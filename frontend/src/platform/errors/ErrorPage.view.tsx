@@ -1,45 +1,51 @@
 import { ArrowPathIcon, HomeIcon } from '@heroicons/react/20/solid'
-import {
-  ClockIcon,
-  ExclamationTriangleIcon,
-  LockClosedIcon,
-  MagnifyingGlassIcon,
-  WrenchScrewdriverIcon,
-} from '@heroicons/react/24/outline'
 import type { ReactNode } from 'react'
 
 import { useDocumentTitle } from '@/platform/layout/documentTitle.hook'
 import { AuthLayout } from '@/platform/auth/AuthLayout.view'
-import { Button, ButtonLink, ErrorReference, IconTile, type Tint } from '@/platform/ui'
+import { useServerBack } from '@/platform/connection/connection.hook'
+import { Button, ButtonLink, ErrorReference, IconTile, Spinner, type Tint } from '@/platform/ui'
 import type { IconComponent } from '@/platform/ui/icon'
 
+import { ErrorScene } from './ErrorScene.view'
+import type { SceneKind } from './scenes'
 import { ERROR_ACTIONS, ERROR_PAGES, type ErrorPageText } from './errors.messages'
 
 type ErrorPageProps = {
   text: ErrorPageText
-  icon: IconComponent
-  /** Neutral unless the page reports a failure (danger) or an outage (warning). */
+  /** The platform pages show a scene; an app page may show an icon tile instead. */
+  scene?: SceneKind
+  icon?: IconComponent
+  /** The icon tile's colour: neutral unless the page reports a failure (danger) or an outage (warning). */
   tint?: Tint
   actions?: ReactNode
+  /** A live progress note under the actions, e.g. that the page continues by itself. */
+  status?: string
   /** The failed request's (or the error report's) ID, to quote to support. */
   reference?: string | null
   /** Full-screen layout (the sign-in frame) for pages shown outside the app shell. */
   standalone?: boolean
 }
 
-/** Shared layout of every error page: the status code, one <h1>, an explanation, actions and a reference. */
-export function ErrorPage({ text, icon, tint = 'neutral', actions, reference, standalone = false }: ErrorPageProps) {
+/** Shared layout of every error page: a scene, the status code, one <h1>, an explanation, actions and a reference. */
+export function ErrorPage({ text, scene, icon, tint = 'neutral', actions, status, reference, standalone = false }: ErrorPageProps) {
   useDocumentTitle(text.title)
   const content = (
-    <section className="mx-auto flex max-w-md flex-col items-center text-center">
-      <IconTile icon={icon} tint={tint} size="lg" />
+    <section className="mx-auto flex max-w-md flex-col items-center text-center motion-safe:animate-rise">
+      {scene ? <ErrorScene kind={scene} /> : icon && <IconTile icon={icon} tint={tint} size="lg" />}
       {/* Decorative: the heading says it in words. */}
-      <p aria-hidden="true" className="mt-5 text-sm font-medium tracking-wide text-fg-muted tabular-nums">
+      <p aria-hidden="true" className="mt-5 text-sm font-medium tracking-[0.2em] text-accent tabular-nums">
         {text.code}
       </p>
       <h1 className="mt-1 text-title text-fg">{text.title}</h1>
       <p className="mt-2 text-fg-muted">{text.message}</p>
       {actions && <div className="mt-7 flex flex-wrap justify-center gap-2">{actions}</div>}
+      {status && (
+        <p role="status" className="mt-5 flex items-center gap-2 text-sm text-fg-muted">
+          <Spinner size="sm" label={null} />
+          {status}
+        </p>
+      )}
       {reference && <ErrorReference value={reference} className="mt-6" />}
     </section>
   )
@@ -54,19 +60,18 @@ const homeLink = (
 )
 
 export function NotFoundPage() {
-  return <ErrorPage text={ERROR_PAGES.notFound} icon={MagnifyingGlassIcon} actions={homeLink} />
+  return <ErrorPage text={ERROR_PAGES.notFound} scene="lost" actions={homeLink} />
 }
 
 export function ForbiddenPage() {
-  return <ErrorPage text={ERROR_PAGES.forbidden} icon={LockClosedIcon} actions={homeLink} />
+  return <ErrorPage text={ERROR_PAGES.forbidden} scene="locked" actions={homeLink} />
 }
 
 export function ServerErrorPage({ onRetry, reference, standalone }: { onRetry?: () => void; reference?: string | null; standalone?: boolean }) {
   return (
     <ErrorPage
       text={ERROR_PAGES.serverError}
-      icon={ExclamationTriangleIcon}
-      tint="danger"
+      scene="broken"
       reference={reference}
       standalone={standalone}
       actions={
@@ -86,14 +91,26 @@ export function ServerErrorPage({ onRetry, reference, standalone }: { onRetry?: 
 }
 
 /** Without a router (e.g. at startup) pass only `onRetry`; the home link needs routing. */
-export function ServiceUnavailablePage({ onRetry, standalone, reference }: { onRetry?: () => void; standalone?: boolean; reference?: string | null }) {
+export function ServiceUnavailablePage({
+  onRetry,
+  onBack,
+  standalone,
+  reference,
+}: {
+  onRetry?: () => void
+  /** Called once the server and its database answer again; the page says it will continue by itself. */
+  onBack?: () => void
+  standalone?: boolean
+  reference?: string | null
+}) {
+  useServerBack(onBack !== undefined, () => onBack?.())
   return (
     <ErrorPage
       standalone={standalone}
       text={ERROR_PAGES.unavailable}
-      icon={WrenchScrewdriverIcon}
-      tint="warning"
+      scene="offline"
       reference={reference}
+      status={onBack && ERROR_ACTIONS.autoContinue}
       actions={
         onRetry && (
           <Button icon={ArrowPathIcon} onClick={onRetry}>
@@ -101,17 +118,6 @@ export function ServiceUnavailablePage({ onRetry, standalone, reference }: { onR
           </Button>
         )
       }
-    />
-  )
-}
-
-export function SessionExpiredPage({ signInPath = '/login' }: { signInPath?: string }) {
-  return (
-    <ErrorPage
-      standalone
-      text={ERROR_PAGES.sessionExpired}
-      icon={ClockIcon}
-      actions={<ButtonLink to={signInPath}>{ERROR_ACTIONS.signIn}</ButtonLink>}
     />
   )
 }

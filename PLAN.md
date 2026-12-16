@@ -133,6 +133,11 @@ do not authorize deployment to a real server or establish SQLite as a production
    - an idempotent demo-data command and feature seeder hook, refused in production.
    The workflow was attempted on GitHub but did not complete successfully because of a
    user-reported billing issue.
-6. Still open: verify service mode and the deployment scripts with an app's own short name; try
-   email against the real SMTP relay; validate Oracle on a disposable instance; the Docker/Linux
-   option; the remaining planned modules.
+6. Done locally: a clean deployment bundle from a disposable app used its custom short name in the
+   bundle folder, manifest, server settings and rendered service XML. Still open: verify service
+   mode; try email against the real SMTP relay; validate Oracle on a disposable instance; the
+   Docker/Linux option; the remaining planned modules.
+7. Done locally: the `spreadsheet_import` module (Excel import with a preview step and a
+   checksum-guarded commit, 5 MB / 5,000 rows / first visible sheet by default). Requests is the
+   first user. It was verified with backend and frontend tests and in a browser against a local
+   backend. Not yet tried behind IIS or with Oracle.

@@ -22,6 +22,7 @@ from app.platform.email import EmailSender, get_email_sender
 from app.platform.errors import AppError
 from app.platform.ops.metrics import USER_ID_STATE
 from app.platform.ops.state import get_maintenance
+from app.platform.request_context import set_request_user
 
 
 def get_auth_runtime(request: Request) -> AuthRuntime:
@@ -55,6 +56,7 @@ def authenticated_principal(
     principal = service.authenticate(request.cookies.get(service.runtime.cookies.access))
     # For the request's access log line (scope state outlives this threadpool call).
     setattr(request.state, USER_ID_STATE, principal.user_id)
+    set_request_user(principal.user_id, principal.username)
     if request.method in UNSAFE_METHODS:
         service.verify_csrf(principal.session_id, request.headers.get(CSRF_HEADER))
     return principal

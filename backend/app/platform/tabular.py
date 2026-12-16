@@ -1,7 +1,8 @@
 """Spreadsheet-safe values for CSV and Excel downloads.
 
 Exported text often comes from users (names, log messages). Spreadsheet programs run a cell that
-starts with `=`, `+`, `-` or `@` as a formula, so such text gets a leading apostrophe.
+starts with `=`, `+`, `-`, `@` or `|` as a formula, even after leading spaces or control
+characters, so such text gets a leading apostrophe.
 """
 
 import csv
@@ -13,15 +14,24 @@ from urllib.parse import quote
 
 from openpyxl import Workbook
 
-_FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+_FORMULA_STARTS = ("=", "+", "-", "@", "|")
+_CONTROL_STARTS = ("\t", "\r")
 CellValue = str | int | float | bool | datetime | None
+
+
+def _is_blank_or_control(char: str) -> bool:
+    code = ord(char)
+    return char.isspace() or code < 0x20 or 0x7F <= code <= 0x9F
 
 
 def safe_cell(value: CellValue) -> str | int | float | bool | None:
     if value is None or isinstance(value, bool | int | float):
         return value
     text = value.isoformat() if isinstance(value, datetime) else value
-    return f"'{text}" if text.startswith(_FORMULA_STARTS) else text
+    if text.startswith(_CONTROL_STARTS):
+        return f"'{text}"
+    first = next((text[i:] for i, char in enumerate(text) if not _is_blank_or_control(char)), "")
+    return f"'{text}" if first.startswith(_FORMULA_STARTS) else text
 
 
 def csv_chunks(header: Sequence[str], rows: Iterable[Sequence[CellValue]]) -> Iterator[str]:

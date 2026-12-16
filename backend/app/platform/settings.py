@@ -21,7 +21,7 @@ class AuthSettings(BaseSettings):
 
     secret_key: SecretStr | None = Field(default=None, min_length=32)
     access_token_minutes: int = Field(default=15, ge=1, le=60)
-    session_idle_minutes: int = Field(default=480, ge=5)
+    session_idle_minutes: int = Field(default=10, ge=5)
     session_absolute_hours: int = Field(default=168, ge=1)
     refresh_grace_seconds: int = Field(default=30, ge=0, le=300)
     password_min_length: int = Field(default=12, ge=8, le=128)
@@ -42,6 +42,37 @@ class AuthSettings(BaseSettings):
     sensitive_rate_per_minute: int = Field(default=30, ge=1)
     # How long an emailed set-password link stays valid.
     password_link_hours: int = Field(default=24, ge=1, le=168)
+
+
+class DatabaseSettings(BaseSettings):
+    """Connection pool, SQLite and Oracle driver options for `APP_DATABASE_URL`."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="APP_DB_", env_file=ENV_FILES, extra="ignore", env_ignore_empty=True
+    )
+
+    # Connections kept open, and extra ones opened briefly under load. A request waits up to
+    # `pool_timeout_seconds` for a free connection, then gets 503 DATABASE_UNAVAILABLE.
+    pool_size: int = Field(default=10, ge=1, le=200)
+    max_overflow: int = Field(default=0, ge=0, le=200)
+    pool_timeout_seconds: int = Field(default=30, ge=1, le=600)
+    # Reopen connections older than this, before firewalls or the server drop idle ones.
+    # 0 keeps connections until they fail the pre-use check.
+    pool_recycle_seconds: int = Field(default=1800, ge=0)
+    # How long a SQLite write waits for another writer before failing.
+    sqlite_busy_timeout_ms: int = Field(default=5000, ge=0, le=60_000)
+    # Oracle thick mode needs Oracle Instant Client; it is required, for example, when the
+    # server enforces Native Network Encryption. The client is searched for in
+    # `oracle_client_dir`, then ORACLE_HOME and PATH.
+    oracle_thick_mode: bool = False
+    oracle_client_dir: Path | None = None
+
+    @field_validator("oracle_client_dir", mode="before")
+    @classmethod
+    def _blank_dir_is_unset(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
 
 class PlatformSettings(BaseSettings):
@@ -98,6 +129,7 @@ class PlatformSettings(BaseSettings):
     backup_interval_hours: int = Field(default=24, ge=1)
     backup_keep: int = Field(default=14, ge=1)
     auth: AuthSettings = Field(default_factory=AuthSettings)
+    db: DatabaseSettings = Field(default_factory=DatabaseSettings)
 
     @field_validator("static_dir", "ca_bundle", "backup_dir", "log_dir", mode="before")
     @classmethod
@@ -117,6 +149,12 @@ class PlatformSettings(BaseSettings):
             if not value.startswith(("https://", "http://")):
                 raise ValueError(SettingsErrors.PUBLIC_URL_SCHEME)
         return value
+
+    @model_validator(mode="after")
+    def _check_oracle_options(self) -> Self:
+        if self.db.oracle_thick_mode and not self.database_url.startswith("oracle"):
+            raise ValueError(SettingsErrors.THICK_MODE_NOT_ORACLE)
+        return self
 
     @model_validator(mode="after")
     def _check_tls(self) -> Self:

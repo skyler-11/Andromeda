@@ -62,14 +62,14 @@ const line = (event: string, overrides: Partial<LogEntry> = {}): LogEntry => ({
   ...overrides,
 })
 
-const TAIL = [line('tail_line')]
+const TAIL = [line('tail_line', { fields: { message: 'original line' } })]
 
-function renderLogs() {
+function renderLogs(entries: LogEntry[] = TAIL) {
   const fetchMock = stubApi({
     '/api/v1/admin/system': envelope({}),
     '/api/v1/admin/metrics': envelope(metrics()),
     '/api/v1/auth/me': envelope(testUser({ role: 'SUPER_ADMIN' })),
-    [LOGS]: envelope({ available: true, file: 'andromeda.log', entries: TAIL }),
+    [LOGS]: envelope({ available: true, file: 'andromeda.log', entries }),
   })
   renderPage(<SystemHealthPage />, { role: 'SUPER_ADMIN' }, { at: '/?tab=logs' })
   return fetchMock
@@ -123,6 +123,35 @@ describe('System health → Logs, live view', () => {
     source.emit('log', line('other_request', { requestId: 'r-1' }))
     source.emit('log', line('wanted', { requestId: 'r-2' }))
     expect(within(screen.getByRole('table')).getAllByRole('rowheader').map((row) => row.textContent)).toEqual(['wanted'])
+  })
+
+  it('keeps the selected details when new live lines arrive', async () => {
+    renderLogs()
+    const user = userEvent.setup()
+    const source = await goLive(user)
+    source.emit('ready')
+    await user.click(screen.getByRole('button', { name: /Show all fields of tail_line/ }))
+    source.emit('log', { ...TAIL[0], fields: { message: 'new line' } })
+    const panel = screen.getByRole('complementary', { name: 'Log details' })
+    expect(panel).toHaveTextContent('tail_line')
+    expect(JSON.parse(within(panel).getByLabelText('JSON').textContent ?? '')).toEqual(TAIL[0])
+  })
+
+  it('keeps older pages stable as live lines arrive, then shows latest on page one', async () => {
+    const entries = Array.from({ length: 25 }, (_, index) => line(index === 0 ? 'tail_line' : `line-${index}`))
+    renderLogs(entries)
+    const user = userEvent.setup()
+    const source = await goLive(user)
+    source.emit('ready')
+    const pager = screen.getByRole('navigation', { name: 'Pagination' })
+    await user.click(within(pager).getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('rowheader', { name: 'line-20' })).toBeInTheDocument()
+    source.emit('log', line('new_live'))
+    expect(screen.getByRole('rowheader', { name: 'line-20' })).toBeInTheDocument()
+    expect(pager).toHaveTextContent('25 loaded lines')
+    await user.click(within(pager).getByRole('button', { name: 'Previous' }))
+    expect(screen.getByRole('rowheader', { name: 'new_live' })).toBeInTheDocument()
+    expect(pager).toHaveTextContent('26 loaded lines')
   })
 
   it('pauses the table while lines keep arriving, and catches up on resume', async () => {

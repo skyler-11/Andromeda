@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
+import { EnabledModulesContext } from '@/platform/registry/enabledModules'
 import { errorResponse, stubApi } from '@/test/api'
 import { queriesFor, renderPage } from '@/test/render'
 
@@ -12,12 +13,14 @@ import { BOBS_REQUEST, requestItem, requestPage, saved } from './requests.test-d
 
 const LIST_PATH = '/api/v1/requests'
 
-function renderRequests(role: string, at = '/requests') {
+function renderRequests(role: string, at = '/requests', modules: string[] = []) {
   return renderPage(
-    <Routes>
-      <Route path="/requests" element={<RequestsPage />} />
-      <Route path="/requests/:requestId" element={<RequestDetailPage />} />
-    </Routes>,
+    <EnabledModulesContext value={modules}>
+      <Routes>
+        <Route path="/requests" element={<RequestsPage />} />
+        <Route path="/requests/:requestId" element={<RequestDetailPage />} />
+      </Routes>
+    </EnabledModulesContext>,
     { role },
     { at },
   )
@@ -163,5 +166,20 @@ describe('New request form', () => {
 
     await waitFor(() => expect(within(dialog).getByLabelText(/Title/)).toHaveAccessibleDescription('Check this field.'))
     expect(within(dialog).getByLabelText(/Title/)).toHaveValue('Desk')
+  })
+
+  it('offers the Excel import only when the spreadsheet_import module is on', async () => {
+    stubApi({ [LIST_PATH]: requestPage([requestItem()]) })
+    renderRequests('USER', '/requests', ['spreadsheet_import'])
+
+    expect(await screen.findByRole('link', { name: 'Import from Excel' })).toHaveAttribute('href', '/imports/requests')
+  })
+
+  it('hides the Excel import when the module is off', async () => {
+    stubApi({ [LIST_PATH]: requestPage([requestItem()]) })
+    renderRequests('USER')
+
+    await screen.findByRole('row', { name: /New laptop/ })
+    expect(screen.queryByRole('link', { name: 'Import from Excel' })).not.toBeInTheDocument()
   })
 })

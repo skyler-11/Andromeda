@@ -57,6 +57,14 @@ def _check() -> int:
     if app.state.settings.static_dir is None:
         print("WARNING: APP_STATIC_DIR is unset, so IIS will not show the web UI.")
         print("         Set APP_STATIC_DIR=static in .env.")
+    from app.platform.logging import log_file_path
+
+    log_file = log_file_path(app.state.settings)
+    if log_file is None:
+        print("WARNING: APP_LOG_DIR is blank, so nothing is logged to a file and")
+        print("         System Health > Logs stays empty. Set APP_LOG_DIR=logs in .env.")
+    else:
+        print(f"Log file: {log_file.resolve()}")
     return 0
 
 

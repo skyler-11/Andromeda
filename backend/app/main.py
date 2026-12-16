@@ -57,7 +57,7 @@ def create_app(
     log = get_logger()
     enabled = resolve_modules(settings.modules, module_catalog)
     auth_runtime = AuthRuntime.from_settings(settings)
-    database = Database(settings.database_url)
+    database = Database(settings.database_url, settings.db)
     history = TrafficHistory(settings.apdex_threshold_ms)
     # The email provider is registered by a module later; look it up when an alert is sent.
     alerts = AlertService(
@@ -102,11 +102,13 @@ def create_app(
     app.state.route_prefixes = [prefix]
 
     register_error_handlers(app)
-    _add_middleware(app, settings, ops)
+    # Filled in while modules register; the middleware reads it per request.
+    body_limits: dict[str, int] = {}
+    _add_middleware(app, settings, ops, body_limits)
     for router in PLATFORM_ROUTERS:
         app.include_router(router, prefix=prefix)
 
-    registrar = Registrar(app=app, api_prefix=prefix)
+    registrar = Registrar(app=app, api_prefix=prefix, body_limits=body_limits)
     for module in enabled:
         module.spec.register(registrar, module.settings)
         log.info(LogEvents.MODULE_ENABLED, module=module.spec.name)
@@ -116,6 +118,7 @@ def create_app(
     app.state.dashboard_providers = tuple(registrar.dashboard_providers)
     app.state.user_references = tuple(registrar.user_references)
     app.state.demo_seeds = tuple(registrar.demo_seeds)
+    app.state.spreadsheet_imports = dict(registrar.spreadsheet_imports)
     if settings.static_dir is not None:
         mount_spa(app, settings.static_dir, prefix)
     return app
@@ -164,7 +167,9 @@ def _platform_jobs(
     return jobs
 
 
-def _add_middleware(app: FastAPI, settings: PlatformSettings, ops: Operations) -> None:
+def _add_middleware(
+    app: FastAPI, settings: PlatformSettings, ops: Operations, body_limits: dict[str, int]
+) -> None:
     """Added innermost first: request context, metrics, rate limit, then size limits run."""
     prefix = settings.api_prefix
     is_production = settings.environment == "production"
@@ -172,6 +177,7 @@ def _add_middleware(app: FastAPI, settings: PlatformSettings, ops: Operations) -
         RequestLimitsMiddleware,
         max_body_bytes=settings.max_body_bytes,
         max_url_length=settings.max_url_length,
+        body_limits=body_limits,
     )
     if settings.rate_limit_enabled:
         app.add_middleware(

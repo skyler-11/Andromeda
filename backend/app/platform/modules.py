@@ -19,6 +19,7 @@ from app.platform.constants import ModuleErrors
 from app.platform.dashboard import CardProvider
 from app.platform.demo import DemoSeed, DemoSeeder
 from app.platform.email import EmailSender
+from app.platform.imports import SpreadsheetImport
 from app.platform.ops.health import HealthCheck
 
 LifespanFactory = Callable[[FastAPI], AbstractAsyncContextManager[None]]
@@ -40,6 +41,9 @@ class Registrar:
     dashboard_providers: list[CardProvider] = field(default_factory=list)
     user_references: list[UserReference] = field(default_factory=list)
     demo_seeds: list[DemoSeed] = field(default_factory=list)
+    spreadsheet_imports: dict[str, SpreadsheetImport[Any]] = field(default_factory=dict)
+    # Path prefix -> largest accepted request body, shared with the request limits middleware.
+    body_limits: dict[str, int] = field(default_factory=dict)
 
     def include_router(self, router: APIRouter, prefix: str = "") -> None:
         full_prefix = f"{self.api_prefix}{prefix}"
@@ -89,6 +93,19 @@ class Registrar:
         They must be idempotent: skip what an earlier run added.
         """
         self.demo_seeds.append(DemoSeed(name, seeder))
+
+    def add_spreadsheet_import(self, definition: SpreadsheetImport[Any]) -> None:
+        """Let users add many records from an Excel workbook (see platform/imports.py).
+
+        Only used when the `spreadsheet_import` module is enabled; otherwise it is ignored.
+        """
+        if definition.key in self.spreadsheet_imports:
+            raise ModuleConfigError(ModuleErrors.DUPLICATE_IMPORT.format(key=definition.key))
+        self.spreadsheet_imports[definition.key] = definition
+
+    def allow_body_size(self, prefix: str, max_bytes: int) -> None:
+        """Accept request bodies up to `max_bytes` under `prefix` (relative to the API prefix)."""
+        self.body_limits[f"{self.api_prefix}{prefix}"] = max_bytes
 
 
 @dataclass(frozen=True)

@@ -35,6 +35,7 @@ def test_requests_are_logged_once_by_route_with_the_user(
     access = [line for line in _lines(tmp_path) if line["event"] == "http_request"]
     listed = next(line for line in access if line["route"] == "/api/v1/admin/users")
     assert (listed["method"], listed["status"], listed["user_id"]) == ("GET", 200, user_id)
+    assert (listed["user"], listed["client_ip"]) == ("alice", "testclient")
     assert listed["request_id"]
     assert listed["level"] == "info"
     assert "secret-search-term" not in json.dumps(access)  # no query strings

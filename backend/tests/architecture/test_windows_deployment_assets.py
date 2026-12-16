@@ -96,6 +96,24 @@ def test_iis_never_serves_folder_files_and_only_hides_private_dot_paths() -> Non
         assert not any(segment.lower() in hidden for segment in path.split("/")), path
 
 
+def test_iis_replaces_only_its_own_502_with_a_self_contained_offline_page() -> None:
+    config = ElementTree.parse(SERVER_KIT / "web.config").getroot()  # noqa: S314
+    errors = config.find("system.webServer/httpErrors")
+    assert errors is not None
+    # Replacing other codes, or the existing response, would hide the app's own JSON answers.
+    assert "existingResponse" not in errors.attrib
+    assert "errorMode" not in errors.attrib
+    custom = errors.findall("error")
+    assert [(e.attrib["statusCode"], e.attrib.get("responseMode")) for e in custom] == [
+        ("502", "File")
+    ]
+    page = (SERVER_KIT / custom[0].attrib["path"]).read_text(encoding="utf-8")
+    assert re.search(r'http-equiv="refresh" content="\d+"', page)
+    # Nothing else can be served while the app is down.
+    assert "<script" not in page
+    assert not re.search(r'(src|href)="(https?:)?//', page)
+
+
 def test_build_ships_every_server_kit_file() -> None:
     build = (DEPLOY / "build.ps1").read_text(encoding="utf-8")
     listed = re.search(r"\$serverFiles = \[ordered\]@\{(.*?)\n\}", build, re.DOTALL)
@@ -330,6 +348,10 @@ def test_startup_check_separates_config_refusal_from_a_broken_environment(
     result = run_tool(tmp_path, "check", APP_STATIC_DIR="static")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "WARNING" not in result.stdout
+    assert f"Log file: {tmp_path.resolve() / 'logs'}" in result.stdout
+    result = run_tool(tmp_path, "check", APP_STATIC_DIR="static", APP_LOG_DIR="")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "WARNING: APP_LOG_DIR is blank" in result.stdout
 
     result = run_tool(tmp_path, "check", APP_ENVIRONMENT="production")
     assert result.returncode == 42

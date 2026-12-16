@@ -52,8 +52,8 @@ def test_login_sets_hardened_cookies_and_returns_user(client: TestClient) -> Non
             "layout": "sidebar",
             "density": "comfortable",
         },
-        # Idle 480 minutes and absolute 168 hours from the fake clock's sign-in at 09:00.
-        "session": {"idleExpiresAt": "2030-01-01T17:00:00Z", "expiresAt": "2030-01-08T09:00:00Z"},
+        # Idle 10 minutes and absolute 168 hours from the fake clock's sign-in at 09:00.
+        "session": {"idleExpiresAt": "2030-01-01T09:10:00Z", "expiresAt": "2030-01-08T09:00:00Z"},
     }
     cookies = {header.split("=", 1)[0]: header for header in _set_cookie_headers(response)}
     for name in (ACCESS, REFRESH):
@@ -152,7 +152,11 @@ def test_token_signed_with_another_key_is_rejected(
     assert error_code(client.get(ME)) == "NOT_AUTHENTICATED"
 
 
-def test_expired_access_token_is_refreshed(client: TestClient, clock: FakeClock) -> None:
+def test_expired_access_token_is_refreshed(
+    make_client: Callable[..., TestClient], clock: FakeClock
+) -> None:
+    # An idle limit longer than the access token's life, so the session outlives the token.
+    client = make_client(auth={"session_idle_minutes": 30})
     add_user(client)
     login(client)
     old_refresh = client.cookies[REFRESH]
@@ -222,8 +226,12 @@ def test_reused_refresh_token_after_grace_revokes_session(
 def test_idle_session_expires(client: TestClient, clock: FakeClock) -> None:
     add_user(client)
     login(client)
-    clock.advance(minutes=481)
+    clock.advance(minutes=11)
 
+    # The access token is still within its 15 minutes, but the session has been idle too long.
+    me = client.get(ME)
+    assert me.status_code == 401
+    assert error_code(me) == "SESSION_EXPIRED"
     response = client.post(REFRESH_URL, headers=csrf(client))
 
     assert response.status_code == 401
@@ -249,17 +257,17 @@ def test_session_times_follow_refreshes_but_not_ordinary_requests(
 ) -> None:
     add_user(client)
     login(client)
-    clock.advance(minutes=10)
+    clock.advance(minutes=5)
     assert client.get(ME).json()["data"]["session"] == {
-        "idleExpiresAt": "2030-01-01T17:00:00Z",
+        "idleExpiresAt": "2030-01-01T09:10:00Z",
         "expiresAt": "2030-01-08T09:00:00Z",
     }
-    clock.advance(minutes=20)
+    clock.advance(minutes=3)
 
     refreshed = client.post(REFRESH_URL, headers=csrf(client)).json()["data"]["session"]
 
     assert refreshed == {
-        "idleExpiresAt": "2030-01-01T17:30:00Z",
+        "idleExpiresAt": "2030-01-01T09:18:00Z",
         "expiresAt": "2030-01-08T09:00:00Z",
     }
     assert client.get(ME).json()["data"]["session"] == refreshed

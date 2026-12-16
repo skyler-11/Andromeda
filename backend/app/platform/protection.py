@@ -45,12 +45,27 @@ async def send_error(
 
 
 class RequestLimitsMiddleware:
-    """413 for bodies over `max_body_bytes`, 414 for URLs over `max_url_length`."""
+    """413 for bodies over `max_body_bytes`, 414 for URLs over `max_url_length`.
 
-    def __init__(self, app: ASGIApp, max_body_bytes: int, max_url_length: int) -> None:
+    `body_limits` maps path prefixes to a different limit, e.g. a larger one for file uploads.
+    It is read per request, so modules can add entries while the app is being composed.
+    """
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        max_body_bytes: int,
+        max_url_length: int,
+        body_limits: Mapping[str, int] | None = None,
+    ) -> None:
         self.app = app
         self.max_body = max_body_bytes
         self.max_url = max_url_length
+        self.body_limits = body_limits if body_limits is not None else {}
+
+    def _body_limit(self, path: str) -> int:
+        matches = [limit for prefix, limit in self.body_limits.items() if path.startswith(prefix)]
+        return max(matches) if matches else self.max_body
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -62,9 +77,10 @@ class RequestLimitsMiddleware:
                 scope, receive, send, 414, ErrorMessages.URL_TOO_LONG, ErrorCodes.URL_TOO_LONG
             )
             return
+        max_body = self._body_limit(scope.get("path", ""))
         declared = _content_length(scope)
         if declared is not None:
-            if declared > self.max_body:
+            if declared > max_body:
                 await self._too_large(scope, receive, send)
                 return
             await self.app(scope, receive, send)
@@ -80,7 +96,7 @@ class RequestLimitsMiddleware:
             if message["type"] != "http.request":
                 break
             received += len(message.get("body", b""))
-            if received > self.max_body:
+            if received > max_body:
                 await self._too_large(scope, receive, send)
                 return
             if not message.get("more_body", False):

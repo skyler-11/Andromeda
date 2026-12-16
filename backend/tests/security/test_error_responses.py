@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.platform.constants import REQUEST_ID_HEADER
 from app.platform.database import get_session
 from app.platform.middleware import SECURITY_HEADERS
+from tests.postgres import POSTGRES_URL
 
 ClientFactory = Callable[..., TestClient]
 LEAK = "internal-detail-7f3a"
@@ -25,6 +26,7 @@ FORBIDDEN = (
     "RuntimeError",
     "KeyError",
     "OperationalError",
+    "ProgrammingError",
     ".py",
     "SELECT",
     "missing_internal_table",
@@ -94,7 +96,13 @@ def _assert_nothing_leaks(response: Response) -> None:
     [
         ("GET", "/api/v1/failing/crash", None, "RuntimeError"),
         ("POST", "/api/v1/failing/crash", {"count": 1}, "KeyError"),
-        ("GET", "/api/v1/failing/database", None, "OperationalError"),
+        # A missing table is a coding error, not an outage, so it stays a 500.
+        (
+            "GET",
+            "/api/v1/failing/database",
+            None,
+            "ProgrammingError" if POSTGRES_URL else "OperationalError",
+        ),
     ],
 )
 def test_unhandled_errors_return_a_generic_500_envelope(

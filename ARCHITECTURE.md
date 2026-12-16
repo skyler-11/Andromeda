@@ -121,6 +121,13 @@ read base settings
   platform code records `AuditEvent`s through `AuditRecorder` in the caller's transaction, and the
   `audit` module registers a database-backed recorder (`Registrar.set_audit_recorder`). Two
   modules providing the same provider is a startup error.
+- Upload size: the platform's `APP_MAX_BODY_BYTES` applies to every API request, but a module may
+  allow a larger body under its own path prefix (`Registrar.allow_body_size`). Only enabled
+  modules register an allowance, so with no upload module the normal limit applies everywhere.
+- Features describe what a module may offer without depending on it. For example,
+  `Registrar.add_spreadsheet_import` records an import, which the `spreadsheet_import` module
+  exposes only when enabled. In the frontend, `useModuleEnabled(name)` lets a feature show an
+  entry point only for enabled modules.
 - `openapi.json` is exported with every catalog module enabled, so the frontend has types for
   all module APIs and shows only the modules `/api/v1/meta` reports as enabled.
 
@@ -171,9 +178,19 @@ See `docs/windows-iis-deployment.md`.
   independently of database access. Synchronous database calls must not block an async route's
   event loop: use synchronous route/service execution or offload the whole database unit of work.
   Do not share sessions across concurrent tasks or move an active session across threads.
-- SQLite is the local development/test backend. Oracle is an optional backend selected at process
-  startup; driver mode and Oracle thick-mode initialization are process-wide deployment settings,
-  not per-request switches.
+- SQLite is the local development/test backend and the portable default for small deployments.
+  Oracle and PostgreSQL are optional backends selected at process startup through
+  `APP_DATABASE_URL`; driver mode and Oracle thick-mode initialization are process-wide
+  deployment settings, not per-request switches. See `docs/database.md`.
+- Every SQLite connection checks foreign keys, as Oracle and PostgreSQL do, and SQLite files use
+  write-ahead logging so readers do not wait for a writer. Migrations switch foreign-key checks off
+  for their own connection because SQLite batch migrations copy and drop tables.
+- Connection pools are sized by `APP_DB_*` settings, with DIANA's production values as defaults
+  (10 connections, no overflow, 30-second wait, 30-minute recycle, pre-ping). A request that
+  cannot get a connection, or finds the database unreachable, gets 503 `DATABASE_UNAVAILABLE`;
+  other database errors remain 500s.
+- A second database the app only reads (another system's tables) gets its own `Database` with
+  `read_only=True` and its own small pool, so it cannot write or starve the main pool.
 - A central Alembic environment owns a single ordered revision history. Module migrations are
   included in that history and identified by module in their revision metadata.
 - Enabling a module in a deployed app requires applying its migrations before serving requests.
