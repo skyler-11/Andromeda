@@ -6,7 +6,7 @@ import type { components } from '@/platform/api/schema.gen'
 import { envelope, errorResponse, stubApi } from '@/test/api'
 import { queriesFor, renderPage } from '@/test/render'
 
-import { SystemHealthPage } from './SystemHealth.view'
+import { SystemTestPage } from './system.test-page'
 import { metrics } from './system.test-data'
 
 // jsdom has no canvas; the Performance tab's charts use the stand-ins.
@@ -57,20 +57,31 @@ const backups = (available = true) =>
     items: available ? [{ name: 'app-20261208-0300-auto.db', kind: 'auto', createdAt: ago(HOUR), sizeBytes: 512 * 1024 }] : [],
   })
 
-function renderSystem(routes: Parameters<typeof stubApi>[0] = {}) {
+function renderSystem(routes: Parameters<typeof stubApi>[0] = {}, at = '/') {
   const fetchMock = stubApi({
     '/api/v1/admin/system': envelope(status()),
     '/api/v1/admin/metrics': envelope(metrics()),
     '/api/v1/admin/backups': backups(),
     ...routes,
   })
-  renderPage(<SystemHealthPage />, { role: 'SUPER_ADMIN' })
+  renderPage(<SystemTestPage />, { role: 'SUPER_ADMIN' }, { at })
   return fetchMock
 }
 
-const tab = (name: string) => userEvent.click(screen.getByRole('tab', { name }))
+const tab = (name: string) => userEvent.click(within(screen.getByRole('navigation', { name: 'System navigation' })).getByRole('link', { name }))
 
 describe('System Health', () => {
+  it.each([
+    ['/?tab=health', 'Health checks'],
+    ['/?tab=maintenance', 'Maintenance'],
+    ['/?tab=unknown', 'Overview'],
+    ['/?tab=overview', 'Overview'],
+  ])('selects %s without a tab bar', async (at, heading) => {
+    renderSystem({}, at)
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+  })
+
   it('fetches each tab only when it is opened', async () => {
     const fetchMock = renderSystem()
     expect(await screen.findByText('1.4.0')).toBeInTheDocument()
@@ -90,17 +101,61 @@ describe('System Health', () => {
     await waitFor(() => expect(queriesFor(fetchMock, '/api/v1/admin/system')).toHaveLength(3))
   })
 
-  it('shows the overview cards and job states', async () => {
+  it('shows summaries on overview and job states under health checks', async () => {
     renderSystem()
     expect(await screen.findByText('1 d 2 h')).toBeInTheDocument()
     expect(screen.getByText('sqlite, 2 ms')).toBeInTheDocument()
+    expect(screen.getByText('1 of 4 jobs failing')).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Background jobs' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Maintenance mode' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Review health checks' }))
     const job = (name: string) => screen.getByRole('row', { name: new RegExp(name) })
     expect(job('cleanup')).toHaveTextContent('OK')
     expect(job('email_delivery')).toHaveTextContent('Failing')
     expect(job('email_delivery')).toHaveTextContent('SMTPConnectError')
     expect(job('database_backup')).toHaveTextContent('Running')
     expect(job('audit_retention')).toHaveTextContent('Not run yet')
-    expect(screen.getByText('app-20261208-0300-auto.db')).toBeInTheDocument()
+  })
+
+  it('places the four signals before summaries and compact labeled server information', async () => {
+    renderSystem()
+    const signals = await screen.findByRole('region', { name: 'Last 5 minutes' })
+    const info = await screen.findByRole('region', { name: 'Server information' })
+    const summaryLinks = ['Review health checks', 'Review maintenance', 'Review backups'].map((name) => screen.getByRole('link', { name }))
+    expect(signals.querySelectorAll('section')).toHaveLength(4)
+    for (const link of summaryLinks) {
+      expect(signals.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(link.compareDocumentPosition(info) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(within(info).getAllByRole('term').map((term) => term.textContent)).toEqual(['Version', 'Uptime', 'Environment', 'Database'])
+    expect(info).toHaveTextContent('1.4.0')
+    expect(info).toHaveTextContent('Platform 0.3.0')
+    expect(info).toHaveTextContent('1 d 2 h')
+    expect(info).toHaveTextContent('Started')
+    expect(info).toHaveTextContent('production')
+    expect(info).toHaveTextContent('Python 3.13.1')
+    expect(info).toHaveTextContent('Up')
+    expect(info).toHaveTextContent('sqlite, 2 ms')
+    expect(info).toHaveTextContent('Modules: audit')
+  })
+
+  it('shows database failure without inventing latency', async () => {
+    renderSystem({ '/api/v1/admin/system': envelope(status({ database: { dialect: 'sqlite', up: false, latencyMs: null } })) })
+    const info = await screen.findByRole('region', { name: 'Server information' })
+    expect(within(info).getByText('Down')).toBeInTheDocument()
+    expect(within(info).getByText('sqlite')).toBeInTheDocument()
+  })
+
+  it('hides the modules line when none are enabled', async () => {
+    renderSystem({ '/api/v1/admin/system': envelope(status({ modules: [] })) })
+    expect(await screen.findByText('1.4.0')).toBeInTheDocument()
+    expect(screen.queryByText('No optional modules')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Modules:/)).not.toBeInTheDocument()
+  })
+
+  it('lists enabled modules on overview', async () => {
+    renderSystem({ '/api/v1/admin/system': envelope(status({ modules: ['audit', 'email'] })) })
+    expect(await screen.findByText('Modules: audit, email')).toBeInTheDocument()
   })
 
   it('asks before turning maintenance on, then sends the message', async () => {
@@ -111,7 +166,10 @@ describe('System Health', () => {
         return envelope({ enabled: true, message: 'Back at 18:00', since: new Date().toISOString(), changedBy: 'alice' }, 'Maintenance mode is on')
       },
     })
+
+    await tab('Maintenance')
     const toggle = await screen.findByRole('switch', { name: 'Maintenance mode' })
+    expect(screen.getByText(/unsaved draft/)).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Message for users'), 'Back at 18:00')
 
     await userEvent.click(toggle)
@@ -127,6 +185,36 @@ describe('System Health', () => {
     expect(body).toEqual({ enabled: true, message: 'Back at 18:00' })
     expect(toggle).toBeChecked()
     expect(screen.getByText(/Changed by alice since/)).toBeInTheDocument()
+  })
+
+  it('discards an off-mode draft when leaving Maintenance without sending it', async () => {
+    const fetchMock = renderSystem({}, '/?tab=maintenance')
+    await userEvent.type(await screen.findByLabelText('Message for users'), 'Draft message')
+    expect(screen.getByText(/leaving the Maintenance section discards it/)).toBeInTheDocument()
+    await tab('Overview')
+    await screen.findByText('1.4.0')
+    await tab('Maintenance')
+    expect(await screen.findByLabelText('Message for users')).toHaveValue('')
+    expect(fetchMock.mock.calls.some(([request]) => request.method === 'PUT')).toBe(false)
+  })
+
+  it('updates the message without a confirmation when maintenance is already on', async () => {
+    let body: unknown
+    renderSystem({
+      '/api/v1/admin/system': envelope(status({ maintenance: { enabled: true, message: 'Old', since: ago(HOUR), changedBy: 'alice' } })),
+      '/api/v1/admin/maintenance': async (request) => {
+        body = await request.json()
+        return envelope({ enabled: true, message: 'New', since: ago(HOUR), changedBy: 'alice' }, 'Message updated')
+      },
+    }, '/?tab=maintenance')
+    const field = await screen.findByLabelText('Message for users')
+    expect(screen.queryByText(/unsaved draft/)).not.toBeInTheDocument()
+    await userEvent.clear(field)
+    await userEvent.type(field, 'New')
+    await userEvent.click(screen.getByRole('button', { name: 'Update message' }))
+    expect(await screen.findByText('Message updated')).toBeInTheDocument()
+    expect(body).toEqual({ enabled: true, message: 'New' })
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('sorts routes busiest first and highlights a slow p95', async () => {

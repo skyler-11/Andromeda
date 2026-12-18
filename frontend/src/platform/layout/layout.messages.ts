@@ -7,6 +7,8 @@ export const LAYOUT_TEXT = {
   expandNav: 'Expand sidebar',
   sections: { main: 'Main', admin: 'Administration' },
   home: 'Home',
+  controlCenter: 'Control Center',
+  controlCenterDescription: 'Manage users, modules and system operations.',
   users: 'Users',
   usersDescription: 'Create accounts, reset passwords and manage roles.',
   system: 'System health',

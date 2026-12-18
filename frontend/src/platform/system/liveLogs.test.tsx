@@ -7,7 +7,7 @@ import { envelope, stubApi, testUser } from '@/test/api'
 import { queriesFor, renderPage } from '@/test/render'
 
 import { LIVE_MAX_FAILURES, LIVE_READY_TIMEOUT_MS, LIVE_RETRY_MS } from './liveLogs.hook'
-import { SystemHealthPage } from './SystemHealth.view'
+import { SystemTestPage } from './system.test-page'
 import { LOGS_FALLBACK_POLL_MS } from './system.hook'
 import { metrics } from './system.test-data'
 
@@ -71,7 +71,7 @@ function renderLogs(entries: LogEntry[] = TAIL) {
     '/api/v1/auth/me': envelope(testUser({ role: 'SUPER_ADMIN' })),
     [LOGS]: envelope({ available: true, file: 'andromeda.log', entries }),
   })
-  renderPage(<SystemHealthPage />, { role: 'SUPER_ADMIN' }, { at: '/?tab=logs' })
+  renderPage(<SystemTestPage />, { role: 'SUPER_ADMIN' }, { at: '/?tab=logs' })
   return fetchMock
 }
 
@@ -228,7 +228,7 @@ describe('System health → Logs, live view', () => {
     renderLogs()
     const source = await goLive()
     source.emit('ready')
-    await userEvent.click(screen.getByRole('tab', { name: 'Overview' }))
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'System navigation' })).getByRole('link', { name: 'Overview' }))
     expect(source.closed).toBe(true)
   })
 })

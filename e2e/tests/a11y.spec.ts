@@ -151,6 +151,11 @@ for (const theme of ['light', 'dark'] as const) {
       await createUserViaApi(page, other, 'Accessibility Check', 'Temporary-Pass-123')
       const restore = await useAccountTheme(page, theme)
       try {
+        await page.goto('/admin')
+        await expect(page.getByRole('heading', { name: 'Control Center' })).toBeVisible()
+        await expectTheme(page, theme)
+        await scan(page, testInfo, `Control Center (${theme})`)
+
         await page.goto('/admin/users')
         await expect(page.getByRole('cell', { name: ADMIN.username }).first()).toBeVisible()
         await expectTheme(page, theme)
@@ -168,7 +173,7 @@ for (const theme of ['light', 'dark'] as const) {
         await page.keyboard.press('Escape')
 
         await page.goto('/admin/system')
-        await expect(page.getByRole('tablist', { name: 'System health sections' })).toBeVisible()
+        await expect(page.getByRole('navigation', { name: 'Control Center sections' })).toBeVisible()
         await expect(page.getByText(/Updated/).first()).toBeVisible()
         await scan(page, testInfo, `System Health overview (${theme})`)
 

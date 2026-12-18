@@ -6,6 +6,7 @@ import type { Role } from '@/platform/auth/auth.api'
 import type { ManagedUser } from '@/platform/users/users.api'
 import { continueToSignIn, findSignedOutHome, signOutFromAccountMenu } from '@/test/account'
 import { envelope, errorResponse, HOME_HEADING, metaEnvelope, SIGN_IN_HEADING, stubApi, testUser } from '@/test/api'
+import { openUserAction } from '@/test/userActions'
 
 import { App } from './App'
 
@@ -85,7 +86,6 @@ describe('User management list', () => {
     expect(await screen.findByRole('row', { name: /Bea Example/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
     await userEvent.type(screen.getByLabelText('Search users'), 'bea')
-    await userEvent.click(screen.getByRole('button', { name: 'Search' }))
 
     expect(await screen.findByText('Page 1 of 1 - 1 user')).toBeInTheDocument()
     expect(
@@ -132,14 +132,16 @@ describe('User management list', () => {
 
     await screen.findByRole('row', { name: /Alex Example/ })
     await userEvent.type(screen.getByLabelText('Search users'), 'slow')
-    await userEvent.click(screen.getByRole('button', { name: 'Search' }))
     await waitFor(() => {
       expect(fetchMock.mock.calls.some(([request]) => new URL(request.url).searchParams.get('search') === 'slow')).toBe(true)
     })
+    expect(await screen.findByText('Updating results…')).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'Users' })).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByRole('row', { name: /Alex Example/ })).toBeInTheDocument()
     await userEvent.clear(screen.getByLabelText('Search users'))
     await userEvent.type(screen.getByLabelText('Search users'), 'bea')
-    await userEvent.click(screen.getByRole('button', { name: 'Search' }))
     expect(await screen.findByRole('row', { name: /Bea Example/ })).toBeInTheDocument()
+    expect(screen.queryByText('Updating results…')).not.toBeInTheDocument()
 
     await act(async () => {
       resolveSlow(userPage([user]))
@@ -265,7 +267,7 @@ describe('User management actions', () => {
     })
     expect(csrfHeader).toBe('test-token')
     await waitFor(() => expect(screen.queryByLabelText('Temporary password')).not.toBeInTheDocument())
-    expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled()
+    expect(screen.getByRole('searchbox', { name: 'Search users' })).toBeEnabled()
   })
 
   it('shows a create error without discarding the entered values', async () => {
@@ -338,7 +340,7 @@ describe('User management actions', () => {
       },
     }, 'SUPER_ADMIN')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit alex' }))
+    await openUserAction('alex', 'Edit alex')
     await userEvent.clear(screen.getByLabelText('Display name'))
     await userEvent.type(screen.getByLabelText('Display name'), 'Updated Name')
     await userEvent.clear(screen.getByLabelText('Email (optional)'))
@@ -371,9 +373,9 @@ describe('User management actions', () => {
       },
     })
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Unlock alex' }))
+    await openUserAction('alex', 'Unlock alex')
     expect(await screen.findByText('Unlocked alex.')).toBeInTheDocument()
-    await userEvent.click(await screen.findByRole('button', { name: 'Reset password for alex' }))
+    await openUserAction('alex', 'Reset password for alex')
     expect(screen.getByText(/This signs out all of the user's sessions/)).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Temporary password'), 'new temporary password')
     await userEvent.click(screen.getByRole('button', { name: 'Reset password' }))
@@ -394,7 +396,7 @@ describe('User management actions', () => {
       ),
     })
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Reset password for alex' }))
+    await openUserAction('alex', 'Reset password for alex')
     await userEvent.type(screen.getByLabelText('Temporary password'), 'short')
     await userEvent.click(screen.getByRole('button', { name: 'Reset password' }))
 
@@ -422,7 +424,7 @@ describe('User management actions', () => {
       },
     }, 'SUPER_ADMIN')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit alice' }))
+    await openUserAction('alice', 'Edit alice')
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByLabelText('Role')).toBeDisabled()
     expect(within(dialog).getByLabelText('Account active')).toBeDisabled()
@@ -455,7 +457,7 @@ describe('User management actions', () => {
       },
     }, 'SUPER_ADMIN')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Reset password for alice' }))
+    await openUserAction('alice', 'Reset password for alice')
     await userEvent.type(screen.getByLabelText('Temporary password'), 'new temporary password')
     await userEvent.click(screen.getByRole('button', { name: 'Reset password' }))
 

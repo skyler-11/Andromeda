@@ -7,6 +7,7 @@ import type { CurrentUser } from '@/platform/auth/auth.api'
 import { useCurrentUser } from '@/platform/auth/auth.hook'
 import { failureOf, toastFailure, type Failure } from '@/platform/auth/form'
 import { FormError } from '@/platform/auth/form.view'
+import { ControlCenterPageHeader } from '@/platform/control-center/ControlCenterPageHeader.view'
 import { SESSIONS_TEXT } from '@/platform/sessions/sessions.messages'
 import {
   Alert,
@@ -15,8 +16,8 @@ import {
   ConfirmDialog,
   DataTable,
   EmptyState,
-  PageHeader,
   Pagination,
+  initials,
   useToast,
   type Column,
   type RowAction,
@@ -207,14 +208,19 @@ function UsersScreen({ actor, passwordLinks }: { actor: CurrentUser; passwordLin
       sortable: true,
       // The email sits under the name (one column instead of two), so the table fits without wrapping addresses.
       cell: (user) => (
-        <span className="block min-w-0">
-          <span className="block">{user.displayName}</span>
-          {user.email && (
-            <span className="block max-w-72 truncate text-xs font-normal text-fg-muted" title={user.email}>
-              <span className="sr-only">{TEXT.columns.email}: </span>
-              {user.email}
-            </span>
-          )}
+        <span className="flex min-w-0 items-center gap-3">
+          <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-quiet text-xs font-semibold text-accent">
+            {initials(user.displayName)}
+          </span>
+          <span className="block min-w-0">
+            <span className="block">{user.displayName}</span>
+            {user.email && (
+              <span className="block max-w-72 truncate text-xs font-normal text-fg-muted" title={user.email}>
+                <span className="sr-only">{TEXT.columns.email}: </span>
+                {user.email}
+              </span>
+            )}
+          </span>
         </span>
       ),
     },
@@ -274,7 +280,7 @@ function UsersScreen({ actor, passwordLinks }: { actor: CurrentUser; passwordLin
   const confirmation = confirm ? confirmText(confirm.confirmation) : undefined
   return (
     <div className="space-y-6">
-      <PageHeader
+      <ControlCenterPageHeader
         title={TEXT.title}
         description={TEXT.description}
         actions={
@@ -289,63 +295,74 @@ function UsersScreen({ actor, passwordLinks }: { actor: CurrentUser; passwordLin
         </Alert>
       )}
       <FormError failure={actionError} />
-      <UsersToolbar
-        query={query}
-        canFilterRole={params.canFilterRole}
-        onChange={(patch) => {
-          clearMessages()
-          params.change(patch)
-        }}
-        onClear={params.clearFilters}
-        exporting={exporting}
-        onExport={(format) => void exportUsers(format)}
-        disabled={busy}
-      />
-      {selected.length > 0 && (
-        <BulkActionBar
-          count={selected.length}
-          pending={running && confirm?.confirmation.kind === 'bulk' ? confirm.confirmation.action : null}
-          onAction={(action) => ask({ kind: 'bulk', action, users: selected })}
-          onClear={() => select([])}
-        />
-      )}
-      {users.list.status === 'error' ? (
-        <div className="space-y-2">
-          <FormError error={users.list.error} />
-          <Button variant="outline" onClick={users.reload} disabled={busy}>
-            {TEXT.retry}
-          </Button>
-        </div>
-      ) : (
-        <DataTable
-          caption={TEXT.caption}
-          columns={columns}
-          rows={rows}
-          rowKey={(user) => user.id}
-          isRowSelected={(user) => selectedIds.has(user.id)}
-          rowLabel={(user) => user.username}
-          loading={users.list.status === 'loading'}
-          loadingLabel={TEXT.loading}
-          empty={<EmptyState icon={UsersIcon} title={TEXT.empty} description={hasFilters(query) ? TEXT.emptySearch : undefined} />}
-          rowActions={rowActions}
-          sort={sort}
-          onSortChange={changeSort}
-        />
-      )}
-      {page && page.totalPages > 0 && (
-        <>
-          <Pagination
-            page={page.page}
-            totalPages={page.totalPages}
-            total={page.total}
-            itemLabel={TEXT.itemLabel}
-            maxPage={MAX_PAGE}
-            disabled={busy || users.updating}
-            onPageChange={params.goToPage}
+      <section aria-labelledby="accounts-heading" className="overflow-hidden rounded-lg border border-border bg-surface">
+        <div className="space-y-4 p-4 sm:p-5">
+          <div>
+            <h2 id="accounts-heading" className="text-section text-fg">{TEXT.accounts}</h2>
+            <p className="mt-1 text-sm text-fg-muted">{TEXT.accountsDescription}</p>
+          </div>
+          <UsersToolbar
+            query={query}
+            canFilterRole={params.canFilterRole}
+            onChange={(patch) => {
+              clearMessages()
+              params.change(patch)
+            }}
+            onClear={params.clearFilters}
+            exporting={exporting}
+            onExport={(format) => void exportUsers(format)}
+            disabled={busy}
           />
-          {page.totalPages > MAX_PAGE && <p className="text-sm text-fg-muted">{TEXT.beyondLastPage}</p>}
-        </>
-      )}
+          {selected.length > 0 && (
+            <BulkActionBar
+              count={selected.length}
+              pending={running && confirm?.confirmation.kind === 'bulk' ? confirm.confirmation.action : null}
+              onAction={(action) => ask({ kind: 'bulk', action, users: selected })}
+              onClear={() => select([])}
+            />
+          )}
+        </div>
+        {users.updating && <p role="status" className="border-t border-border px-4 py-2 text-sm text-fg-muted">{TEXT.updating}</p>}
+        {users.list.status === 'error' ? (
+          <div className="space-y-2 border-t border-border p-4">
+            <FormError error={users.list.error} />
+            <Button variant="outline" onClick={users.reload} disabled={busy}>
+              {TEXT.retry}
+            </Button>
+          </div>
+        ) : (
+          <DataTable
+            caption={TEXT.caption}
+            columns={columns}
+            rows={rows}
+            rowKey={(user) => user.id}
+            isRowSelected={(user) => selectedIds.has(user.id)}
+            rowLabel={(user) => user.username}
+            loading={users.list.status === 'loading' || users.updating}
+            loadingLabel={TEXT.loading}
+            empty={<EmptyState icon={UsersIcon} title={TEXT.empty} description={hasFilters(query) ? TEXT.emptySearch : undefined} />}
+            rowActions={rowActions}
+            compactActions
+            sort={sort}
+            onSortChange={changeSort}
+            className="rounded-none border-x-0 border-b-0 max-sm:[--spacing-cell-x:8px]"
+          />
+        )}
+        {page && page.totalPages > 0 && (
+          <div className="space-y-2 border-t border-border p-4">
+            <Pagination
+              page={page.page}
+              totalPages={page.totalPages}
+              total={page.total}
+              itemLabel={TEXT.itemLabel}
+              maxPage={MAX_PAGE}
+              disabled={busy || users.updating}
+              onPageChange={params.goToPage}
+            />
+            {page.totalPages > MAX_PAGE && <p className="text-sm text-fg-muted">{TEXT.beyondLastPage}</p>}
+          </div>
+        )}
+      </section>
       {dialog && content?.kind === 'reset' && (
         <ResetPasswordDialog
           key={dialog.key}

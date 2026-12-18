@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 import { ADMIN, BASE_URL } from './env'
 import { expect, test, watchCsp } from './fixtures'
-import { createUserViaApi, signIn, signInAsAdmin, signInFirstTime, signOut, uniqueName } from './helpers'
+import { callApi, createUserViaApi, signIn, signInAsAdmin, signInFirstTime, signOut, uniqueName } from './helpers'
 
 const TEMPORARY = 'Temporary-Pass-123'
 const CHOSEN = 'Chosen-Pass-456789'
@@ -57,31 +57,70 @@ test('personal preferences follow the account across reloads and browsers', asyn
   }
 })
 
-test('the sidebar fills the window height on long pages, with its footer at the bottom', async ({ page }) => {
+test('Control Center keeps its frame fixed and falls back to page scrolling on small viewports', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
   await signInAsAdmin(page)
-  // The Logs tab lists up to 200 lines: far taller than the window.
-  await page.goto('/admin/system?tab=logs&requestId=')
-  await expect(page.getByRole('table', { name: 'Server log lines, newest first' })).toBeVisible()
-  await page.mouse.wheel(0, 20_000)
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
+  await page.goto('/admin/users')
+  const content = page.getByRole('main', { name: 'Administration content' })
+  await expect(page.getByRole('heading', { name: 'User management' })).toBeVisible()
+  await content.evaluate((element) => {
+    const filler = document.createElement('div')
+    filler.style.height = '1800px'
+    element.appendChild(filler)
+  })
+  const header = page.getByRole('navigation', { name: 'Control Center sections' })
+  const headerTop = (await header.boundingBox())?.y ?? 0
+  await content.focus()
+  await page.keyboard.press('PageDown')
+  await expect.poll(() => content.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  expect(Math.abs(((await header.boundingBox())?.y ?? 0) - headerTop)).toBeLessThanOrEqual(1)
 
-  const viewport = page.viewportSize()
   const sidebar = page.getByRole('complementary')
   expect(await sidebar.evaluate((element) => getComputedStyle(element).position)).toBe('sticky')
   const box = await sidebar.boundingBox()
-  const height = viewport?.height ?? 0
-  // Within a pixel: layout may land on half pixels.
   expect(Math.abs((box?.y ?? 0) - 56)).toBeLessThanOrEqual(1)
-  expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) - height)).toBeLessThanOrEqual(1)
-  const footer = await sidebar.getByText(/^Version /).boundingBox()
-  expect((footer?.y ?? 0) + (footer?.height ?? 0)).toBeLessThanOrEqual(height)
-  expect(footer?.y ?? 0).toBeGreaterThan(height - 56)
-  // The column behind it (surface and hairline) runs to the bottom of the page, not of the window.
-  const column = await sidebar.evaluate((element) => {
-    const rect = element.parentElement?.getBoundingClientRect()
-    return { bottom: (rect?.bottom ?? 0) + window.scrollY, page: document.documentElement.scrollHeight }
-  })
-  expect(Math.abs(column.bottom - column.page)).toBeLessThanOrEqual(1)
+  expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) - 720)).toBeLessThanOrEqual(1)
+  await expect(sidebar.getByRole('link', { name: 'Control Center' })).toBeVisible()
+
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 500 }]) {
+    await page.setViewportSize(viewport)
+    expect(await content.evaluate((element) => getComputedStyle(element).overflowY)).toBe('visible')
+    await page.evaluate(() => window.scrollTo(0, 600))
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    await page.evaluate(() => window.scrollTo(0, 0))
+  }
+})
+
+test('System Health logs use only the main vertical content scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await signInAsAdmin(page)
+  await page.goto('/admin/system?tab=logs')
+  const content = page.getByRole('main', { name: 'Administration content' })
+  await expect(page.getByRole('table', { name: 'Server log lines, newest first' })).toBeVisible()
+  await page.getByRole('button', { name: /^Show all fields of / }).first().click()
+  await expect(page.getByRole('complementary', { name: 'Log details' })).toBeVisible()
+  const nested = await content.evaluate((main) =>
+    [...main.querySelectorAll<HTMLElement>('*')].filter((element) => {
+      const overflow = getComputedStyle(element).overflowY
+      return (overflow === 'auto' || overflow === 'scroll') && element.scrollHeight > element.clientHeight + 1
+    }).map((element) => element.outerHTML.slice(0, 180)),
+  )
+  expect(nested).toEqual([])
+})
+
+test('Control Center preserves the top-bar navigation preference', async ({ page }) => {
+  await signInAsAdmin(page)
+  const original = (await (await page.request.get('/api/v1/auth/me')).json()).data.preferences
+  try {
+    await callApi(page, 'PUT', '/api/v1/auth/preferences', { ...original, layout: 'top' })
+    await page.goto('/admin/system?tab=logs')
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Control Center sections' }).getByRole('link', { name: 'Logs' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toHaveCount(0)
+  } finally {
+    await callApi(page, 'PUT', '/api/v1/auth/preferences', original)
+  }
 })
 
 test('help search finds a topic and opens it with the words marked', async ({ page }) => {

@@ -1,7 +1,7 @@
 import { ADMIN } from './env'
 import { expect, test } from './fixtures'
 
-import { navLink, signInAsAdmin, uniqueName } from './helpers'
+import { openAdmin, signInAsAdmin, uniqueName } from './helpers'
 
 /** Today as a native date value in the browser's time zone (the test runs on the server's machine). */
 function today(): string {
@@ -12,24 +12,26 @@ function today(): string {
 test('System health shows live signals and dependencies, and an alert can be acknowledged', async ({ page }) => {
   test.setTimeout(90_000)
   await signInAsAdmin(page)
-  await navLink(page, 'System health').click()
+  await openAdmin(page, 'System health')
 
   await expect(page.getByRole('region', { name: 'Last 5 minutes' })).toBeVisible()
-  const dependencies = page.getByRole('list', { name: 'Dependency checks' })
-  await expect(dependencies.getByRole('listitem').filter({ hasText: 'Database' })).toContainText('Up')
+  await openAdmin(page, 'Health checks')
+  const dependencies = page.getByRole('table', { name: 'Dependency checks' })
+  await expect(dependencies.getByRole('row').filter({ hasText: 'Database' })).toContainText('Up')
   await page.getByRole('button', { name: 'Check now' }).click()
   await expect(page.getByText('Dependencies checked.')).toBeVisible()
   // The e2e mail server is unreachable on purpose: an optional dependency, shown down.
-  await expect(dependencies.getByRole('listitem').filter({ hasText: 'Mail server' })).toContainText('Down')
+  await expect(dependencies.getByRole('row').filter({ hasText: 'Mail server' })).toContainText('Down')
 
   // The monitor (every 5 s here) opens a warning for it; the overview polls and shows the banner.
+  await openAdmin(page, 'System health')
   await expect(async () => {
     await page.getByRole('button', { name: 'Refresh' }).click()
     await expect(page.getByRole('link', { name: 'Review alerts' })).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 45_000 })
   await page.getByRole('link', { name: 'Review alerts' }).click()
   await expect(page).toHaveURL(/[?&]tab=alerts/)
-  await expect(page.getByRole('tab', { name: 'Alerts' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('navigation', { name: 'Control Center sections' }).getByRole('link', { name: 'Alerts' })).toHaveAttribute('aria-current', 'page')
 
   const row = page.getByRole('row').filter({ hasText: 'Dependency down: Mail server' })
   await expect(row).toContainText('Warning')
@@ -40,7 +42,7 @@ test('System health shows live signals and dependencies, and an alert can be ack
 
   // The alert email's link opens the same tab.
   await page.goto('/admin/system?tab=alerts')
-  await expect(page.getByRole('tab', { name: 'Alerts' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('navigation', { name: 'Control Center sections' }).getByRole('link', { name: 'Alerts' })).toHaveAttribute('aria-current', 'page')
 })
 
 test('System health → Logs follows the log live and exports lines', async ({ page }) => {

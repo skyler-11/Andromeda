@@ -64,8 +64,10 @@ for (const theme of ['dark', 'light'] as const) {
 
         await page.goto('/admin/system')
         await expect(page.getByRole('region', { name: 'Last 5 minutes' })).toBeVisible()
-        await expect(page.getByRole('list', { name: 'Dependency checks' })).toBeVisible()
         await shot(width, '20-obs-overview')
+        await page.goto('/admin/system?tab=health')
+        await expect(page.getByRole('list', { name: 'Dependency checks' })).toBeVisible()
+        await shot(width, '20b-obs-health')
 
         await page.goto('/admin/system?tab=performance')
         await expect(page.getByRole('img', { name: 'Requests per minute' })).toBeVisible()
@@ -174,7 +176,7 @@ for (const theme of ['dark', 'light'] as const) {
         await shot(width, '05-change-password')
 
         await page.goto('/admin/system')
-        await expect(page.getByRole('tablist', { name: 'System health sections' })).toBeVisible()
+        await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible()
         await expect(page.getByText(/Updated/).first()).toBeVisible()
         await shot(width, '06-system-health-overview')
         await page.goto('/admin/system?tab=logs')
@@ -220,10 +222,8 @@ for (const theme of ['dark', 'light'] as const) {
 
           await page.goto('/admin/system')
           await expect(page.getByText(/Updated/).first()).toBeVisible()
-          await page.getByRole('button', { name: 'Collapse sidebar' }).click()
-          await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
-          await shot(width, '13-sidebar-collapsed', false)
-          await page.getByRole('button', { name: 'Expand sidebar' }).click()
+          await expect(page.getByRole('navigation', { name: 'Control Center sections' })).toBeVisible()
+          await shot(width, '13-control-center-rail', false)
         }
       }
     } finally {

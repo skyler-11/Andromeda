@@ -6,7 +6,7 @@ import type { components } from '@/platform/api/schema.gen'
 import { envelope, stubApi } from '@/test/api'
 import { queriesFor, renderPage } from '@/test/render'
 
-import { SystemHealthPage } from './SystemHealth.view'
+import { SystemTestPage } from './system.test-page'
 import { LOGS_AUTO_REFRESH_MS } from './system.hook'
 import { metrics } from './system.test-data'
 
@@ -52,11 +52,12 @@ const tail = (entries: LogEntry[] = ENTRIES, available = true) =>
 
 function renderSystem(logs: Parameters<typeof stubApi>[0][string] = tail(), at = '/') {
   const fetchMock = stubApi({ '/api/v1/admin/system': envelope(status), '/api/v1/admin/metrics': envelope(metrics()), [LOGS]: logs })
-  renderPage(<SystemHealthPage />, { role: 'SUPER_ADMIN' }, { at })
+  renderPage(<SystemTestPage />, { role: 'SUPER_ADMIN' }, { at })
   return fetchMock
 }
 
-const openLogs = () => userEvent.click(screen.getByRole('tab', { name: 'Logs' }))
+const navigationLink = (name: string) => within(screen.getByRole('navigation', { name: 'System navigation' })).getByRole('link', { name })
+const openLogs = () => userEvent.click(navigationLink('Logs'))
 const lastQuery = (fetchMock: ReturnType<typeof stubApi>) => queriesFor(fetchMock, LOGS).at(-1)
 
 afterEach(() => {
@@ -64,6 +65,19 @@ afterEach(() => {
 })
 
 describe('System health → Logs', () => {
+  it('lets log rows and details grow with the page while keeping horizontal table scrolling', async () => {
+    renderSystem(tail(), '/?tab=logs')
+    const region = await screen.findByRole('region', { name: 'Log lines' })
+    expect(region).toHaveClass('overflow-x-auto')
+    expect(region).not.toHaveClass('overflow-auto')
+    await userEvent.click(screen.getByRole('button', { name: /Show all fields of unhandled_error/ }))
+    const details = screen.getByRole('complementary', { name: 'Log details' })
+    expect(details).not.toHaveClass('overflow-auto')
+    expect(within(details).getByLabelText('JSON')).not.toHaveClass('max-h-96')
+    const traceback = within(details).getByText((_, element) => element?.tagName === 'PRE' && element.textContent === TRACEBACK)
+    expect(traceback).not.toHaveClass('max-h-72')
+  })
+
   it('reads the log only when the tab is opened, with the default filters', async () => {
     const fetchMock = renderSystem()
     expect(await screen.findByText('1.4.0')).toBeInTheDocument()
@@ -274,12 +288,19 @@ describe('System health → Logs', () => {
   it('opens filtered to a request from the Errors tab', async () => {
     const fetchMock = renderSystem()
     await screen.findByText('1.4.0')
-    await userEvent.click(screen.getByRole('tab', { name: 'Errors' }))
+    await userEvent.click(navigationLink('Errors'))
     await userEvent.click(await screen.findByRole('link', { name: 'Show log lines for request req-42' }))
 
-    expect(await screen.findByRole('tab', { name: 'Logs' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('heading', { name: 'Logs' })).toBeInTheDocument()
     await waitFor(() => expect(lastQuery(fetchMock)?.get('requestId')).toBe('req-42'))
     expect(screen.getByRole('searchbox', { name: 'Request ID' })).toHaveValue('req-42')
+  })
+
+  it('opens a direct logs link with its request ID intact', async () => {
+    const fetchMock = renderSystem(tail(), '/?tab=logs&requestId=req-42')
+    await screen.findByRole('table', { name: 'Server log lines, newest first' })
+    expect(screen.getByRole('searchbox', { name: 'Request ID' })).toHaveValue('req-42')
+    expect(lastQuery(fetchMock)?.get('requestId')).toBe('req-42')
   })
 
   it('refreshes on request and every 10 s while auto-refresh is on', async () => {
@@ -287,7 +308,7 @@ describe('System health → Logs', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const fetchMock = renderSystem()
     await screen.findByText('1.4.0')
-    await user.click(screen.getByRole('tab', { name: 'Logs' }))
+    await user.click(navigationLink('Logs'))
     await screen.findByRole('table', { name: 'Server log lines, newest first' })
     expect(queriesFor(fetchMock, LOGS)).toHaveLength(1)
 
@@ -302,7 +323,7 @@ describe('System health → Logs', () => {
     await waitFor(() => expect(queriesFor(fetchMock, LOGS)).toHaveLength(3))
 
     // Leaving the tab stops it.
-    await user.click(screen.getByRole('tab', { name: 'Overview' }))
+    await user.click(navigationLink('Overview'))
     await act(async () => vi.advanceTimersByTime(LOGS_AUTO_REFRESH_MS * 2))
     expect(queriesFor(fetchMock, LOGS)).toHaveLength(3)
   })

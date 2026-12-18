@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { openUserAction } from '@/test/userActions'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { DevicesPage } from '@/platform/sessions/Devices.view'
@@ -146,7 +147,7 @@ describe('users: sessions dialog', () => {
     })
     render(<App />)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Sessions for alex' }))
+    await openUserAction('alex', 'Sessions for alex')
     const dialog = await screen.findByRole('dialog', { name: 'Sessions for alex' })
     await within(dialog).findByRole('list', { name: 'Sessions for alex' })
     expect(item('Safari on iPhone', dialog)).not.toBeNull()

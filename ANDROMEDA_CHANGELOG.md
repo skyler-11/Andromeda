@@ -11,9 +11,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Refreshed Control Center page headers and administration lists, added collapsible System Health
+  navigation with section icons, and made user search update after typing pauses.
+- Consolidated administration links into a role-filtered Control Center with contextual navigation
+  and a single main scrolling area on larger viewports. Small or short screens use page scrolling.
+  System Health separates maintenance and health checks from its summary; existing administration
+  URLs and System Health query links continue to work.
 - Redesigned the System Health log table with user/IP context and a selectable details panel
   showing copyable, formatted JSON from the existing log viewer response. Rows open the details,
-  and the loaded recent lines have pagination and a bounded scrolling area. The details remain
+  and the loaded recent lines have pagination. The details remain
   separate from the table and stay open when changing pages.
 - **Database connections** follow DIANA's production settings: a pool of 10 connections with no
   overflow, a 30-second wait, 30-minute recycle and a pre-use check, all adjustable with the new

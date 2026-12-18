@@ -266,9 +266,30 @@ Modules and features add entries through their `nav` arrays (`FrontendModule.nav
 Each entry is `{ label, path, icon?, section?: 'main' | 'admin', minRole?: 'USER' | 'ADMIN' | 'SUPER_ADMIN', accent?: Tint, description? }`;
 `description` is the line shown on the entry's home-page quick-link card;
 `section` defaults to `'main'` and entries without `minRole` are visible to every signed-in user.
-Platform entries (Home; Users for ADMIN and above) use the same mechanism. Hiding an entry and
+Platform entries (Home and Control Center for ADMIN and above) use the same mechanism. Hiding an entry and
 `RequireRole` (which shows the 403 page) are navigation aids only: the backend enforces access.
 Disabled modules contribute nothing.
+
+**Control Center** (`/admin`) brings together Users, System health and enabled administration
+modules. Its sections are role-filtered: System health remains SUPER_ADMIN only. Existing section
+URLs and query parameters remain valid. Module and feature navigation entries with
+`section: 'admin'`, an `/admin/...` path and `minRole` of ADMIN or SUPER_ADMIN appear inside it; matching
+routes remain responsible for their own authorization guards. Other contributions keep their
+existing navigation and routes. Adding a section does not enable its module at runtime.
+
+On viewports at least 640 CSS pixels wide and high, the Control Center keeps the shell and section
+navigation in place while its content scrolls. In sidebar layout the app navigation becomes an
+icon rail inside the Control Center, beside its contextual navigation; the saved sidebar preference
+is unchanged elsewhere. Top-bar layout keeps the top navigation. Below `lg`, both layouts put
+Control Center sections in the navigation drawer. Narrow or short viewports use normal page
+scrolling to avoid clipping content.
+
+System health's overview contains summaries; Health checks groups dependency checks and background
+jobs, and Maintenance has its own section. Existing `?tab=...` links still open their corresponding
+sections. The System health navigation group can be collapsed; direct section links open it. Control
+Center page headers use the current accent. Users search updates after a typing pause and its row
+actions are grouped in a menu. The maintenance message entered while the mode is off is a local draft, saved when the
+mode is turned on; while on, **Update message** updates it without changing the mode.
 
 **Browser tab titles** read `"{Page} · {App name}"` ("Users · Andromeda", "Sign in · Andromeda",
 "Page not found · Andromeda"; nested pages from specific to general: "Passwords · Help ·
@@ -485,7 +506,7 @@ Feedback (`ui/feedback`)
 - `SessionExpiryWarning` - `<SessionExpiryWarning open secondsLeft onStayIn onSignOut extendable endsAt onDismiss pending error />`. The alert dialog behind the session warning (see [Session expiry and other tabs](#session-expiry-and-other-tabs)); presentation only. `extendable={false}` (the absolute limit binds) replaces **Stay signed in** with **OK** (`onDismiss`, also Escape) and says when the session ends (`endsAt`). The countdown is in the dialog's description, read once when it opens, not a live region that speaks every second.
 
 Data display (`ui/data-display`)
-- `DataTable` - hairline frame with a plain sticky header and rows of the user's density (`h-row`: 44px Comfortable, 36px Compact), hover rows; typed `columns` (`header`, `cell`, `sortable`, `sortValue`, `rowHeader`, `className`; hide secondary columns on phones with `max-sm:hidden` and friends), `rows`, `rowKey`, `caption`, `loading`, `empty`. Row actions: `rowActions={(row) => [{ label, icon, onSelect, disabled?, loading?, unavailable?, tone? }]}` with `rowLabel={(row) => name}` renders right-aligned icon buttons, and folds them into one "More actions for {name}" menu when the table would be wider than its frame or the frame is under 640px, so actions never cause a horizontal scrollbar on desktop (`unavailable` is the button's tooltip or the menu item's second line). `actions={(row) => …}` remains for actions that are not icon buttons. Without `onSortChange` it sorts rows itself; with `sort` + `onSortChange` it leaves order to the server. Sorted headers carry `aria-sort`. With `maxHeight` the table scrolls inside a focusable, named region. `virtualize={{ rowHeight }}` (with `maxHeight`) renders only the rows in view for thousands of rows: rows have that fixed height (keep cells to one line), the table keeps `aria-rowcount`/`aria-rowindex` and announces the row count in its caption, and the virtualizer (`@tanstack/react-virtual`) loads only for such tables. The gallery shows 10,000 rows; no production list needs it yet (they are paged on the server).
+- `DataTable` - hairline frame with a plain sticky header and rows of the user's density (`h-row`: 44px Comfortable, 36px Compact), hover rows; typed `columns` (`header`, `cell`, `sortable`, `sortValue`, `rowHeader`, `className`; hide secondary columns on phones with `max-sm:hidden` and friends), `rows`, `rowKey`, `caption`, `loading`, `empty`. Row actions: `rowActions={(row) => [{ label, icon, onSelect, disabled?, loading?, unavailable?, tone? }]}` with `rowLabel={(row) => name}` renders right-aligned icon buttons, and folds them into one "More actions for {name}" menu when the table would be wider than its frame or the frame is under 640px. `compactActions` always uses that menu (`unavailable` is the button's tooltip or the menu item's second line). `actions={(row) => …}` remains for actions that are not icon buttons. Without `onSortChange` it sorts rows itself; with `sort` + `onSortChange` it leaves order to the server. Sorted headers carry `aria-sort`. With `maxHeight` the table scrolls inside a focusable, named region. `virtualize={{ rowHeight }}` (with `maxHeight`) renders only the rows in view for thousands of rows: rows have that fixed height (keep cells to one line), the table keeps `aria-rowcount`/`aria-rowindex` and announces the row count in its caption, and the virtualizer (`@tanstack/react-virtual`) loads only for such tables. The gallery shows 10,000 rows; no production list needs it yet (they are paged on the server).
 - `Pagination` - `<Pagination page totalPages total itemLabel={{ one: 'user', other: 'users' }} maxPage onPageChange />`, matching the API's page envelope.
 - `Breadcrumb` - `<Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Current' }]} />`.
 
@@ -546,20 +567,20 @@ health → Performance shows the 75th percentile per page.
 
 ## Operations pages and banners
 
-- **System health** (`/admin/system`, `platform/system`, SUPER_ADMIN only; nav item in
-  Administration with `minRole: 'SUPER_ADMIN'`, route behind `RequireRole`). Seven pill tabs with
-  icons: Overview, Alerts, Performance, Errors, Logs, Backups and Retention. The open one is in the
-  address (`?tab=alerts`, `?tab=logs&requestId=…`), so other screens and the alert email can link
-  to it. Headless UI unmounts hidden panels, so each tab fetches only when it is opened and has its
-  own Refresh button and "Updated hh:mm:ss".
+- **System health** (`/admin/system`, `platform/system`, SUPER_ADMIN only; route behind
+  `RequireRole`). Its contextual sidebar links to Overview, Health checks, Maintenance, Alerts,
+  Performance, Errors, Logs, Backups and Retention. The open section is in the address
+  (`?tab=alerts`, `?tab=logs&requestId=…`), so other screens and alert emails can link to it.
+  Sections mount when opened and fetch the data they need.
   - **Overview:** an open-alerts banner linking to Alerts; the last 5 minutes' golden signals
     (requests per minute, error rate, p95 and Apdex rated Good above 0.85, Fair above 0.70, else
     Poor, the alert rule's limits) with the last hour beneath; version, uptime, environment and
-    database; the maintenance switch (confirmation before turning on; message up to 500
-    characters); the latest backup; dependencies (up or down, critical or optional, latency, when
-    checked, **Check now**); jobs (OK / Failing / Running / Not run yet). Metrics (`GET
+    database; and summaries linking to health checks, maintenance and the latest backup. Metrics (`GET
     /admin/metrics`) are re-read every 15 s while the page is visible and at once when it becomes
     visible again; a metrics failure keeps the rest of the tab.
+  - **Health checks:** dependencies (up or down, critical or optional, latency, when checked,
+    **Check now**) and jobs (OK / Failing / Running / Not run yet).
+  - **Maintenance:** the switch (confirmation before turning on) and message up to 500 characters.
   - **Alerts:** open (default) or all alerts, paged; severity, rule and subject, message, value,
     opened, last seen, status and who acknowledged; **Acknowledge** on open, unacknowledged
     alerts. A note says who gets alert emails, or that `APP_ALERT_EMAILS` and the email module are
@@ -578,7 +599,7 @@ health → Performance shows the 75th percentile per page.
     with a readable traceback and copyable, syntax-coloured JSON. This is the viewer's response,
     not the original file line: additional fields are strings and can be truncated at 4,000
     characters. The details remain separate from the table (alongside it on larger screens,
-    below it on small screens); both have bounded scrolling. The table pages 20 loaded lines at
+    below it on small screens). The table pages 20 loaded lines at
     a time, not the full file history, and paging leaves the selected details open. Pages after the first
     hold a snapshot during live updates or refreshes; returning to page one shows the latest lines.
     Filters open as an overlay on small screens. At very short viewport heights, the page may
@@ -608,7 +629,7 @@ health → Performance shows the 75th percentile per page.
 - **Maintenance** (`platform/maintenance`). State starts from `/meta`, switches on when any call
   answers 503 `MAINTENANCE`, and re-reads `/meta` every 30 s while on. Signed-in USERs get the
   full-page `MaintenancePage` (AuthLayout, message, since, Check again, Sign out) and return by
-  themselves; ADMIN/SUPER_ADMIN keep working under a `MaintenanceBanner` (links to System health for
+  themselves; ADMIN/SUPER_ADMIN keep working under a `MaintenanceBanner` (links to Maintenance for
   SUPER_ADMIN). The sign-in page shows `MaintenanceSignInNotice`; a refused sign-in shows the
   server's message once. `/set-password` shows the server's message (links are closed to everyone
   during maintenance).

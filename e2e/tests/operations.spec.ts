@@ -1,7 +1,7 @@
 import type { Browser, Page } from '@playwright/test'
 
 import { expect, test, watchCsp } from './fixtures'
-import { createUserViaApi, expectSignedOutHome, navLink, signIn, signInAsAdmin, signInFirstTime, signOut, uniqueName } from './helpers'
+import { createUserViaApi, expectSignedOutHome, openAdmin, signIn, signInAsAdmin, signInFirstTime, signOut, uniqueName } from './helpers'
 
 const TEMPORARY = 'Temporary-Pass-123'
 const CHOSEN = 'Chosen-Pass-456789'
@@ -33,8 +33,9 @@ test('maintenance mode sends users to the maintenance page until it is turned of
     await createUserViaApi(page, username, displayName, TEMPORARY)
     await signInFirstTime(user.page, username, displayName, TEMPORARY, CHOSEN)
 
-    await navLink(page, 'System health').click()
-    await expect(page.getByRole('heading', { name: 'System health' })).toBeVisible()
+    await openAdmin(page, 'System health')
+    await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible()
+    await openAdmin(page, 'Maintenance')
     await page.getByLabel('Message for users').fill('E2E maintenance window')
     await setMaintenance(page, true)
     await expect(page.getByText('Maintenance mode is on: only administrators can use the app')).toBeVisible()

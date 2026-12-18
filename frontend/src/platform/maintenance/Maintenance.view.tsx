@@ -58,7 +58,7 @@ export function MaintenanceBanner({ linkToSystem, contentClassName }: { linkToSy
         <ExclamationTriangleIcon aria-hidden="true" className="size-4 shrink-0 text-warning-soft-fg" />
         <span className="font-medium">{TEXT.banner}</span>
         {linkToSystem && (
-          <Link to="/admin/system" className="font-medium text-accent underline underline-offset-2">
+          <Link to="/admin/system?tab=maintenance" className="font-medium text-accent underline underline-offset-2">
             {TEXT.bannerLink}
           </Link>
         )}

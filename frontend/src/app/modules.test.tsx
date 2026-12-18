@@ -35,16 +35,18 @@ describe('optional module UI', () => {
     expect(screen.queryByRole('link', { name: 'Email' })).not.toBeInTheDocument()
   })
 
-  it('shows enabled modules to administrators in the Administration section', async () => {
+  it('shows enabled modules to administrators in the Control Center', async () => {
     renderApp(['audit', 'email'], 'ADMIN')
 
     const admin = await screen.findByRole('list', { name: 'Administration' })
-    expect(within(admin).getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/admin/audit')
-    expect(within(admin).getByRole('link', { name: 'Email' })).toHaveAttribute('href', '/admin/email')
+    await userEvent.click(within(admin).getByRole('link', { name: 'Control Center' }))
+    const sections = await screen.findByRole('navigation', { name: 'Control Center sections' })
+    expect(within(sections).getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/admin/audit')
+    expect(within(sections).getByRole('link', { name: 'Email' })).toHaveAttribute('href', '/admin/email')
 
-    await userEvent.click(within(admin).getByRole('link', { name: 'Audit log' }))
+    await userEvent.click(within(sections).getByRole('link', { name: 'Audit log' }))
     expect(await screen.findByRole('heading', { name: 'Audit log' })).toBeInTheDocument()
-    await userEvent.click(within(admin).getByRole('link', { name: 'Email' }))
+    await userEvent.click(within(sections).getByRole('link', { name: 'Email' }))
     expect(await screen.findByRole('heading', { name: 'Email' })).toBeInTheDocument()
   })
 

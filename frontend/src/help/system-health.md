@@ -1,6 +1,6 @@
 # System health and backups
 
-**System health** in the *Administration* section is for super administrators. Each tab loads when
+**Control Center → System health** is for super administrators. Each section loads when
 you open it; **Refresh** loads it again and *Updated* shows when.
 
 ## Overview
@@ -10,9 +10,12 @@ you open it; **Refresh** loads it again and *Updated* shows when.
   above 0.70, otherwise *Poor*. The value for the last hour is underneath. These numbers refresh
   every 15 seconds while the page is open; pages like this one are not counted.
 - **Open alerts:** a banner appears while the monitor has an open alert; **Review alerts** opens
-  the Alerts tab.
-- Version, uptime, environment and the database (up or down, with its response time), the
-  maintenance switch and the latest backup.
+  the Alerts section.
+- Version, uptime, environment and the database (up or down, with its response time), plus
+  summaries linking to health checks, maintenance and backups.
+
+## Health checks
+
 - **Dependencies:** outside systems the app relies on, such as the database and the mail server,
   with whether each is up, how long it took to answer and when it was checked. *Critical* ones
   stop the app from working; **Check now** checks them all again.
@@ -21,6 +24,11 @@ you open it; **Refresh** loads it again and *Updated* shows when.
   - **Failing**: the last run failed after an earlier success; the last error is shown.
   - **Running**: a run is in progress.
   - **Not run yet**: the job has not run since the server started.
+
+## Maintenance
+
+Turn maintenance mode on or off and manage the message shown to users. See **Maintenance mode**
+in Help for the confirmation and message-saving behavior.
 
 ## Alerts
 
@@ -56,17 +64,17 @@ that request in **Logs**, or copy it for whoever runs the server.
 The end of the server's log file, newest first. Choose the lowest **Level** to show (Info and
 above by default), search for any text, or enter a **Request ID** to see only one request's
 lines; selecting a request ID in the table does the same. Open a line to see all of its details,
-including the full error trace. **Auto-refresh** reloads the lines every 10 seconds while the tab
+including the full error trace. **Auto-refresh** reloads the lines every 10 seconds while the section
 is open.
 
 - **Live** shows new lines as the server writes them. **Pause** holds them back while you read;
-  **Resume** adds them. If the live connection cannot start (some proxies hold it back), the tab
+  **Resume** adds them. If the live connection cannot start (some proxies hold it back), the section
   says so and refreshes every few seconds instead.
 - **Export** downloads the lines between two times (your local time) from every log file, as a
   spreadsheet (CSV) or JSON Lines.
 
-If the server only logs to its console (`APP_LOG_DIR` was set blank), the tab says so: whoever
-runs the server can set `APP_LOG_DIR` to a folder to write a log file the tab can read.
+If the server only logs to its console (`APP_LOG_DIR` was set blank), the section says so: whoever
+runs the server can set `APP_LOG_DIR` to a folder to write a log file the viewer can read.
 
 When the app shows you a **Reference** after something failed, that is the request ID to look for
 here.
@@ -78,7 +86,7 @@ kept. **Back up now** makes an extra backup, for example before a risky change. 
 already running, wait and try again.
 
 For databases that are not stored in a single file, backups follow the database's own procedure
-instead, and this tab says so.
+instead, and this section says so.
 
 ## Retention
 

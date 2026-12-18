@@ -1,4 +1,4 @@
-import { HomeIcon, ServerStackIcon, UsersIcon } from '@heroicons/react/24/outline'
+import { Cog6ToothIcon, HomeIcon, ServerStackIcon, UsersIcon } from '@heroicons/react/24/outline'
 
 import type { Role } from '@/platform/auth/auth.api'
 import { hasRole } from '@/platform/auth/roles'
@@ -7,9 +7,7 @@ import { tintClass, type Tint } from '@/platform/ui/core/tone'
 
 import { LAYOUT_TEXT } from './layout.messages'
 
-/** Platform entries, contributed through the same mechanism as modules and features. */
-export const PLATFORM_NAV: NavItem[] = [
-  { label: LAYOUT_TEXT.home, path: '/', icon: HomeIcon },
+export const PLATFORM_ADMIN_NAV: NavItem[] = [
   {
     label: LAYOUT_TEXT.users,
     path: '/admin/users',
@@ -25,6 +23,19 @@ export const PLATFORM_NAV: NavItem[] = [
     section: 'admin',
     minRole: 'SUPER_ADMIN',
     description: LAYOUT_TEXT.systemDescription,
+  },
+]
+
+/** Platform entries, contributed through the same mechanism as modules and features. */
+export const PLATFORM_NAV: NavItem[] = [
+  { label: LAYOUT_TEXT.home, path: '/', icon: HomeIcon },
+  {
+    label: LAYOUT_TEXT.controlCenter,
+    path: '/admin',
+    icon: Cog6ToothIcon,
+    section: 'admin',
+    minRole: 'ADMIN',
+    description: LAYOUT_TEXT.controlCenterDescription,
   },
 ]
 

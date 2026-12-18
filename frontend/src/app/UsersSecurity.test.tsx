@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import type { ManagedUser } from '@/platform/users/users.api'
 import { envelope, errorResponse, metaEnvelope, stubApi, testUser } from '@/test/api'
+import { openUserAction } from '@/test/userActions'
 
 import { App } from './App'
 
@@ -125,7 +126,7 @@ describe('set-password links when resetting a password', () => {
         return envelope(user, 'A set-password link was emailed to the user')
       },
     })
-    await userEvent.click(await screen.findByRole('button', { name: 'Reset password for alex' }))
+    await openUserAction('alex', 'Reset password for alex')
     expect(screen.getByRole('radio', { name: 'Email a reset link' })).toBeChecked()
     expect(screen.getByText(/current password keeps working until the link is used/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Send link' }))
@@ -140,7 +141,7 @@ describe('set-password links when resetting a password', () => {
       '/api/v1/admin/users': page([{ ...user, email: null }]),
       '/api/v1/admin/users/2/reset-password': errorResponse(400, 'USER_EMAIL_REQUIRED', 'The user needs an email address to receive a link'),
     })
-    await userEvent.click(await screen.findByRole('button', { name: 'Reset password for alex' }))
+    await openUserAction('alex', 'Reset password for alex')
     await userEvent.click(screen.getByRole('button', { name: 'Send link' }))
 
     const choice = screen.getByRole('group', { name: 'How will the user get their password?' })
@@ -157,7 +158,7 @@ describe('names with hidden characters', () => {
       '/api/v1/admin/users': page([user]),
       '/api/v1/admin/users/2': { ...refused, body: { ...refused.body, error: { ...refused.body.error, details } } },
     })
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit alex' }))
+    await openUserAction('alex', 'Edit alex')
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
     const name = screen.getByLabelText('Display name')
@@ -183,7 +184,9 @@ describe('lock status', () => {
     const adminLocked = await screen.findByRole('row', { name: /Admin Lock/ })
     expect(adminLocked).toHaveTextContent('Locked')
     expect(adminLocked).toHaveTextContent('Needs admin unlock')
-    expect(within(adminLocked).getByRole('button', { name: 'Unlock admin-lock' })).toBeEnabled()
+    await userEvent.click(within(adminLocked).getByRole('button', { name: 'More actions for admin-lock' }))
+    expect(screen.getByRole('menuitem', { name: 'Unlock admin-lock' })).not.toHaveAttribute('aria-disabled', 'true')
+    await userEvent.keyboard('{Escape}')
 
     const timed = screen.getByRole('row', { name: /Timed Lock/ })
     expect(timed).toHaveTextContent('Locked')
@@ -192,10 +195,10 @@ describe('lock status', () => {
 
     const expired = screen.getByRole('row', { name: /Expired Lock/ })
     expect(expired).not.toHaveTextContent('Locked')
-    const unlock = within(expired).getByRole('button', { name: 'Unlock expired' })
+    await userEvent.click(within(expired).getByRole('button', { name: 'More actions for expired' }))
+    const unlock = screen.getByRole('menuitem', { name: /Unlock expired/ })
     expect(unlock).toHaveAttribute('aria-disabled', 'true')
-    await userEvent.hover(unlock)
-    expect(unlock).toHaveAccessibleDescription('expired is not locked; there is nothing to unlock.')
+    expect(unlock).toHaveTextContent('expired is not locked; there is nothing to unlock.')
     await userEvent.click(unlock)
     expect(screen.queryByText(/^Unlocked/)).not.toBeInTheDocument()
   })

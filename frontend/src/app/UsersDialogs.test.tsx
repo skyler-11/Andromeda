@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Role } from '@/platform/auth/auth.api'
 import type { ManagedUser } from '@/platform/users/users.api'
 import { envelope, metaEnvelope, stubApi, testUser } from '@/test/api'
+import { openUserAction } from '@/test/userActions'
 
 import { App } from './App'
 
@@ -48,8 +49,7 @@ afterEach(() => {
 describe('user dialogs', () => {
   it('edits in a centered dialog that traps focus and returns it to the row action', async () => {
     renderUsers()
-    const edit = await screen.findByRole('button', { name: 'Edit alex' })
-    await userEvent.click(edit)
+    await openUserAction('alex', 'Edit alex')
 
     const dialog = await screen.findByRole('dialog', { name: 'Edit alex' })
     expect(dialog).toHaveAccessibleDescription('The username cannot be changed.')
@@ -71,7 +71,7 @@ describe('user dialogs', () => {
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit alex' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'More actions for alex' })).toHaveFocus())
   })
 
   it('adds a user in a dialog with help under the fields and readable role names', async () => {
@@ -106,8 +106,7 @@ describe('user dialogs', () => {
 
   it('resets a password in a dialog and returns focus to the row action', async () => {
     renderUsers({ '/api/v1/admin/users/2/reset-password': envelope({ ...alex, mustChangePassword: true }) })
-    const reset = await screen.findByRole('button', { name: 'Reset password for alex' })
-    await userEvent.click(reset)
+    await openUserAction('alex', 'Reset password for alex')
     const dialog = await screen.findByRole('dialog', { name: 'Reset password for alex' })
     const password = within(dialog).getByLabelText('Temporary password')
     await waitFor(() => expect(password).toHaveFocus())
@@ -116,7 +115,7 @@ describe('user dialogs', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Reset password' }))
     expect(await screen.findByText('Password reset for alex.')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Reset password for alex' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'More actions for alex' })).toHaveFocus())
   })
 })
 
@@ -129,13 +128,13 @@ describe('users table', () => {
     expect(row).not.toHaveTextContent('SUPER_ADMIN')
   })
 
-  it('renders action tooltips in a portal, outside the table frame that would clip them', async () => {
+  it('renders the action menu outside the table frame that would clip it', async () => {
     renderUsers()
-    const reset = await screen.findByRole('button', { name: 'Reset password for alex' })
-    await userEvent.hover(reset)
-    const tooltip = await screen.findByText('Reset password for alex')
-    expect(tooltip.parentElement).toBe(document.body)
-    expect(screen.getByRole('table', { name: 'Users' })).not.toContainElement(tooltip)
+    const table = await screen.findByRole('table', { name: 'Users' })
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for alex' }))
+    const menu = await screen.findByRole('menu')
+    expect(table).not.toContainElement(menu)
+    expect(within(menu).getByRole('menuitem', { name: 'Reset password for alex' })).toBeInTheDocument()
   })
 
   it('folds row actions into a "More" menu when the table is wider than its frame', async () => {
@@ -166,11 +165,11 @@ describe('users table', () => {
     expect(within(row).getByRole('button', { name: 'More actions for alex' })).toBeInTheDocument()
   })
 
-  it('keeps the actions as icon buttons when everything fits', async () => {
+  it('keeps actions in the menu even when everything fits', async () => {
     layout({ frame: 1200, content: 1200 })
     renderUsers()
     const row = await screen.findByRole('row', { name: /Alex Example/ })
-    expect(within(row).getByRole('button', { name: 'Edit alex' })).toBeInTheDocument()
-    expect(within(row).queryByRole('button', { name: 'More actions for alex' })).not.toBeInTheDocument()
+    expect(within(row).queryByRole('button', { name: 'Edit alex' })).not.toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'More actions for alex' })).toBeInTheDocument()
   })
 })

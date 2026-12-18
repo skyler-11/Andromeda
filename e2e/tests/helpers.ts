@@ -19,7 +19,19 @@ export function navLink(page: Page, name: string) {
 
 export async function signInAsAdmin(page: Page) {
   await signIn(page)
-  await expect(navLink(page, 'Users')).toBeVisible()
+  await expect(navLink(page, 'Control Center')).toBeVisible()
+}
+
+export async function openAdmin(page: Page, name: string) {
+  const sections = page.getByRole('navigation', { name: 'Control Center sections' })
+  if (!(await sections.isVisible())) await navLink(page, 'Control Center').click()
+  if (name === 'System health') {
+    const system = sections.getByRole('button', { name: 'System health', exact: true })
+    if (await system.getAttribute('aria-expanded') === 'false') await system.click()
+    await sections.getByRole('link', { name: 'System health overview', exact: true }).click()
+  } else {
+    await sections.getByRole('link', { name, exact: true }).click()
+  }
 }
 
 /**

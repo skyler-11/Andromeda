@@ -4,6 +4,7 @@ export const AUDIT_TEXT = {
   title: 'Audit log',
   description: 'Who did what, and when. Newest first.',
   caption: 'Audit events',
+  filterDescription: 'Filter the activity you need to investigate.',
   loading: 'Loading audit events…',
   empty: 'No events match these filters.',
   filters: {

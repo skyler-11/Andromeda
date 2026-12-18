@@ -41,6 +41,8 @@ export type DataTableProps<T> = {
    * horizontal scrollbar. Needs `rowLabel`.
    */
   rowActions?: (row: T) => readonly RowAction[]
+  /** Always group row actions in a menu, rather than only when space is limited. */
+  compactActions?: boolean
   /** Names the row in its "More actions for …" button, e.g. the username. */
   rowLabel?: (row: T) => string
   /** Custom content of the trailing actions cell, for tables whose actions are not icon buttons. */
@@ -111,7 +113,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const hasActions = Boolean(rowActions || actions)
   const columnCount = columns.length + (hasActions ? 1 : 0)
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null)
-  const [measure, compact] = useCompactActions(Boolean(rowActions), shown)
+  const [measure, responsiveCompact] = useCompactActions(Boolean(rowActions) && !props.compactActions, shown)
+  const compact = Boolean(props.compactActions) || responsiveCompact
   const frameRef = useCallback(
     (element: HTMLDivElement | null) => {
       setScrollElement(element)

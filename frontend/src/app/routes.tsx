@@ -5,6 +5,8 @@ import { FEATURE_DASHBOARD_ICONS, FEATURE_NAV, FEATURE_ROUTES } from '@/features
 import { AccountMenu } from '@/platform/auth/AccountMenu.view'
 import { RequireAuth, RequireRole } from '@/platform/auth/AuthProvider.view'
 import { ChangePasswordPage } from '@/platform/auth/ChangePassword.view'
+import { ControlCenter } from '@/platform/control-center/ControlCenter.view'
+import { ControlCenterOverview } from '@/platform/control-center/ControlCenterOverview.view'
 import { PLATFORM_DASHBOARD_ICONS } from '@/platform/dashboard/dashboard.icons'
 import { DashboardPage } from '@/platform/dashboard/Dashboard.view'
 import { SetPasswordPage } from '@/platform/auth/SetPassword.view'
@@ -13,7 +15,7 @@ import { NotFoundPage } from '@/platform/errors/ErrorPage.view'
 import { PageErrorBoundary } from '@/platform/errors/PageErrorBoundary.view'
 import { LANDING_PATH, type LandingConfig } from '@/platform/landing/landing'
 import { AppShell } from '@/platform/layout/AppShell.view'
-import { PLATFORM_NAV } from '@/platform/layout/nav'
+import { PLATFORM_ADMIN_NAV, PLATFORM_NAV } from '@/platform/layout/nav'
 import { PersonalizeMenu } from '@/platform/preferences/Personalize.view'
 import type { AppMeta } from '@/platform/meta/meta.api'
 import { Loading } from '@/platform/pages/pages.view'
@@ -43,7 +45,19 @@ if (import.meta.env.DEV) {
  */
 export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[], landing: LandingConfig | null): RouteObject[] {
   const modules = selectEnabledModules(catalog, meta.modules)
-  const nav = [...PLATFORM_NAV, ...modules.flatMap((module) => module.nav), ...FEATURE_NAV]
+  const contributedNav = [...modules.flatMap((module) => module.nav), ...FEATURE_NAV]
+  const adminSections = [
+    ...PLATFORM_ADMIN_NAV,
+    ...contributedNav.filter((item) => item.section === 'admin' && item.path.startsWith('/admin/') && (item.minRole === 'ADMIN' || item.minRole === 'SUPER_ADMIN')),
+  ]
+  const nav = [...PLATFORM_NAV, ...contributedNav.filter((item) => !adminSections.includes(item))]
+  const contributedRoutes = [...modules.flatMap((module) => module.routes), ...FEATURE_ROUTES]
+  const isControlRoute = (route: RouteObject) => route.path !== undefined && adminSections.some((item) =>
+    route.path === item.path.slice(1) || route.path?.startsWith(`${item.path.slice(1)}/`),
+  )
+  const adminRoutes = contributedRoutes.filter(isControlRoute)
+  const otherRoutes = contributedRoutes.filter((route) => !isControlRoute(route))
+  const controlPaths = adminSections.map((section) => section.path)
   const icons = Object.assign(
     {},
     PLATFORM_DASHBOARD_ICONS,
@@ -89,7 +103,7 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[], l
       element: (
         <EnabledModulesContext value={meta.modules}>
           <RequireAuth appName={meta.name} signedOutHome={landingPath}>
-            <AppShell appName={meta.name} version={meta.version} nav={nav} account={<AccountMenu version={meta.version} />} personalize={<PersonalizeMenu />} />
+            <AppShell appName={meta.name} version={meta.version} nav={nav} controlPaths={controlPaths} controlSections={adminSections} account={<AccountMenu version={meta.version} />} personalize={<PersonalizeMenu />} />
           </RequireAuth>
         </EnabledModulesContext>
       ),
@@ -102,23 +116,18 @@ export function buildRoutes(meta: AppMeta, catalog: readonly FrontendModule[], l
         { path: 'whats-new', element: <WhatsNewPageRoute version={meta.version} /> },
         { path: 'whats-new/:version', element: <WhatsNewPageRoute version={meta.version} /> },
         {
-          path: 'admin/users',
-          element: (
-            <RequireRole minRole="ADMIN">
-              <UsersRoute passwordLinks={meta.passwordLinks} />
-            </RequireRole>
-          ),
+          element: <ControlCenter sections={adminSections} />,
+          children: [
+            { path: 'admin', element: <RequireRole minRole="ADMIN"><ControlCenterOverview sections={adminSections} /></RequireRole> },
+            { path: 'admin/users', element: <RequireRole minRole="ADMIN"><UsersRoute passwordLinks={meta.passwordLinks} /></RequireRole> },
+            {
+              path: 'admin/system',
+              element: <RequireRole minRole="SUPER_ADMIN"><SystemHealthRoute modules={meta.modules} retention={retention} /></RequireRole>,
+            },
+            ...adminRoutes,
+          ],
         },
-        {
-          path: 'admin/system',
-          element: (
-            <RequireRole minRole="SUPER_ADMIN">
-              <SystemHealthRoute modules={meta.modules} retention={retention} />
-            </RequireRole>
-          ),
-        },
-        ...modules.flatMap((module) => module.routes),
-        ...FEATURE_ROUTES,
+        ...otherRoutes,
         ...DEV_ROUTES,
         { path: '*', element: <NotFoundPage /> },
       ],

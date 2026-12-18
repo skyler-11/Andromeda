@@ -5,12 +5,11 @@ import { Badge, cn, CopyButton, IconButton, Pagination } from '@/platform/ui'
 import { formatDateTime } from '@/platform/ui/format'
 
 import { isBlock, LEVEL_TONES, logTime, summarize } from './logs.format'
-import { useLogViewport } from './logViewport.hook'
 import type { LogEntry } from './system.api'
 import { SYSTEM_TEXT } from './system.messages'
 
 const TEXT = SYSTEM_TEXT.logs
-const headClass = 'sticky top-0 z-10 h-control border-b border-border bg-surface px-[calc(var(--spacing-cell-x)-4px)] text-xs font-medium whitespace-nowrap text-fg-muted'
+const headClass = 'h-control border-b border-border bg-surface px-[calc(var(--spacing-cell-x)-4px)] text-xs font-medium whitespace-nowrap text-fg-muted'
 const cellClass = 'px-[calc(var(--spacing-cell-x)-4px)] py-cell-y align-middle'
 /** Request IDs are shortened to this many characters in the table; the details show them whole. */
 const SHORT_ID = 12
@@ -43,7 +42,7 @@ function Details({ entry, onClose, id, panelRef }: { entry: LogEntry; onClose: (
   const blocks = fields.filter(([, value]) => isBlock(value))
   const json = JSON.stringify(entry, null, 2)
   return (
-    <aside ref={panelRef} id={id} aria-label={TEXT.detailsTitle} tabIndex={0} className="min-h-0 min-w-0 space-y-4 overflow-auto rounded-md border border-border bg-surface p-4">
+    <aside ref={panelRef} id={id} aria-label={TEXT.detailsTitle} tabIndex={0} className="min-w-0 space-y-4 rounded-md border border-border bg-surface p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-medium text-fg-muted">{TEXT.detailsTitle}</p>
@@ -79,8 +78,7 @@ function Details({ entry, onClose, id, panelRef }: { entry: LogEntry; onClose: (
       {blocks.map(([key, value]) => (
         <div key={key} className="space-y-1">
           <p className="font-mono text-code text-fg-muted">{key}</p>
-          {/* Tracebacks keep their lines; long ones scroll inside the block, not the page. */}
-          <pre tabIndex={0} className="max-h-72 overflow-auto rounded-md border border-border bg-inset p-3 font-mono text-code leading-5 text-fg">
+          <pre tabIndex={0} className="overflow-x-auto rounded-md border border-border bg-inset p-3 font-mono text-code leading-5 text-fg">
             {value}
           </pre>
         </div>
@@ -91,7 +89,7 @@ function Details({ entry, onClose, id, panelRef }: { entry: LogEntry; onClose: (
           <CopyButton value={json} label={TEXT.copyJson} />
         </div>
         <p className="text-xs text-fg-muted">{TEXT.jsonNote}</p>
-        <pre aria-label={TEXT.jsonTitle} tabIndex={0} className="max-h-96 overflow-auto rounded-md border border-border bg-inset p-3 font-mono text-code leading-5 text-fg">
+        <pre aria-label={TEXT.jsonTitle} tabIndex={0} className="overflow-x-auto rounded-md border border-border bg-inset p-3 font-mono text-code leading-5 text-fg">
           <JsonHighlight json={json} />
         </pre>
       </div>
@@ -196,9 +194,7 @@ export function LogTable({ entries, onRequestId }: { entries: readonly LogEntry[
   const selectedKey = selection?.key ?? null
   const selectedButton = useRef<HTMLButtonElement | null>(null)
   const detailsRef = useRef<HTMLElement>(null)
-  const area = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
-  const height = useLogViewport(area)
   const detailsId = useId()
   const start = (page - 1) * PAGE_SIZE
   const visible = shown.slice(start, start + PAGE_SIZE)
@@ -215,20 +211,17 @@ export function LogTable({ entries, onRequestId }: { entries: readonly LogEntry[
   function changePage(next: number) {
     setSnapshot(next === 1 ? null : snapshot ?? entries.slice())
     setPage(next)
-    if (scroller.current) scroller.current.scrollTop = 0
   }
 
   return (
     <div
-      ref={area}
-      style={{ height }}
       className={cn(
         'grid min-w-0 gap-4',
-        selection && 'min-h-[24rem] grid-rows-[minmax(0,1fr)_minmax(0,1fr)] sm:min-h-0 sm:grid-rows-1 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,24rem)]',
+        selection && 'items-start lg:grid-cols-[minmax(0,1fr)_minmax(14rem,24rem)]',
       )}
     >
       <div className="flex min-h-0 min-w-0 flex-col gap-3">
-        <div ref={scroller} role="region" aria-label={TEXT.scrollRegion} tabIndex={0} className="min-h-0 min-w-0 flex-1 overflow-auto rounded-md border border-border bg-surface">
+        <div ref={scroller} role="region" aria-label={TEXT.scrollRegion} tabIndex={0} className="min-w-0 overflow-x-auto rounded-md border border-border bg-surface">
           <table className="w-full min-w-[56rem] table-fixed text-left text-sm">
             <caption className="sr-only">{TEXT.caption}</caption>
             <thead>

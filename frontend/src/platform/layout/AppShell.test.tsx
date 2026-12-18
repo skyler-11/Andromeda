@@ -70,7 +70,7 @@ describe('tab title', () => {
   it('finds the nav entry of a path, its sub-pages included, and never matches Home by prefix', () => {
     expect(navItemFor(NAV, '/')?.label).toBe('Home')
     expect(navItemFor(NAV, '/reports/42')?.label).toBe('Reports')
-    expect(navItemFor(NAV, '/admin/users/')?.label).toBe('Users')
+    expect(navItemFor(NAV, '/admin/users/')?.label).toBe('Control Center')
     expect(navItemFor(NAV, '/account/password')).toBeUndefined()
   })
 })
@@ -80,7 +80,7 @@ describe('sidebar', () => {
     renderShell('SUPER_ADMIN')
     const tintOf = (name: string) =>
       within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name }).closest('li')?.getAttribute('data-accent')
-    expect(['Home', 'Reports', 'Users', 'Audit log', 'System settings'].map(tintOf)).toEqual([
+    expect(['Home', 'Reports', 'Control Center', 'Audit log', 'System settings'].map(tintOf)).toEqual([
       'primary',
       'primary',
       'companion',
@@ -107,14 +107,14 @@ describe('sidebar', () => {
 
   it.each<[Role, string[]]>([
     ['USER', ['Home', 'Reports']],
-    ['ADMIN', ['Home', 'Reports', 'Users', 'Audit log']],
-    ['SUPER_ADMIN', ['Home', 'Reports', 'Users', 'System health', 'Audit log', 'System settings']],
+    ['ADMIN', ['Home', 'Reports', 'Control Center', 'Audit log']],
+    ['SUPER_ADMIN', ['Home', 'Reports', 'Control Center', 'Audit log', 'System settings']],
   ])('shows %s only the entries their role allows, grouped by section', (role, expected) => {
     renderShell(role)
     expectSidebarLinks(expected)
     const admin = screen.queryByRole('list', { name: 'Administration' })
     if (role === 'USER') expect(admin).not.toBeInTheDocument()
-    else expect(within(admin as HTMLElement).getByRole('link', { name: 'Users' })).toHaveAttribute('href', '/admin/users')
+    else expect(within(admin as HTMLElement).getByRole('link', { name: 'Control Center' })).toHaveAttribute('href', '/admin')
   })
 
   it('marks the current page and keeps Home exact', async () => {
@@ -135,7 +135,7 @@ describe('sidebar', () => {
 
     renderShell('ADMIN')
     expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument()
-    expectSidebarLinks(['Home', 'Reports', 'Users', 'Audit log'])
+    expectSidebarLinks(['Home', 'Reports', 'Control Center', 'Audit log'])
     await userEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }))
     expect(window.localStorage.getItem(SIDEBAR_STORAGE_KEY)).toBe('false')
   })
@@ -183,15 +183,15 @@ describe('sidebar', () => {
 
     await userEvent.click(header)
     expect(header).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Control Center' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument()
     expect(window.localStorage.getItem(SECTIONS_STORAGE_KEY)).toBe('["admin"]')
     unmount()
 
     renderShell('ADMIN')
-    expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Control Center' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Administration' }))
-    expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Control Center' })).toBeInTheDocument()
   })
 
   it('shows the app version in the sidebar footer', () => {

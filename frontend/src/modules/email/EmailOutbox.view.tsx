@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useCurrentUser } from '@/platform/auth/auth.hook'
 import { toastFailure } from '@/platform/auth/form'
 import { FormError } from '@/platform/auth/form.view'
+import { ControlCenterPageHeader } from '@/platform/control-center/ControlCenterPageHeader.view'
 import {
   Badge,
   Button,
@@ -11,7 +12,6 @@ import {
   CardBody,
   DataTable,
   Field,
-  PageHeader,
   Pagination,
   Select,
   Tooltip,
@@ -44,8 +44,16 @@ const COLUMNS: Column<OutboxItem>[] = [
     className: 'whitespace-nowrap',
     cell: (item) => <time dateTime={item.createdAt}>{formatTime(item.createdAt)}</time>,
   },
-  { key: 'recipients', header: EMAIL_TEXT.columns.recipients, cell: (item) => item.recipients.join(', ') },
-  { key: 'subject', header: EMAIL_TEXT.columns.subject, cell: (item) => item.subject },
+  {
+    key: 'recipients',
+    header: EMAIL_TEXT.columns.recipientsAndSubject,
+    cell: (item) => (
+      <span className="block min-w-0">
+        <span className="block">{item.recipients.join(', ')}</span>
+        <span className="block text-xs text-fg-muted"><span className="sr-only">{EMAIL_TEXT.columns.subject}: </span>{item.subject}</span>
+      </span>
+    ),
+  },
   {
     key: 'status',
     header: EMAIL_TEXT.columns.status,
@@ -109,7 +117,7 @@ export function EmailOutboxPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
+      <ControlCenterPageHeader
         title={EMAIL_TEXT.title}
         description={EMAIL_TEXT.description}
         actions={
@@ -118,59 +126,70 @@ export function EmailOutboxPage() {
           </Button>
         }
       />
-      <Card className="sm:max-w-sm">
+      <Card className="overflow-hidden">
         <CardBody>
-          <Field label={EMAIL_TEXT.statusFilter}>
-            <Select
-              value={outbox.status ?? ''}
-              onChange={(event) => outbox.filterStatus(asStatus(event.target.value))}
-              options={STATUS_OPTIONS}
-            />
-          </Field>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-section text-fg">{EMAIL_TEXT.caption}</h2>
+              <p className="mt-1 text-sm text-fg-muted">{EMAIL_TEXT.outboxDescription}</p>
+            </div>
+            <div className="w-full sm:w-44">
+              <Field label={EMAIL_TEXT.statusFilter}>
+                <Select
+                  value={outbox.status ?? ''}
+                  onChange={(event) => outbox.filterStatus(asStatus(event.target.value))}
+                  options={STATUS_OPTIONS}
+                />
+              </Field>
+            </div>
+          </div>
         </CardBody>
+        {list.status === 'error' ? (
+          <div className="space-y-2 border-t border-border p-4">
+            <FormError error={list.error} />
+            <Button variant="outline" onClick={outbox.reload}>
+              {EMAIL_TEXT.retryList}
+            </Button>
+          </div>
+        ) : (
+          <DataTable
+            caption={EMAIL_TEXT.caption}
+            columns={COLUMNS}
+            rows={page?.items ?? []}
+            rowKey={(item) => item.id}
+            loading={list.status === 'loading'}
+            loadingLabel={EMAIL_TEXT.loading}
+            empty={EMAIL_TEXT.empty}
+            className="rounded-none border-x-0 border-b-0"
+            actions={(item) =>
+              item.status === 'failed' && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={ArrowPathIcon}
+                  aria-label={EMAIL_TEXT.retry.label(item.subject)}
+                  loading={retrying === item.id}
+                  disabled={retrying !== null}
+                  onClick={() => void retry(item)}
+                >
+                  {EMAIL_TEXT.retry.button}
+                </Button>
+              )
+            }
+          />
+        )}
+        {page && page.totalPages > 0 && (
+          <div className="border-t border-border p-4">
+            <Pagination
+              page={page.page}
+              totalPages={page.totalPages}
+              total={page.total}
+              itemLabel={EMAIL_TEXT.itemLabel}
+              onPageChange={outbox.goToPage}
+            />
+          </div>
+        )}
       </Card>
-      {list.status === 'error' ? (
-        <div className="space-y-2">
-          <FormError error={list.error} />
-          <Button variant="outline" onClick={outbox.reload}>
-            {EMAIL_TEXT.retryList}
-          </Button>
-        </div>
-      ) : (
-        <DataTable
-          caption={EMAIL_TEXT.caption}
-          columns={COLUMNS}
-          rows={page?.items ?? []}
-          rowKey={(item) => item.id}
-          loading={list.status === 'loading'}
-          loadingLabel={EMAIL_TEXT.loading}
-          empty={EMAIL_TEXT.empty}
-          actions={(item) =>
-            item.status === 'failed' && (
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={ArrowPathIcon}
-                aria-label={EMAIL_TEXT.retry.label(item.subject)}
-                loading={retrying === item.id}
-                disabled={retrying !== null}
-                onClick={() => void retry(item)}
-              >
-                {EMAIL_TEXT.retry.button}
-              </Button>
-            )
-          }
-        />
-      )}
-      {page && page.totalPages > 0 && (
-        <Pagination
-          page={page.page}
-          totalPages={page.totalPages}
-          total={page.total}
-          itemLabel={EMAIL_TEXT.itemLabel}
-          onPageChange={outbox.goToPage}
-        />
-      )}
       {testOpen && (
         <SendTestEmail open defaultAddress={user.email ?? ''} onClose={() => setTestOpen(false)} send={outbox.sendTest} />
       )}

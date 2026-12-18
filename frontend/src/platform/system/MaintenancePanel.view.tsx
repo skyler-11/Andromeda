@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { toastFailure } from '@/platform/auth/form'
 import { useMaintenance } from '@/platform/maintenance/maintenance.hook'
-import { Button, Card, CardBody, CardHeader, Field, Switch, Textarea, useConfirm, useToast } from '@/platform/ui'
+import { Badge, Button, Card, CardBody, CardHeader, Field, Switch, Textarea, useConfirm, useToast } from '@/platform/ui'
 
 import { setMaintenance, type MaintenanceAdminInfo } from './system.api'
 import { SYSTEM_STATUS_KEY } from './system.hook'
@@ -45,7 +45,11 @@ export function MaintenancePanel({ initial }: { initial: MaintenanceAdminInfo })
   const since = state.since ? new Date(state.since).toLocaleString() : null
   return (
     <Card>
-      <CardHeader title={TEXT.title} description={TEXT.description} />
+      <CardHeader
+        title={TEXT.title}
+        description={TEXT.description}
+        actions={<Badge tone={state.enabled ? 'warning' : 'neutral'}>{state.enabled ? TEXT.on : TEXT.off}</Badge>}
+      />
       <CardBody className="space-y-4">
         <Switch
           checked={state.enabled}
@@ -63,6 +67,7 @@ export function MaintenancePanel({ initial }: { initial: MaintenanceAdminInfo })
             disabled={pending}
           />
         </Field>
+        {!state.enabled && <p className="text-sm text-fg-muted">{TEXT.draftHint}</p>}
         {state.enabled && (
           <Button variant="outline" size="sm" loading={pending} onClick={() => void save(true)}>
             {TEXT.saveMessage}

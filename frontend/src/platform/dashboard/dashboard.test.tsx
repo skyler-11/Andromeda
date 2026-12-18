@@ -75,7 +75,7 @@ describe('dashboard', () => {
 
     const quickLinks = (await screen.findByRole('heading', { name: 'Quick links' })).closest('section') as HTMLElement
     const links = within(quickLinks).getAllByRole('link')
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/reports', '/admin/users'])
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/reports', '/admin'])
     expect(links[0]).toHaveTextContent('Monthly figures.')
     expect(within(quickLinks).queryByRole('link', { name: /Settings/ })).not.toBeInTheDocument()
   })

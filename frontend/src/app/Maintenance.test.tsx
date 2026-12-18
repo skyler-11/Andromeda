@@ -113,7 +113,7 @@ describe('maintenance mode', () => {
     expect(await screen.findByRole('heading', { name: HOME_HEADING })).toBeInTheDocument()
     expect(screen.getByText('Maintenance mode is on: only administrators can use the app')).toBeInTheDocument()
     // Only a SUPER_ADMIN can open System Health.
-    expect(screen.queryByRole('link', { name: 'Open System Health' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Manage maintenance' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Down for maintenance' })).not.toBeInTheDocument()
   })
 
@@ -122,7 +122,7 @@ describe('maintenance mode', () => {
       '/api/v1/meta': { body: metaEnvelope([], { maintenance: ON }) },
       '/api/v1/auth/me': envelope(testUser({ role: 'SUPER_ADMIN' })),
     })
-    expect(await screen.findByRole('link', { name: 'Open System Health' })).toHaveAttribute('href', '/admin/system')
+    expect(await screen.findByRole('link', { name: 'Manage maintenance' })).toHaveAttribute('href', '/admin/system?tab=maintenance')
   })
 
   it('shows no banner when maintenance is off', async () => {

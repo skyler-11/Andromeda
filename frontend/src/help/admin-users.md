@@ -1,15 +1,16 @@
 # Managing users
 
-Open **Users** in the *Administration* section. Administrators manage ordinary user accounts;
+Open **Control Center → Users**. Administrators manage ordinary user accounts;
 super administrators manage every account and are the only ones who can grant administrator
 roles.
 
 ## Finding users
 
-Type a name, username or email address and choose **Search**. Use **Status** to show only active,
+Type a name, username or email address; the results update after you pause typing. Use **Status** to show only active,
 inactive or locked accounts; super administrators also get a **Role** filter. **Clear filters**
 removes them all. Choose a column heading (Name, Username, Role, Last signed in or Created) to sort
-by it; choose it again to reverse the order.
+by it; choose it again to reverse the order. While **Updating results…** is shown, the previous
+results remain visible until the new list arrives.
 
 The filters, sort and page are kept in the address, so reloading, going back or sharing the link
 shows the same list. Some columns are hidden on narrow screens. **Last signed in** shows how long
@@ -27,16 +28,16 @@ how the person gets their password:
 
 ## Editing a user
 
-Use the pencil button to change the display name, email address, role, or whether the account is
+Open **More actions** (the ⋯ button) and choose **Edit** to change the display name, email address, role, or whether the account is
 active. Making an account inactive stops it signing in. You cannot change your own role or
 deactivate your own account; ask another administrator. Adding, editing and resetting open in a
 dialog; **Cancel** or Escape closes it without saving.
 
-On a narrow screen the row buttons are gathered in a **More actions** menu (the ⋯ button).
+Each row's **More actions** menu contains its available account actions.
 
 ## Resetting a password
 
-Use the key button and choose one of:
+Choose **Reset password** from **More actions**, then choose one of:
 
 - **Email a reset link**: their current password keeps working until they use the link.
 - **Set a temporary password**: this signs them out everywhere, and they must change it at their
@@ -46,17 +47,17 @@ Use the key button and choose one of:
 
 A **Locked** badge appears after repeated wrong passwords. Short locks end by themselves and show
 when they end. **Needs admin unlock** means the lock does not expire: check with the person that it
-was really them, then use the unlock button. The unlock button is only available while the account
+was really them, then choose **Unlock** from **More actions**. Unlock is only available while the account
 is locked.
 
 ## Sessions
 
-The screen button shows where the user is signed in. **Sign out everywhere** ends all of their
+Choose **Sessions** from **More actions** to see where the user is signed in. **Sign out everywhere** ends all of their
 sessions at once, for example when a device was lost or someone leaves the team.
 
 ## Deleting a user
 
-Choose the bin button in the row, or **Delete user** in the edit dialog, then confirm. What happens
+Choose **Delete** from **More actions**, or **Delete user** in the edit dialog, then confirm. What happens
 depends on the account:
 
 - An account that **never signed in** is removed completely.

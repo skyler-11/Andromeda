@@ -5,6 +5,8 @@ import { Link, Outlet, useLocation } from 'react-router'
 
 import { useCurrentUser } from '@/platform/auth/auth.hook'
 import { hasRole } from '@/platform/auth/roles'
+import { ControlCenterNav } from '@/platform/control-center/ControlCenterNav.view'
+import { CONTROL_CENTER_TEXT } from '@/platform/control-center/controlCenter.messages'
 import { PageErrorBoundary } from '@/platform/errors/PageErrorBoundary.view'
 import { MaintenanceBanner } from '@/platform/maintenance/Maintenance.view'
 import { usePreferences } from '@/platform/preferences/preferences.hook'
@@ -22,6 +24,9 @@ type AppShellProps = {
   appName: string
   /** All entries (platform, modules, features); filtered here by the signed-in user's role. */
   nav: readonly NavItem[]
+  /** Paths whose pages use the Control Center's viewport layout. */
+  controlPaths?: readonly string[]
+  controlSections?: readonly NavItem[]
   account?: ReactNode
   /** Top-bar control for theme and accent; defaults to a plain theme toggle. */
   personalize?: ReactNode
@@ -50,9 +55,16 @@ function HomeLink({ appName }: { appName: string }) {
   )
 }
 
-type DrawerProps = { appName: string; version?: string; groups: NavGroup[]; open: boolean; onClose: () => void }
+type DrawerProps = {
+  appName: string
+  version?: string
+  groups: NavGroup[]
+  controlSections?: readonly NavItem[]
+  open: boolean
+  onClose: () => void
+}
 
-function MobileDrawer({ appName, version, groups, open, onClose }: DrawerProps) {
+function MobileDrawer({ appName, version, groups, controlSections, open, onClose }: DrawerProps) {
   useEffect(() => {
     if (!open || typeof window.matchMedia !== 'function') return
     // A drawer left open while the window widens would keep the page inert behind it.
@@ -76,7 +88,16 @@ function MobileDrawer({ appName, version, groups, open, onClose }: DrawerProps) 
           </div>
           <IconButton icon={XMarkIcon} label={LAYOUT_TEXT.closeNav} size="sm" tooltipPlacement="bottom" onClick={onClose} />
         </div>
-        <SidebarNav groups={groups} onNavigate={onClose} />
+        {controlSections ? (
+          <div className="flex-1 overflow-y-auto">
+            <SidebarNav groups={groups} scrollable={false} onNavigate={onClose} />
+            <div className="border-t border-border">
+              <ControlCenterNav sections={controlSections} onNavigate={onClose} />
+            </div>
+          </div>
+        ) : (
+          <SidebarNav groups={groups} onNavigate={onClose} />
+        )}
         <div className="border-t border-border px-5 py-3">
           <Version version={version} />
         </div>
@@ -91,20 +112,24 @@ function MobileDrawer({ appName, version, groups, open, onClose }: DrawerProps) 
  * width with gutters, capped at 1920px. Navigation is a collapsible left sidebar by default; small
  * screens use a drawer.
  */
-export function AppShell({ appName, nav, account, personalize, version }: AppShellProps) {
+export function AppShell({ appName, nav, controlPaths = [], controlSections = [], account, personalize, version }: AppShellProps) {
   const user = useCurrentUser()
   const location = useLocation()
+  const controlCenter = hasRole(user.role, 'ADMIN') && (location.pathname === '/admin' || controlPaths.some((path) =>
+    location.pathname === path || location.pathname.startsWith(`${path}/`),
+  ))
   const { preferences } = usePreferences()
   const top = preferences.layout === 'top'
   const groups = useMemo(() => navGroupsFor(nav, user.role), [nav, user.role])
   const [collapsed, toggleCollapsed] = useSidebarCollapsed()
+  const rail = controlCenter || collapsed
   const [drawerOpen, setDrawerOpen] = useState(false)
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
   // Every page with a nav entry is titled after it; a page's own useDocumentTitle wins.
   useDocumentTitle(navItemFor(nav, location.pathname)?.label, { fallback: true })
 
   return (
-    <div className="min-h-screen text-fg">
+    <div className={cn('min-h-screen text-fg', controlCenter && 'control-shell')}>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-sm focus:bg-surface-raised focus:px-3 focus:py-2 focus:shadow-float"
@@ -136,21 +161,21 @@ export function AppShell({ appName, nav, account, personalize, version }: AppShe
           </div>
         </div>
       </header>
-      <MobileDrawer appName={appName} version={version} groups={groups} open={drawerOpen} onClose={closeDrawer} />
+      <MobileDrawer appName={appName} version={version} groups={groups} controlSections={controlCenter ? controlSections : undefined} open={drawerOpen} onClose={closeDrawer} />
       {/* The sidebar sits in the page's flow and sticks below the top bar at the window's full
           height (it scrolls by itself), so it never stops short of the bottom on long pages. */}
-      <div className="lg:flex">
+      <div className={cn('lg:flex', controlCenter && 'control-shell-body')}>
         {!top && (
           // The column stretches with the page (surface and hairline reach the bottom of any page);
           // the panel inside sticks below the top bar at the window's height, with its own scroll
           // and the footer pinned to the bottom.
-          <div className={cn('hidden shrink-0 border-r border-border bg-surface transition-[width] lg:block', collapsed ? 'w-16' : 'w-60')}>
+          <div className={cn('hidden shrink-0 border-r border-border bg-surface transition-[width] lg:block', rail ? 'w-16' : 'w-60')}>
             <aside
               data-sidebar=""
               className="sticky top-14 z-20 flex h-[calc(100dvh-3.5rem)] flex-col"
             >
-              <SidebarNav groups={groups} collapsed={collapsed} />
-              <div className={cn('flex h-12 shrink-0 items-center gap-2 border-t border-border', collapsed ? 'justify-center' : 'justify-between pr-2 pl-5')}>
+              <SidebarNav groups={groups} collapsed={rail} quietRail={controlCenter} />
+              {!controlCenter && <div className={cn('flex h-12 shrink-0 items-center gap-2 border-t border-border', collapsed ? 'justify-center' : 'justify-between pr-2 pl-5')}>
                 {!collapsed && <Version version={version} />}
                 <IconButton
                   icon={collapsed ? ChevronDoubleRightIcon : ChevronDoubleLeftIcon}
@@ -158,13 +183,20 @@ export function AppShell({ appName, nav, account, personalize, version }: AppShe
                   onClick={toggleCollapsed}
                   size="sm"
                 />
-              </div>
+              </div>}
             </aside>
           </div>
         )}
-        <div className="min-w-0 flex-1">
+        {controlCenter && (
+          <div className="hidden w-56 shrink-0 border-r border-border bg-surface lg:block">
+            <div className="sticky top-14 max-h-[calc(100dvh-3.5rem)] overflow-y-auto">
+              <ControlCenterNav sections={controlSections} />
+            </div>
+          </div>
+        )}
+        <div className={cn('min-w-0 flex-1', controlCenter && 'control-shell-main-column')}>
           <MaintenanceBanner linkToSystem={hasRole(user.role, 'SUPER_ADMIN')} contentClassName={CONTENT} />
-          <main id="main" tabIndex={-1} className={cn(CONTENT, 'pt-[calc(var(--spacing-section)+8px)] pb-16 focus-visible:outline-none')}>
+          <main id="main" tabIndex={controlCenter ? 0 : -1} aria-label={controlCenter ? CONTROL_CENTER_TEXT.content : undefined} className={cn(CONTENT, 'pt-[calc(var(--spacing-section)+8px)] pb-16', controlCenter ? 'control-shell-main focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-[-2px]' : 'focus-visible:outline-none')}>
             {/* Keyed by path so each page fades in when the route changes. */}
             <div key={location.pathname} className="animate-page-in">
               <PageErrorBoundary resetKey={location.pathname}>

@@ -1,13 +1,13 @@
 import { expect, test } from './fixtures'
 
-import { navLink, signInAsAdmin, uniqueName } from './helpers'
+import { openAdmin, signInAsAdmin, uniqueName } from './helpers'
 
 test('an administrator adds a user in the dialog and finds that request in System health → Logs', async ({ page }) => {
   test.setTimeout(60_000)
   const username = uniqueName('e2e.logs')
 
   await signInAsAdmin(page)
-  await navLink(page, 'Users').click()
+  await openAdmin(page, 'Users')
   await page.getByRole('button', { name: 'Add user' }).click()
   const dialog = page.getByRole('dialog', { name: 'Add user' })
   await expect(dialog.getByLabel('Username')).toBeFocused()
@@ -24,8 +24,8 @@ test('an administrator adds a user in the dialog and finds that request in Syste
   await expect(dialog).toHaveCount(0)
   await expect(page.getByRole('cell', { name: username, exact: true })).toBeVisible()
 
-  await navLink(page, 'System health').click()
-  await page.getByRole('tab', { name: 'Logs' }).click()
+  await openAdmin(page, 'System health')
+  await openAdmin(page, 'Logs')
   await page.getByRole('searchbox', { name: 'Request ID' }).fill(requestId)
 
   const table = page.getByRole('table', { name: 'Server log lines, newest first' })

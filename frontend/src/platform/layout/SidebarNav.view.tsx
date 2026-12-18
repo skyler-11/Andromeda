@@ -13,6 +13,8 @@ type SidebarNavProps = {
   groups: readonly NavGroup[]
   /** Icon-only rail; labels stay available to screen readers and as tooltips. */
   collapsed?: boolean
+  scrollable?: boolean
+  quietRail?: boolean
   onNavigate?: () => void
 }
 
@@ -32,15 +34,17 @@ const entryClass = (active: boolean, collapsed: boolean) =>
     collapsed && active && 'before:-left-2.5',
   )
 
-const tileClass = (active: boolean) =>
+const tileClass = (active: boolean, quietRail: boolean) =>
   cn(
     'inline-flex size-tile shrink-0 items-center justify-center rounded-md transition',
     active
       ? 'bg-(--app-tint-primary-solid) text-(--app-tint-primary-on-solid)'
-      : 'bg-(--tint-tile) text-(--tint-fg) group-hover:ring-1 group-hover:ring-gold',
+      : quietRail
+        ? 'text-fg group-hover:bg-row-hover'
+        : 'bg-(--tint-tile) text-(--tint-fg) group-hover:ring-1 group-hover:ring-gold',
   )
 
-function NavEntry({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boolean; onNavigate?: () => void }) {
+function NavEntry({ item, collapsed, quietRail, onNavigate }: { item: NavItem; collapsed: boolean; quietRail: boolean; onNavigate?: () => void }) {
   const Icon = item.icon
   const tint = accentOf(item)
   return (
@@ -54,7 +58,7 @@ function NavEntry({ item, collapsed, onNavigate }: { item: NavItem; collapsed: b
       >
         {({ isActive }) => (
           <>
-            <span aria-hidden="true" className={tileClass(isActive)}>
+            <span aria-hidden="true" className={tileClass(isActive, quietRail)}>
               {Icon ? <Icon className="size-[1.125rem]" /> : <span className="text-xs font-semibold">{item.label.charAt(0)}</span>}
             </span>
             <span className={collapsed ? 'sr-only' : 'truncate'}>{item.label}</span>
@@ -65,14 +69,14 @@ function NavEntry({ item, collapsed, onNavigate }: { item: NavItem; collapsed: b
   )
 }
 
-export function SidebarNav({ groups, collapsed = false, onNavigate }: SidebarNavProps) {
+export function SidebarNav({ groups, collapsed = false, scrollable = true, quietRail = false, onNavigate }: SidebarNavProps) {
   const idPrefix = useId()
   const [closed, toggleSection] = useClosedSections()
   return (
     // overflow-x stays hidden and the scrollbar thin, so a long list never squeezes the rail's icons.
     <nav
       aria-label={LAYOUT_TEXT.mainNav}
-      className={cn('scrollbar-thin flex-1 space-y-4 overflow-x-hidden overflow-y-auto py-3', collapsed ? 'px-0' : 'px-3')}
+      className={cn('scrollbar-thin space-y-4 py-3', scrollable && 'flex-1 overflow-x-hidden overflow-y-auto', collapsed ? 'px-0' : 'px-3')}
     >
       {groups.map((group, index) => {
         const labelId = `${idPrefix}-${group.section}`
@@ -102,7 +106,7 @@ export function SidebarNav({ groups, collapsed = false, onNavigate }: SidebarNav
             )}
             <ul id={listId} aria-labelledby={labelId} hidden={!open} className="space-y-1">
               {group.items.map((item) => (
-                <NavEntry key={item.path} item={item} collapsed={collapsed} onNavigate={onNavigate} />
+                <NavEntry key={item.path} item={item} collapsed={collapsed} quietRail={quietRail} onNavigate={onNavigate} />
               ))}
             </ul>
           </div>

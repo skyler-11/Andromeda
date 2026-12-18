@@ -14,7 +14,7 @@ test('an administrator signs in, survives a reload and signs out', async ({ page
   await signInAsAdmin(page)
 
   await page.reload()
-  await expect(navLink(page, 'Users')).toBeVisible()
+  await expect(navLink(page, 'Control Center')).toBeVisible()
 
   await signOut(page)
   await page.goto('/admin/users')
@@ -27,7 +27,7 @@ test('unknown pages show the not-found page inside the app', async ({ page }) =>
   await page.goto('/no/such/page')
 
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
-  await expect(navLink(page, 'Users')).toBeVisible()
+  await expect(navLink(page, 'Control Center')).toBeVisible()
 })
 
 test('the landing page (on by default) is the signed-out front door; deep links still go to sign-in', async ({ page }) => {
@@ -48,7 +48,7 @@ test('the landing page (on by default) is the signed-out front door; deep links 
   await signInAsAdmin(page)
   await page.goto('/welcome')
   await expect(page).toHaveURL(/\/$/)
-  await expect(navLink(page, 'Users')).toBeVisible()
+  await expect(navLink(page, 'Control Center')).toBeVisible()
 })
 
 test('signing in and out in one tab does the same in the other tabs', async ({ page, context }) => {
@@ -58,7 +58,7 @@ test('signing in and out in one tab does the same in the other tabs', async ({ p
 
   await signInAsAdmin(page)
   // The waiting tab moves into the app without a reload.
-  await expect(navLink(other, 'Users')).toBeVisible()
+  await expect(navLink(other, 'Control Center')).toBeVisible()
 
   await other.goto('/admin/users')
   await signOut(page)

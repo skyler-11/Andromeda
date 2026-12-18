@@ -39,6 +39,7 @@ export const MONITORING_TEXT = {
     down: 'Down',
     latency: (ms: number) => `${Math.round(ms).toLocaleString()} ms`,
     checkedAt: (time: string) => `Checked ${time}`,
+    columns: { name: 'Dependency', importance: 'Importance', status: 'Status', latency: 'Latency', checked: 'Last checked' },
     empty: 'Not checked yet. The monitor checks shortly after the server starts, or use Check now.',
   },
   traffic: {

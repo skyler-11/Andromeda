@@ -5,8 +5,9 @@ corrected or an upgrade is prepared. Only super administrators can switch it.
 
 ## Turning it on
 
-1. Open **System health** and stay on **Overview**.
-2. Optionally write a **Message for users**, such as when you expect to finish.
+1. Open **Control Center → System health → Maintenance**.
+2. Optionally write a **Message for users**, such as when you expect to finish. While maintenance
+   is off, this is a draft: leaving the section discards it.
 3. Switch **Maintenance mode** on and confirm.
 
 While it is on:

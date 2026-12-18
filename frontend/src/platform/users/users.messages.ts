@@ -12,6 +12,8 @@ const DELETE_EXPLANATION =
 export const USERS_TEXT = {
   title: 'User management',
   description: 'Accounts, roles and sign-in access.',
+  accounts: 'Accounts',
+  accountsDescription: 'Search and manage accounts available to you.',
   addUser: 'Add user',
   searchLabel: 'Search users',
   searchPlaceholder: 'Name, username or email',
@@ -19,6 +21,7 @@ export const USERS_TEXT = {
   retry: 'Retry',
   caption: 'Users',
   loading: 'Loading users…',
+  updating: 'Updating results…',
   empty: 'No users found.',
   emptyTitle: 'No users found',
   emptySearch: 'Try a different search, or clear the filters.',

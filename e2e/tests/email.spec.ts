@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-import { navLink, signInAsAdmin, uniqueName } from './helpers'
+import { openAdmin, signInAsAdmin, uniqueName } from './helpers'
 
 test('a test email is queued, fails against an unreachable relay and can be retried', async ({
   page,
@@ -9,7 +9,7 @@ test('a test email is queued, fails against an unreachable relay and can be retr
   const address = `${uniqueName('ops')}@example.test`
 
   await signInAsAdmin(page)
-  await navLink(page, 'Email').click()
+  await openAdmin(page, 'Email')
   await page.getByRole('button', { name: 'Send test email' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Recipient address').fill(address)
@@ -29,7 +29,7 @@ test('a test email is queued, fails against an unreachable relay and can be retr
 
 test('an invalid address is reported on the field', async ({ page }) => {
   await signInAsAdmin(page)
-  await navLink(page, 'Email').click()
+  await openAdmin(page, 'Email')
   await page.getByRole('button', { name: 'Send test email' }).click()
   const dialog = page.getByRole('dialog')
 

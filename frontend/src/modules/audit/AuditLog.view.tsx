@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { FormError } from '@/platform/auth/form.view'
+import { ControlCenterPageHeader } from '@/platform/control-center/ControlCenterPageHeader.view'
 import {
   Badge,
   Button,
@@ -9,7 +10,6 @@ import {
   DataTable,
   DateInput,
   Field,
-  PageHeader,
   Pagination,
   SearchInput,
   Select,
@@ -75,9 +75,12 @@ export function AuditLogPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={AUDIT_TEXT.title} description={AUDIT_TEXT.description} />
-      <Card>
-        <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <ControlCenterPageHeader title={AUDIT_TEXT.title} description={AUDIT_TEXT.description} />
+      <Card className="overflow-hidden">
+        <CardBody>
+          <h2 className="text-section text-fg">{AUDIT_TEXT.caption}</h2>
+          <p className="mt-1 text-sm text-fg-muted">{AUDIT_TEXT.filterDescription}</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <Field label={AUDIT_TEXT.filters.action}>
             <Select
               value={filters.action}
@@ -115,6 +118,7 @@ export function AuditLogPage() {
           <Field label={AUDIT_TEXT.filters.to} id="audit-to" error={audit.rangeInvalid ? AUDIT_TEXT.invalidRange : undefined}>
             <DateInput value={filters.to} onChange={(event) => audit.setFilters({ to: event.target.value })} />
           </Field>
+          </div>
         </CardBody>
         {hasFilters && (
           <div className="flex justify-end border-t border-border px-5 py-3">
@@ -123,39 +127,42 @@ export function AuditLogPage() {
             </Button>
           </div>
         )}
-      </Card>
-      {listError !== undefined ? (
-        <div className="space-y-2">
-          <FormError error={listError} />
-          <Button variant="outline" onClick={audit.reload}>
-            {AUDIT_TEXT.retry}
-          </Button>
-        </div>
-      ) : (
-        <DataTable
-          caption={AUDIT_TEXT.caption}
-          columns={COLUMNS}
-          rows={page?.items ?? []}
-          rowKey={(event) => event.id}
-          loading={list.status === 'loading'}
-          loadingLabel={AUDIT_TEXT.loading}
-          empty={audit.rangeInvalid ? AUDIT_TEXT.invalidRange : AUDIT_TEXT.empty}
-          actions={(event) => (
-            <Button variant="ghost" size="sm" aria-label={AUDIT_TEXT.details.open(event.id)} onClick={() => setSelected(event)}>
-              {AUDIT_TEXT.details.button}
+        {listError !== undefined ? (
+          <div className="space-y-2 border-t border-border p-4">
+            <FormError error={listError} />
+            <Button variant="outline" onClick={audit.reload}>
+              {AUDIT_TEXT.retry}
             </Button>
-          )}
-        />
-      )}
-      {page && page.totalPages > 0 && (
-        <Pagination
-          page={page.page}
-          totalPages={page.totalPages}
-          total={page.total}
-          itemLabel={AUDIT_TEXT.itemLabel}
-          onPageChange={audit.goToPage}
-        />
-      )}
+          </div>
+        ) : (
+          <DataTable
+            caption={AUDIT_TEXT.caption}
+            columns={COLUMNS}
+            rows={page?.items ?? []}
+            rowKey={(event) => event.id}
+            loading={list.status === 'loading'}
+            loadingLabel={AUDIT_TEXT.loading}
+            empty={audit.rangeInvalid ? AUDIT_TEXT.invalidRange : AUDIT_TEXT.empty}
+            className="rounded-none border-x-0 border-b-0"
+            actions={(event) => (
+              <Button variant="ghost" size="sm" aria-label={AUDIT_TEXT.details.open(event.id)} onClick={() => setSelected(event)}>
+                {AUDIT_TEXT.details.button}
+              </Button>
+            )}
+          />
+        )}
+        {page && page.totalPages > 0 && (
+          <div className="border-t border-border p-4">
+            <Pagination
+              page={page.page}
+              totalPages={page.totalPages}
+              total={page.total}
+              itemLabel={AUDIT_TEXT.itemLabel}
+              onPageChange={audit.goToPage}
+            />
+          </div>
+        )}
+      </Card>
       <AuditEventDetails event={selected} onClose={() => setSelected(null)} />
     </div>
   )

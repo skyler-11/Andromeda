@@ -6,7 +6,7 @@ import type { components } from '@/platform/api/schema.gen'
 import { envelope, errorResponse, stubApi } from '@/test/api'
 import { queriesFor, renderPage } from '@/test/render'
 
-import { SystemHealthPage } from './SystemHealth.view'
+import { SystemTestPage } from './system.test-page'
 import { METRICS_POLL_MS } from './system.hook'
 import { alertPage, metrics, opsAlert, signals } from './system.test-data'
 
@@ -33,7 +33,7 @@ const status: SystemStatus = {
 
 function renderSystem(routes: Parameters<typeof stubApi>[0] = {}, { at = '/', modules = [] as string[] } = {}) {
   const fetchMock = stubApi({ '/api/v1/admin/system': envelope(status), [METRICS]: envelope(metrics()), ...routes })
-  renderPage(<SystemHealthPage modules={modules} />, { role: 'SUPER_ADMIN' }, { at })
+  renderPage(<SystemTestPage modules={modules} />, { role: 'SUPER_ADMIN' }, { at })
   return fetchMock
 }
 
@@ -78,7 +78,6 @@ describe('System health → Overview signals', () => {
     renderSystem({ [METRICS]: envelope(metrics({ openAlerts: 2 })), [ALERTS]: envelope(alertPage([opsAlert()])) })
     expect(await screen.findByText('2 open alerts')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: 'Review alerts' }))
-    expect(await screen.findByRole('tab', { name: 'Alerts' })).toHaveAttribute('aria-selected', 'true')
     expect(await screen.findByRole('row', { name: /Dependency down: Mail server/ })).toBeInTheDocument()
   })
 
@@ -95,22 +94,21 @@ describe('System health → Overview signals', () => {
         checks += 1
         return envelope([{ name: 'Database', critical: true, up: true, latencyMs: 3, checkedAt: new Date().toISOString(), error: null }])
       },
-    })
-    const list = await screen.findByRole('list', { name: 'Dependency checks' })
-    const items = within(list).getAllByRole('listitem')
-    expect(items[0]).toHaveTextContent(/Up\s*Database\s*Critical/)
-    expect(items[0]).toHaveTextContent('2 ms')
-    expect(items[1]).toHaveTextContent(/Down\s*Mail server\s*Optional/)
-    expect(items[1]).toHaveTextContent('Timeout')
+    }, { at: '/?tab=health' })
+    const table = await screen.findByRole('table', { name: 'Dependency checks' })
+    const database = within(table).getByRole('row', { name: /Database/ })
+    const mail = within(table).getByRole('row', { name: /Mail server/ })
+    expect(database).toHaveTextContent(/Database.*Critical.*Up.*2 ms/)
+    expect(mail).toHaveTextContent(/Mail server.*Timeout.*Optional.*Down/)
 
     await userEvent.click(screen.getByRole('button', { name: 'Check now' }))
     expect(await screen.findByText('Dependencies checked.')).toBeInTheDocument()
     expect(checks).toBe(1)
-    expect(within(list).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(table).getAllByRole('row')).toHaveLength(2)
   })
 
   it('shows why a health check was refused', async () => {
-    renderSystem({ '/api/v1/admin/metrics/health-checks': { ...errorResponse(429, 'RATE_LIMITED', 'Too many requests'), headers: { 'Retry-After': '30' } } })
+    renderSystem({ '/api/v1/admin/metrics/health-checks': { ...errorResponse(429, 'RATE_LIMITED', 'Too many requests'), headers: { 'Retry-After': '30' } } }, { at: '/?tab=health' })
     await userEvent.click(await screen.findByRole('button', { name: 'Check now' }))
     expect(await screen.findByText('Too many requests. Try again in 30 seconds.')).toBeInTheDocument()
   })
@@ -182,7 +180,7 @@ describe('System health → Alerts', () => {
       { at: '/?tab=alerts' },
     )
     const table = await screen.findByRole('table', { name: 'Alerts' })
-    expect(screen.getByRole('tab', { name: 'Alerts' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('heading', { name: 'Alerts' })).toBeInTheDocument()
     expect(Object.fromEntries(queriesFor(fetchMock, ALERTS)[0] ?? [])).toEqual({ status: 'open', page: '1', pageSize: '20' })
     const memory = within(table).getByRole('row', { name: /Memory/ })
     expect(memory).toHaveTextContent('Critical')

@@ -1,8 +1,8 @@
-import { ArrowDownTrayIcon, ChevronDownIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
-import { useState, type FormEvent } from 'react'
+import { ArrowDownTrayIcon, ChevronDownIcon } from '@heroicons/react/20/solid'
+import { useState } from 'react'
 
 import type { Role } from '@/platform/auth/auth.api'
-import { Button, Dropdown, Field, Input, Select, Spinner } from '@/platform/ui'
+import { Button, Dropdown, Field, SearchInput, Select, Spinner } from '@/platform/ui'
 
 import { USER_STATUSES, type UserExportFormat, type UserListQuery } from './users.api'
 import { USERS_TEXT } from './users.messages'
@@ -35,31 +35,24 @@ export function UsersToolbar({ query, canFilterRole, onChange, onClear, exportin
     setSearchText(query.search)
   }
 
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    onChange({ search: searchText.trim() })
-  }
-
   return (
     <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
-      <form role="search" onSubmit={search} className="flex w-full max-w-md min-w-0 items-end gap-2 sm:w-auto sm:flex-1">
+      <div role="search" className="flex w-full max-w-md min-w-0 items-end gap-2 sm:w-auto sm:flex-1">
         <div className="min-w-0 flex-1">
           <Field label={USERS_TEXT.searchLabel} id="user-search">
-            <Input
-              type="search"
-              icon={MagnifyingGlassIcon}
+            <SearchInput
               placeholder={USERS_TEXT.searchPlaceholder}
               maxLength={100}
               value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
+              onChange={setSearchText}
+              onSearch={(search) => {
+                if (search !== query.search) onChange({ search })
+              }}
               disabled={disabled}
             />
           </Field>
         </div>
-        <Button type="submit" variant="outline" disabled={disabled}>
-          {USERS_TEXT.search}
-        </Button>
-      </form>
+      </div>
       {canFilterRole && (
         <div className="w-full sm:w-40">
           <Field label={TEXT.role} id="user-role-filter">

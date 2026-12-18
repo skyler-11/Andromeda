@@ -2,7 +2,7 @@ import { ArrowPathIcon, BellAlertIcon } from '@heroicons/react/20/solid'
 import { Link } from 'react-router'
 
 import { toastFailure } from '@/platform/auth/form'
-import { Badge, Button, Card, CardBody, CardHeader, useCountUp, useToast, type Tint } from '@/platform/ui'
+import { Badge, Button, Card, CardBody, CardHeader, DataTable, useCountUp, useToast, type Column, type Tint } from '@/platform/ui'
 
 import {
   APDEX_TINTS,
@@ -119,31 +119,35 @@ export function OpenAlertsBanner({ count }: { count: number }) {
   )
 }
 
-function DependencyRow({ dependency }: { dependency: Dependency }) {
-  const checked = new Date(dependency.checkedAt).toLocaleTimeString()
-  return (
-    <li className="space-y-1 py-3 first:pt-0 last:pb-0">
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <Badge dot tone={dependency.up ? 'success' : 'danger'}>
-          {dependency.up ? DEPS.up : DEPS.down}
-        </Badge>
-        <span className="font-medium text-fg">{dependency.name}</span>
-        {dependency.critical ? (
-          <Badge tone="secondary" title={DEPS.criticalHint}>
-            {DEPS.critical}
-          </Badge>
-        ) : (
-          <span className="text-xs text-fg-muted">{DEPS.optional}</span>
-        )}
-      </div>
-      <p className="text-xs text-fg-muted tabular-nums">
-        {dependency.latencyMs !== null && <span>{DEPS.latency(dependency.latencyMs)} · </span>}
-        <time dateTime={dependency.checkedAt}>{DEPS.checkedAt(checked)}</time>
-      </p>
-      {dependency.error && <code className="block text-xs break-all text-danger-soft-fg">{dependency.error}</code>}
-    </li>
-  )
-}
+const DEPENDENCY_COLUMNS: Column<Dependency>[] = [
+  {
+    key: 'name',
+    header: DEPS.columns.name,
+    rowHeader: true,
+    cell: (dependency) => (
+      <>
+        <span>{dependency.name}</span>
+        {dependency.error && <code className="block text-xs break-all text-danger-soft-fg">{dependency.error}</code>}
+      </>
+    ),
+  },
+  {
+    key: 'importance',
+    header: DEPS.columns.importance,
+    cell: (dependency) => dependency.critical ? <Badge tone="secondary" title={DEPS.criticalHint}>{DEPS.critical}</Badge> : DEPS.optional,
+  },
+  {
+    key: 'status',
+    header: DEPS.columns.status,
+    cell: (dependency) => <Badge dot tone={dependency.up ? 'success' : 'danger'}>{dependency.up ? DEPS.up : DEPS.down}</Badge>,
+  },
+  { key: 'latency', header: DEPS.columns.latency, cell: (dependency) => dependency.latencyMs === null ? NO_VALUE : DEPS.latency(dependency.latencyMs) },
+  {
+    key: 'checked',
+    header: DEPS.columns.checked,
+    cell: (dependency) => <time dateTime={dependency.checkedAt}>{DEPS.checkedAt(new Date(dependency.checkedAt).toLocaleTimeString())}</time>,
+  },
+]
 
 /** Latest result of each dependency check, critical first, with "Check now". */
 export function DependenciesCard({ dependencies }: { dependencies: readonly Dependency[] }) {
@@ -174,11 +178,7 @@ export function DependenciesCard({ dependencies }: { dependencies: readonly Depe
         {dependencies.length === 0 ? (
           <p className="text-sm text-fg-muted">{DEPS.empty}</p>
         ) : (
-          <ul aria-label={DEPS.caption} className="divide-y divide-border text-sm">
-            {dependencies.map((dependency) => (
-              <DependencyRow key={dependency.name} dependency={dependency} />
-            ))}
-          </ul>
+          <DataTable caption={DEPS.caption} columns={DEPENDENCY_COLUMNS} rows={dependencies} rowKey={(dependency) => dependency.name} />
         )}
       </CardBody>
     </Card>

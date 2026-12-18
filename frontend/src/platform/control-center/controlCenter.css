@@ -1,0 +1,32 @@
+@media (min-width: 640px) and (min-height: 640px) {
+  .control-shell {
+    display: flex;
+    height: 100dvh;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .control-shell-body {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .control-shell-body aside[data-sidebar] {
+    height: 100%;
+  }
+
+  .control-shell-main-column {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .control-shell-main {
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+    padding-bottom: 1rem;
+  }
+}

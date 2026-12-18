@@ -6,7 +6,7 @@ export const MAINTENANCE_TEXT = {
   checkNow: 'Check again',
   signOut: 'Sign out',
   banner: 'Maintenance mode is on: only administrators can use the app',
-  bannerLink: 'Open System Health',
+  bannerLink: 'Manage maintenance',
   signInNotice: 'Maintenance in progress. Only administrators can sign in.',
 } as const
 

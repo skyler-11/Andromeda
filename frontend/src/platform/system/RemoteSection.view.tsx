@@ -11,15 +11,16 @@ type RemoteSectionProps<T> = {
   remote: { state: RemoteState<T>; reload: () => void; refreshing: boolean }
   /** Extra controls next to Refresh, e.g. "Back up now". */
   actions?: ReactNode
+  showToolbar?: boolean
   children: (data: T) => ReactNode
 }
 
 /** Refresh button, "Updated hh:mm:ss", and loading/error states around one tab's data. */
-export function RemoteSection<T>({ remote, actions, children }: RemoteSectionProps<T>) {
+export function RemoteSection<T>({ remote, actions, showToolbar = true, children }: RemoteSectionProps<T>) {
   const { state, reload, refreshing } = remote
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-end gap-3">
+      {showToolbar && <div className="flex flex-wrap items-center justify-end gap-3">
         {state.status === 'ready' && (
           <p role="status" className="mr-auto text-xs text-fg-muted tabular-nums">
             {TEXT.updated(state.updatedAt.toLocaleTimeString())}
@@ -29,7 +30,7 @@ export function RemoteSection<T>({ remote, actions, children }: RemoteSectionPro
         <Button variant="outline" size="sm" icon={ArrowPathIcon} loading={refreshing} onClick={reload}>
           {TEXT.refresh}
         </Button>
-      </div>
+      </div>}
       {state.status === 'loading' && <Skeleton lines={4} label={TEXT.loading} />}
       {state.status === 'error' && (
         <div className="space-y-2">

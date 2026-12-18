@@ -126,7 +126,9 @@ describe('personal preferences', () => {
 
     await userEvent.click(within(nav).getByRole('button', { name: 'Administration' }))
     const menu = await screen.findByRole('menu')
-    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Users' }))
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Control Center' }))
+    const sections = await screen.findByRole('navigation', { name: 'Control Center sections' })
+    await userEvent.click(within(sections).getByRole('link', { name: 'Users' }))
     expect(await screen.findByRole('heading', { name: 'User management' })).toBeInTheDocument()
   })
 

@@ -19,7 +19,7 @@ const LIVE_BAR: ChartOptions<'bar'> = { animation: false, interaction: { mode: '
 /** A chart with its title, and the summary sentence that is its text alternative. */
 function ChartPanel({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
   return (
-    <figure className="min-w-0 space-y-2">
+    <figure className="min-w-0 space-y-2 rounded-lg border border-border bg-surface-raised p-4">
       <figcaption className="text-sm font-medium text-fg">{title}</figcaption>
       {children}
       <p className="text-xs text-fg-muted">{summary}</p>

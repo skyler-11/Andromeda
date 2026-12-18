@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { openUserAction } from '@/test/userActions'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Role } from '@/platform/auth/auth.api'
@@ -246,7 +247,7 @@ describe('deleting a user', () => {
       },
     })
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete alex' }))
+    await openUserAction('alex', 'Delete alex')
     const confirm = await screen.findByRole('alertdialog')
     expect(confirm).toHaveAccessibleName('Delete alex?')
     expect(confirm).toHaveTextContent('Accounts with history are anonymised')
@@ -262,7 +263,7 @@ describe('deleting a user', () => {
       '/api/v1/admin/users/2': errorResponse(409, 'LAST_SUPER_ADMIN'),
     })
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit alex' }))
+    await openUserAction('alex', 'Edit alex')
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete user' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete user' }))
 
@@ -272,7 +273,8 @@ describe('deleting a user', () => {
   it('does not offer to delete your own account', async () => {
     renderUsers({ [LIST]: userPage([self]) })
 
-    const action = await screen.findByRole('button', { name: /Delete alice/ })
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for alice' }))
+    const action = screen.getByRole('menuitem', { name: /Delete alice/ })
     expect(action).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(action)
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()

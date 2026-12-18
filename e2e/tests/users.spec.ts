@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-import { createUserViaApi, navLink, signIn, signInAsAdmin, signOut, uniqueName } from './helpers'
+import { createUserViaApi, openAdmin, signIn, signInAsAdmin, signOut, uniqueName } from './helpers'
 
 test('a new user must replace the temporary password and sees no administration', async ({
   page,
@@ -10,7 +10,7 @@ test('a new user must replace the temporary password and sees no administration'
   const chosen = 'Chosen-Pass-456789'
 
   await signInAsAdmin(page)
-  await navLink(page, 'Users').click()
+  await openAdmin(page, 'Users')
   await page.getByRole('button', { name: 'Add user' }).click()
   const dialog = page.getByRole('dialog', { name: 'Add user' })
   await dialog.getByLabel('Username').fill(username)
@@ -29,7 +29,7 @@ test('a new user must replace the temporary password and sees no administration'
   await page.getByRole('button', { name: 'Change password' }).click()
 
   await expect(page.getByRole('button', { name: 'E2E User', exact: true })).toBeVisible()
-  for (const adminLink of ['Users', 'Audit log', 'Email']) {
+  for (const adminLink of ['Control Center', 'Users', 'Audit log', 'Email']) {
     await expect(page.getByRole('link', { name: adminLink })).toHaveCount(0)
   }
   await page.goto('/admin/users')
@@ -43,10 +43,10 @@ test('filters users by status and deletes an account that never signed in', asyn
 
   await signInAsAdmin(page)
   await createUserViaApi(page, username, 'E2E Delete Me', 'Temporary-Pass-123')
-  await navLink(page, 'Users').click()
+  await openAdmin(page, 'Users')
 
   await page.getByLabel('Search users').fill(username)
-  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`search=${username}`))
   const row = page.getByRole('row', { name: /E2E Delete Me/ })
   await expect(row).toBeVisible()
   await expect(row).toContainText('Never')
@@ -61,13 +61,8 @@ test('filters users by status and deletes an account that never signed in', asyn
   await expect(page.getByLabel('Status')).toHaveValue('active')
   await expect(row).toBeVisible()
 
-  // The row buttons fold into a "More actions" menu when the table is too wide for the window.
-  const deleteButton = row.getByRole('button', { name: `Delete ${username}`, exact: true })
-  if (await deleteButton.isVisible()) await deleteButton.click()
-  else {
-    await row.getByRole('button', { name: /More actions/ }).click()
-    await page.getByRole('menuitem', { name: `Delete ${username}` }).click()
-  }
+  await row.getByRole('button', { name: /More actions/ }).click()
+  await page.getByRole('menuitem', { name: `Delete ${username}` }).click()
   const confirm = page.getByRole('alertdialog', { name: `Delete ${username}?` })
   await expect(confirm).toContainText('Accounts that never signed in are removed.')
   await confirm.getByRole('button', { name: 'Delete user' }).click()

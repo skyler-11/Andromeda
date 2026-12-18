@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test'
 
+import { ADMIN } from './env'
 import { expect, test, watchCsp } from './fixtures'
-import { navLink, signIn, signInAsAdmin } from './helpers'
+import { openAdmin, signIn, signInAsAdmin } from './helpers'
 
 /** Load a self-hosted face and report whether it arrived (the CSP allows fonts from 'self' only). */
 async function fontLoads(page: Page, font: string) {
@@ -86,58 +87,46 @@ test('the top bar is the brand gradient with white text', async ({ page }) => {
   expect(tints).toEqual(['primary', 'companion'])
 })
 
-test('System health tabs are pills with a sliding indicator and full keyboard support', async ({ page }) => {
+test('System health sections use keyboard-accessible sidebar links and retain deep links', async ({ page }) => {
   await signInAsAdmin(page)
-  await navLink(page, 'System health').click()
-  const tabs = page.getByRole('tablist', { name: 'System health sections' })
-  await expect(tabs.getByRole('tab')).toHaveCount(7)
-  for (const tab of await tabs.getByRole('tab').all()) await expect(tab.locator('svg')).toHaveCount(1)
-
-  const overview = tabs.getByRole('tab', { name: 'Overview' })
-  await overview.focus()
-  await page.keyboard.press('ArrowRight')
-  const alerts = tabs.getByRole('tab', { name: 'Alerts' })
-  await expect(alerts).toBeFocused()
-  await expect(alerts).toHaveAttribute('aria-selected', 'true')
+  await openAdmin(page, 'System health')
+  const sections = page.getByRole('navigation', { name: 'Control Center sections' })
+  await expect(sections.getByRole('link', { name: 'System health overview' })).toHaveAttribute('aria-current', 'page')
+  const alerts = sections.getByRole('link', { name: 'Alerts' })
+  await alerts.focus()
+  await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\?tab=alerts$/)
-  await expect(page.getByRole('tabpanel', { name: 'Alerts' })).toBeVisible()
-
-  // The indicator slides under the selected tab.
-  await expect
-    .poll(async () => {
-      const pill = await box(page, '[data-tab-indicator]')
-      const tab = (await alerts.boundingBox()) ?? { x: 0, width: 0 }
-      return Math.abs(pill.x - tab.x) < 1.5 && Math.abs(pill.width - tab.width) < 1.5
-    })
-    .toBe(true)
-
-  await page.keyboard.press('End')
-  await expect(tabs.getByRole('tab', { name: 'Retention' })).toHaveAttribute('aria-selected', 'true')
-  await page.keyboard.press('Home')
-  await expect(overview).toHaveAttribute('aria-selected', 'true')
-  await page.keyboard.press('ArrowLeft')
-  await expect(tabs.getByRole('tab', { name: 'Retention' })).toBeFocused()
+  await expect(alerts).toHaveAttribute('aria-current', 'page')
+  await page.goto('/admin/system?tab=retention')
+  await expect(sections.getByRole('link', { name: 'Retention' })).toHaveAttribute('aria-current', 'page')
 })
 
-test('narrow screens scroll the tabs sideways with faded edges, never a scrollbar', async ({ page }) => {
+test('narrow screens expose Control Center sections in the navigation drawer', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page)
   await expect(page.getByRole('button', { name: 'Open navigation' })).toBeVisible()
   await page.goto('/admin/system')
-  const list = page.getByRole('tablist', { name: 'System health sections' })
-  await expect(list).toHaveAttribute('data-overflow', /end/)
-  const overflow = await list.evaluate((element: HTMLElement) => ({
-    scrollbar: element.offsetHeight - element.clientHeight,
-    fits: element.scrollWidth <= element.clientWidth,
-  }))
-  expect(overflow.scrollbar).toBe(0)
-  expect(overflow.fits).toBe(false)
+  await page.getByRole('button', { name: 'Open navigation' }).click()
+  const drawer = page.getByRole('dialog', { name: 'Andromeda' })
+  await drawer.getByRole('navigation', { name: 'Control Center sections' }).getByRole('link', { name: 'Logs' }).click()
+  await expect(page).toHaveURL(/\?tab=logs$/)
+  await expect(drawer).toHaveCount(0)
+
+  await page.goto('/admin/users')
+  const action = page.getByRole('button', { name: `More actions for ${ADMIN.username}` })
+  await expect(action).toBeVisible()
+  const bounds = await action.evaluate((button) => {
+    const frame = button.closest('table')?.parentElement
+    if (!frame) throw new Error('Users table frame was not found')
+    return { buttonRight: button.getBoundingClientRect().right, frameRight: frame.getBoundingClientRect().right }
+  })
+  expect(bounds.buttonRight).toBeLessThanOrEqual(bounds.frameRight)
 })
 
 test('pages use the full width up to 1920px, and narrow forms keep a side panel', async ({ page }) => {
   await page.setViewportSize({ width: 2560, height: 1200 })
   await signInAsAdmin(page)
-  await navLink(page, 'Users').click()
+  await openAdmin(page, 'Users')
   const main = await box(page, '#main')
   const table = (await page.getByRole('table', { name: 'Users' }).boundingBox()) ?? { width: 0 }
   expect(main.width).toBeLessThanOrEqual(1920)
