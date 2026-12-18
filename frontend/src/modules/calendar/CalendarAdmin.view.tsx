@@ -1,16 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { FormError } from '@/platform/auth/form.view'
 import { Button, Checkbox, Modal } from '@/platform/ui'
 
-import * as api from './calendar.api'
 import type { Week } from './calendar.api'
+import { useCalendarExceptions, useCalendarSeries } from './calendar.hook'
 import { CALENDAR_TEXT as T } from './calendar.messages'
 
 export function SeriesDialog({ close, openExceptions }: { close: () => void; openExceptions: (id: number) => void }) {
   const [page, setPage] = useState(1)
-  const query = useQuery({ queryKey: ['calendar', 'series', page], queryFn: ({ signal }) => api.listSeries(page, signal) })
+  const query = useCalendarSeries(page)
   return (
     <Modal open onClose={close} title={T.series} description={T.exceptionHint}
       footer={<><Button variant="outline" onClick={() => setPage((current) => current - 1)} disabled={page === 1}>{T.previousPage}</Button><Button variant="outline" onClick={() => setPage((current) => current + 1)} disabled={!query.data || page >= query.data.totalPages}>{T.nextPage}</Button><Button variant="outline" onClick={close}>{T.cancel}</Button></>}>
@@ -29,13 +28,14 @@ export function SeriesDialog({ close, openExceptions }: { close: () => void; ope
 
 export function WeekDialog({ week, close, save }: { week: Week; close: () => void; save: (week: Week) => Promise<void> }) {
   const [days, setDays] = useState(week.workingDays)
+  const [version] = useState(week.version)
   const [error, setError] = useState<unknown>()
   const [pending, setPending] = useState(false)
   async function submit() {
     setPending(true)
     setError(undefined)
     try {
-      await save({ workingDays: days, version: week.version })
+      await save({ workingDays: days, version })
       close()
     } catch (caught) {
       setError(caught)
@@ -54,39 +54,23 @@ export function WeekDialog({ week, close, save }: { week: Week; close: () => voi
   )
 }
 
-export function ExceptionsDialog({ id, close, changed }: { id: number; close: () => void; changed: () => Promise<unknown> }) {
-  const [items, setItems] = useState<api.Exception[]>()
-  const [error, setError] = useState<unknown>()
-  const [pending, setPending] = useState(false)
-  useEffect(() => {
-    let active = true
-    api.listExceptions(id).then((result) => { if (active) setItems(result) }).catch((caught: unknown) => { if (active) setError(caught) })
-    return () => { active = false }
-  }, [id])
-  async function restore(original: string) {
-    setPending(true)
-    setError(undefined)
-    try {
-      const event = await api.getEvent(id)
-      await api.restoreOccurrence(id, original, event.version)
-      setItems(await api.listExceptions(id))
-      await changed()
-    } catch (caught) {
-      setError(caught)
-    } finally {
-      setPending(false)
-    }
-  }
+export function ExceptionsDialog({ id, close }: { id: number; close: () => void }) {
+  const { query, restore, refresh } = useCalendarExceptions(id)
+  const pending = restore.isPending
+  const snapshot = query.data
+  const error = query.error ?? restore.error
   return (
     <Modal open onClose={close} busy={pending} title={T.exceptions} description={T.exceptionHint}
       footer={<Button variant="outline" onClick={close} disabled={pending}>{T.cancel}</Button>}>
       <FormError error={error} />
-      {!items && !error && <p>{T.loading}</p>}
-      {items?.length === 0 && <p>{T.noExceptions}</p>}
+      {error && <Button variant="outline" onClick={refresh} disabled={query.isFetching || pending}>{T.refresh}</Button>}
+      {query.isFetching && <p role="status">{T.loading}</p>}
+      {snapshot?.items.length === 0 && <p>{T.noExceptions}</p>}
       <ul className="space-y-3">
-        {items?.map((item) => <li key={item.occurrenceDate} className="flex items-center justify-between gap-3">
+        {snapshot?.items.map((item) => <li key={item.occurrenceDate} className="flex items-center justify-between gap-3">
           <span>{item.occurrenceDate} — {item.cancelled ? T.deleteOccurrence : `${item.startDate} – ${item.endDate}`}</span>
-          <Button size="sm" variant="outline" disabled={pending} onClick={() => void restore(item.occurrenceDate)}>{T.restore}</Button>
+          <Button size="sm" variant="outline" disabled={pending || query.isFetching || Boolean(error)}
+            onClick={() => restore.mutate({ original: item.occurrenceDate, version: snapshot.version })}>{T.restore}</Button>
         </li>)}
       </ul>
     </Modal>

@@ -1,7 +1,7 @@
 import { ArrowUpTrayIcon } from '@heroicons/react/24/outline'
 import { useId, useRef, useState, type DragEvent } from 'react'
 
-import { cn } from '@/platform/ui'
+import { Button, buttonClasses, cn } from '@/platform/ui'
 
 import { IMPORT_TEXT } from './imports.messages'
 
@@ -9,7 +9,7 @@ const TEXT = IMPORT_TEXT.choose
 const XLSX_TYPES = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 /** A drop zone that is also a labelled, keyboard-reachable file input. */
-export function FilePicker({ disabled, onFile }: { disabled: boolean; onFile: (file: File) => void }) {
+export function FilePicker({ disabled, onFile, replace = false }: { disabled: boolean; onFile: (file: File) => void; replace?: boolean }) {
   const inputId = useId()
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
@@ -27,6 +27,27 @@ export function FilePicker({ disabled, onFile }: { disabled: boolean; onFile: (f
     if (!disabled) take(event.dataTransfer.files)
   }
 
+  const picker = (
+    <input
+      ref={input}
+      id={inputId}
+      type="file"
+      aria-label={TEXT.label}
+      accept={XLSX_TYPES}
+      disabled={disabled}
+      hidden={replace}
+      className="sr-only"
+      onChange={(event) => take(event.target.files)}
+    />
+  )
+  if (replace) {
+    return (
+      <>
+        {picker}
+        <Button variant="outline" disabled={disabled} onClick={() => input.current?.click()}>{IMPORT_TEXT.review.replace}</Button>
+      </>
+    )
+  }
   return (
     <label
       htmlFor={inputId}
@@ -44,19 +65,9 @@ export function FilePicker({ disabled, onFile }: { disabled: boolean; onFile: (f
       )}
     >
       <ArrowUpTrayIcon aria-hidden="true" className="size-8 text-accent" />
-      <span>
-        {TEXT.drop} <span className="font-medium text-accent underline underline-offset-2">{TEXT.browse}</span>
-      </span>
-      <input
-        ref={input}
-        id={inputId}
-        type="file"
-        aria-label={TEXT.label}
-        accept={XLSX_TYPES}
-        disabled={disabled}
-        className="sr-only"
-        onChange={(event) => take(event.target.files)}
-      />
+      <span className="font-medium text-fg">{TEXT.drop}</span>
+      <span className={buttonClasses({})}>{TEXT.browse}</span>
+      {picker}
     </label>
   )
 }

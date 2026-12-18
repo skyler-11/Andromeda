@@ -26,7 +26,7 @@ export function useImportDefinition(key: string) {
 export function useImportFlow(key: string) {
   const queryClient = useQueryClient()
   const [checked, setChecked] = useState<Checked | null>(null)
-  const [result, setResult] = useState<{ data: ImportResult; message: string } | null>(null)
+  const [result, setResult] = useState<{ data: ImportResult; message: string; fileName: string } | null>(null)
   const [changed, setChanged] = useState(false)
 
   const check = useMutation({
@@ -41,8 +41,8 @@ export function useImportFlow(key: string) {
   const save = useMutation({
     mutationFn: ({ file, preview, skipInvalid }: Checked & { skipInvalid: boolean }) =>
       importsApi.commitImport(key, file, preview.sha256, skipInvalid),
-    onSuccess: (saved) => {
-      setResult(saved)
+    onSuccess: (saved, { preview }) => {
+      setResult({ ...saved, fileName: preview.fileName })
       setChecked(null)
       // The module cannot know which feature lists show the new records, so all are refreshed.
       void queryClient.invalidateQueries()

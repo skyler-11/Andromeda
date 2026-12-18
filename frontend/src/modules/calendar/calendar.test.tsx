@@ -1,11 +1,12 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { envelope, errorResponse, stubApi } from '@/test/api'
 import { renderPage } from '@/test/render'
 
 import CalendarPage from './Calendar.view'
+import { WeekDialog } from './CalendarAdmin.view'
 
 const today = new Date().toISOString().slice(0, 10)
 const week = { workingDays: [0, 1, 2, 3, 4], version: 1 }
@@ -60,6 +61,45 @@ describe('shared calendar', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     expect(await within(dialog).findByText('Please refresh')).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Title')).toHaveValue('My event')
+  })
+
+  it('keeps the original working week version if polling refreshes an open draft', async () => {
+    const save = vi.fn().mockResolvedValue(undefined)
+    const close = vi.fn()
+    const { rerender } = render(<WeekDialog week={week} close={close} save={save} />)
+    await userEvent.click(screen.getByLabelText('Monday'))
+    rerender(<WeekDialog week={{ workingDays: [0, 1], version: 2 }} close={close} save={save} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(save).toHaveBeenCalledWith({ workingDays: [1, 2, 3, 4], version: 1 })
+  })
+
+  it('restores only the reviewed version and requires a fresh review after a conflict', async () => {
+    let version = 1
+    const submitted: string[] = []
+    stubApi({
+      '/api/v1/calendar': envelope({ items: [occurrence], week }),
+      '/api/v1/calendar/events/1': () => envelope({ ...occurrence, version }),
+      '/api/v1/calendar/events/1/exceptions': () => envelope([
+        { occurrenceDate: today, cancelled: version === 1, startDate: today, endDate: today },
+      ]),
+      [`/api/v1/calendar/events/1/exceptions/${today}`]: (request) => {
+        const sent = new URL(request.url).searchParams.get('version')
+        submitted.push(String(sent))
+        return sent === String(version) ? envelope(true) : errorResponse(409, 'CONFLICT', 'The event changed. Refresh and try again.')
+      },
+    })
+    renderPage(<CalendarPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Manage exceptions' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    const restore = await dialog.findByRole('button', { name: 'Restore' })
+    version = 2
+    await userEvent.click(restore)
+    expect(await dialog.findByText('The event changed. Refresh and try again.')).toBeInTheDocument()
+    expect(restore).toBeDisabled()
+    expect(submitted).toEqual(['1'])
+    await userEvent.click(dialog.getByRole('button', { name: 'Refresh' }))
+    expect(await dialog.findByText(`${today} — ${today} – ${today}`)).toBeInTheDocument()
+    expect(submitted).toEqual(['1'])
   })
 
   it('lets administrators find and restore a cancelled occurrence', async () => {

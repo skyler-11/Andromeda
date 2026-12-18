@@ -16,8 +16,8 @@ export function getCalendar(start: string, end: string, signal: AbortSignal): Pr
   return unwrap(api.GET('/api/v1/calendar', { params: { query: { start, end } }, signal }))
 }
 
-export function getEvent(id: number): Promise<CalendarEvent> {
-  return unwrap(api.GET('/api/v1/calendar/events/{event_id}', { params: { path: { event_id: id } } }))
+export function getEvent(id: number, signal?: AbortSignal): Promise<CalendarEvent> {
+  return unwrap(api.GET('/api/v1/calendar/events/{event_id}', { params: { path: { event_id: id } }, signal }))
 }
 
 export function createEvent(body: EventDraft) {
@@ -45,8 +45,8 @@ export function deleteOccurrence(item: Occurrence) {
   }))
 }
 
-export function listExceptions(id: number): Promise<Exception[]> {
-  return unwrap(api.GET('/api/v1/calendar/events/{event_id}/exceptions', { params: { path: { event_id: id } } }))
+export function listExceptions(id: number, signal: AbortSignal): Promise<Exception[]> {
+  return unwrap(api.GET('/api/v1/calendar/events/{event_id}/exceptions', { params: { path: { event_id: id } }, signal }))
 }
 
 export function restoreOccurrence(id: number, original: string, version: number) {

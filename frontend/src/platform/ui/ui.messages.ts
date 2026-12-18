@@ -1,6 +1,7 @@
 /** Default text of the shared UI kit. Screens pass their own labels where the context differs. */
 export const UI_TEXT = {
   loading: 'Loading…',
+  updating: 'Updating results…',
   copied: 'Copied.',
   copyFailed: 'Could not copy. Select the text and copy it manually.',
   close: 'Close',

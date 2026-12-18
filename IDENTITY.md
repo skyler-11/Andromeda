@@ -129,6 +129,9 @@ Andromeda is built and maintained by a multi-agent team adapted from DIANA's:
 | `backend-developer` | FastAPI endpoints, schemas, services |
 | `database-engineer` | Models, repositories, migrations, pooling |
 | `frontend-developer` | React UI and client API layer |
+| `ui-ux-designer` | Read-only page design and accessibility guidance |
+| `anti-pattern-auditor` | Read-only maintainability and coupling review |
+| `performance-engineer` | Read-only performance analysis and measurement plans |
 | `integration-specialist` | Email, SharePoint, RPA and webhook adapters |
 | `qa-tester` | Unit, integration, contract, security and performance tests |
 | `resilience-engineer` | Failure design, chaos and reliability tests |
@@ -137,7 +140,7 @@ Andromeda is built and maintained by a multi-agent team adapted from DIANA's:
 | `devops` | Windows/IIS and Docker deployment, CI |
 | `docs-writer` | READMEs, ADRs, runbooks, guides |
 
-The full charter (lanes, handoffs, orchestration) will live in `.claude/TEAM.md`.
+The [team charter](.claude/TEAM.md) defines responsibilities, approval rules and handoffs.
 
 ## Decisions made
 

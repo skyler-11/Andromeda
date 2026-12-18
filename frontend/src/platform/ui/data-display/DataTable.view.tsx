@@ -33,6 +33,8 @@ export type DataTableProps<T> = {
   caption: ReactNode
   showCaption?: boolean
   loading?: boolean
+  /** Keep the last results visible while fetching their replacement. */
+  updating?: boolean
   loadingLabel?: string
   empty?: ReactNode
   /**
@@ -150,7 +152,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
       // A scrolling region must be reachable by keyboard; named after the table.
       {...(props.maxHeight ? { tabIndex: 0, role: 'region', 'aria-labelledby': captionId } : {})}
     >
-      <table className="w-full text-left text-sm" aria-busy={loading || undefined} aria-rowcount={virtual ? shown.length + 1 : undefined}>
+      {props.updating && <p role="status" className="px-4 py-2 text-sm text-fg-muted">{UI_TEXT.updating}</p>}
+      <table className="w-full text-left text-sm" aria-busy={loading || props.updating || undefined} aria-rowcount={virtual ? shown.length + 1 : undefined}>
         <caption id={captionId} className={showCaption ? 'px-4 py-3 text-left text-section' : 'sr-only'}>
           {caption}
           {virtual && (
@@ -190,7 +193,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                 {props.loadingLabel ?? UI_TEXT.loading}
               </span>,
             )}
-          {!loading && shown.length === 0 && message(props.empty ?? UI_TEXT.noResults)}
+          {!loading && !props.updating && shown.length === 0 && message(props.empty ?? UI_TEXT.noResults)}
           {virtual ? (
             <Suspense fallback={message(<Spinner size="sm" label={props.loadingLabel ?? UI_TEXT.loading} />)}>
               <VirtualBody

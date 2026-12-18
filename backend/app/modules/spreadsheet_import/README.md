@@ -49,6 +49,12 @@ feature describes only its own columns and rules.
 The API is described in `CONTRACT.md`. The frontend half is `frontend/src/modules/spreadsheet-import/`.
 Features link to it only when `useModuleEnabled('spreadsheet_import')` is true.
 
+The page shows Upload, Review and Complete. Review opens on Problems when any rows fail.
+All, Ready and Problems page through the checked workbook locally, 25 rows at a time, keeping
+the original worksheet row numbers. Filters and pages never restrict the save. Replace the
+file to check corrections, or explicitly skip problem rows to import all ready rows. Completion
+shows the saved and skipped counts returned by the server.
+
 ## Adding an import to a feature
 
 ```python

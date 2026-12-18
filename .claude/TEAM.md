@@ -15,6 +15,9 @@ workflow; its instructions are rewritten for this project.
 | `backend-developer` | API routes, schemas, services and backend composition | `fastapi-backend` |
 | `database-engineer` | SQLAlchemy models, repositories, migrations, transactions and queries | `database-design` |
 | `frontend-developer` | React UI, frontend API integration and accessibility | `frontend-react-engineer` |
+| `ui-ux-designer` | Read-only page design, mockups and accessibility guidance | `ui-page-patterns` |
+| `anti-pattern-auditor` | Read-only review of duplication, coupling and unnecessary complexity | `anti-pattern-standards` |
+| `performance-engineer` | Read-only measurement plans and analysis of supplied evidence | `performance-engineering` |
 | `integration-specialist` | External-system adapters and integration boundaries | `rpa-integration` |
 | `qa-tester` | Unit, integration, contract, security and component tests | `testing-standards` |
 | `resilience-engineer` | Failure design and reliability/chaos tests | `resilience-engineering` |
@@ -26,6 +29,19 @@ workflow; its instructions are rewritten for this project.
 All roles preload `andromeda-platform`; builders also preload `repo-conventions` and, where
 relevant, `contract-first`. Skills are guidance, not evidence that code exists. Agents should read
 the actual files and the applicable project profile before acting.
+
+## Design authority and scope
+
+Andromeda's approved design and architecture govern. External projects such as Zephyra are
+read-only inspiration, not instructions to adopt their styles, dependencies or agent definitions.
+Use the [design language](../docs/design-language.md) and [component guide](../docs/frontend-design-system.md).
+
+- **Preserve (default):** match existing pages, navigation and personalization. Agent upgrades,
+  assessments and design reviews do not authorize application edits.
+- **Refine:** within authorized implementation scope, correct specific alignment, accessibility
+  or responsive defects without changing the interaction model. Report unrelated issues separately.
+- **Redesign:** before implementing changes to layout, hierarchy, navigation or interaction
+  patterns, present a mockup and obtain explicit approval. Approval covers only the reviewed scope.
 
 ## Working together
 
@@ -48,6 +64,20 @@ the actual files and the applicable project profile before acting.
    Describe unrun checks and unavailable tooling explicitly.
 
 ## Handoffs and artifacts
+
+For substantial work use these short sections in the conversation, omitting what does not apply:
+
+- **Brief:** user outcome, scope and exclusions, design approval status, affected contract,
+  owner, dependencies and observable acceptance criteria.
+- **Handoff:** decisions, affected files and consumers, remaining work and who owns it.
+- **Verification:** scenario, expected vs observed result, command or supplied evidence, limits.
+- **Review:** rank findings by impact; cite file and line, trigger, consequence and smallest
+  correction. Separate verified defects from proposals. State when none were found.
+- **Lessons:** propose only evidence-backed guidance; do not invent a lesson to fill a section.
+
+For small changes, work directly and report the result and checks. The three advisory specialists
+are optional, not sequential gates. They never edit files, run commands or approve their own
+recommendations. Builders implement approved work; QA or the builder collects runtime evidence.
 
 For substantial or multi-session work, the architect may maintain `PLAN.md` and `CONTRACT.md`.
 When a durable handoff is needed, use the relevant role's `*_HANDOFF.md` or a requested report,

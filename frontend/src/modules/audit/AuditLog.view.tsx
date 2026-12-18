@@ -141,6 +141,7 @@ export function AuditLogPage() {
             rows={page?.items ?? []}
             rowKey={(event) => event.id}
             loading={list.status === 'loading'}
+            updating={audit.updating}
             loadingLabel={AUDIT_TEXT.loading}
             empty={audit.rangeInvalid ? AUDIT_TEXT.invalidRange : AUDIT_TEXT.empty}
             className="rounded-none border-x-0 border-b-0"
@@ -158,6 +159,7 @@ export function AuditLogPage() {
               totalPages={page.totalPages}
               total={page.total}
               itemLabel={AUDIT_TEXT.itemLabel}
+              disabled={audit.updating}
               onPageChange={audit.goToPage}
             />
           </div>

@@ -45,6 +45,25 @@ afterAll(() => {
 })
 
 describe('Audit log page', () => {
+  it('marks previous rows busy and pauses paging until filtered events arrive', async () => {
+    let finish!: () => void
+    const pending = new Promise<void>((resolve) => { finish = resolve })
+    stubAudit(async (request) => {
+      if (!new URL(request.url).searchParams.has('outcome')) return eventPage([loginEvent], 1, 30, 2)
+      await pending
+      return eventPage([{ ...loginEvent, action: 'users.create', outcome: 'success' }])
+    })
+    renderPage(<AuditLogPage />)
+    await screen.findByRole('row', { name: /auth\.login/ })
+    await userEvent.selectOptions(screen.getByLabelText('Outcome'), 'success')
+    expect(await screen.findByText('Updating results…')).toBeVisible()
+    expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    finish()
+    await screen.findByRole('row', { name: /users\.create/ })
+    expect(screen.queryByText('Updating results…')).not.toBeInTheDocument()
+  })
+
   it('lists events with outcome, actor, target and client IP', async () => {
     stubAudit()
     renderPage(<AuditLogPage />)

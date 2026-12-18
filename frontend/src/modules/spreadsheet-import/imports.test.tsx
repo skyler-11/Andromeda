@@ -68,8 +68,33 @@ describe('Spreadsheet import page', () => {
     // Only the problem rows are listed at first.
     expect(screen.getByRole('row', { name: /3/ })).toHaveTextContent('Name: This value is required.')
     expect(screen.queryByRole('row', { name: /Ada/ })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByLabelText('Show only rows with problems'))
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Review')
+    await userEvent.click(screen.getByRole('tab', { name: 'All 2' }))
     expect(screen.getByRole('row', { name: /Ada/ })).toHaveTextContent('Ready')
+  })
+
+  it('pages through every problem, resets paging on filter change and keeps consent separate', async () => {
+    const problems = Array.from({ length: 201 }, (_, i) => ({ ...preview.rows[1], row: i + 3 }))
+    stubApi({
+      [BASE]: envelope(definition),
+      [`${BASE}/preview`]: envelope({ ...preview, totalRows: 202, invalidRows: 201, rows: [preview.rows[0], ...problems] }),
+    })
+    renderImport()
+    await chooseFile()
+    const next = await screen.findByRole('button', { name: 'Next' })
+    expect(screen.getAllByRole('rowheader')).toHaveLength(25)
+    for (let page = 1; page < 9; page++) await userEvent.click(next)
+    expect(screen.getByRole('rowheader')).toHaveTextContent('203')
+    expect(next).toBeDisabled()
+    await userEvent.click(screen.getByRole('tab', { name: 'Ready 1' }))
+    expect(screen.getByRole('row', { name: /Ada/ })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Import 1 row' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('tab', { name: 'Problems 201' }))
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('checkbox'))
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await chooseFile()
+    expect(await screen.findByRole('checkbox')).not.toBeChecked()
   })
 
   it('imports only after the rows with problems are skipped, sending the checksum', async () => {
@@ -92,11 +117,17 @@ describe('Spreadsheet import page', () => {
     await userEvent.click(importButton)
 
     expect(await screen.findByText('Imported 1 people')).toBeInTheDocument()
-    expect(screen.getByText('1 row with problems skipped.')).toBeInTheDocument()
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Complete')
+    expect(screen.getByText('people.xlsx')).toBeVisible()
+    expect(screen.getByText('Skipped').nextElementSibling).toHaveTextContent('1')
+    expect(screen.getByText('Imported').nextElementSibling).toHaveTextContent('1')
     expect(screen.getByRole('link', { name: 'Done' })).toHaveAttribute('href', '/people')
     expect(form).toMatch(new RegExp(`name="sha256"\\r\\n\\r\\n${preview.sha256}\\r\\n`))
     expect(form).toMatch(/name="skipInvalid"\r\n\r\ntrue\r\n/)
     expect(form).toContain('name="file"')
+    await userEvent.click(screen.getByRole('button', { name: 'Import another file' }))
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Upload')
+    expect(screen.getByLabelText('Excel workbook (.xlsx)')).toBeVisible()
   })
 
   it('checks the file again when it changed after the check', async () => {

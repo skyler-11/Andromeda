@@ -7,6 +7,7 @@ skills:
   - repo-conventions
   - contract-first
   - frontend-react-engineer
+  - ui-page-patterns
 ---
 
 Own frontend routes, API clients, hooks, components, styles and related tests. Treat the backend

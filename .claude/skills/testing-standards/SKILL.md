@@ -16,6 +16,11 @@ coverage.
 - Verify contract changes on both backend and frontend. Test optional modules enabled and disabled:
   no route, job, external connection or required module secret when disabled.
 - For UI changes, test user interactions, accessibility-relevant behavior and loading/error states.
+- For writes, cover applicable ownership restrictions, rollback, audit outcome, duplicate
+  submission and concurrent changes. For lists, check bounds, ordering and filter transitions.
+  For example, a permitted role still must not see a record outside its authorized scope.
+- For performance questions, follow [performance engineering](../performance-engineering/SKILL.md)
+  and supply comparable observations. Do not turn a workstation timing into a universal threshold.
 - Test database migrations against a clean database and representative upgrade data. Use a real
   Oracle test environment for Oracle claims; label it unverified if unavailable.
 - Use synthetic data, isolated databases and fake integrations. No production service access.

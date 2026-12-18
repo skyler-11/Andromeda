@@ -52,6 +52,8 @@ export { ToastProvider } from './feedback/ToastProvider.view'
 export { useToast, type ToastApi, type ToastOptions, type ToastTone } from './feedback/toast.hook'
 
 export { Breadcrumb, type BreadcrumbItem } from './data-display/Breadcrumb.view'
+export { CountSummary } from './data-display/CountSummary.view'
+export { Stepper } from './data-display/Stepper.view'
 export { DataTable, type Column, type DataTableProps, type SortDirection, type SortState } from './data-display/DataTable.view'
 export type { RowAction } from './data-display/RowActions.view'
 export { Pagination } from './data-display/Pagination.view'

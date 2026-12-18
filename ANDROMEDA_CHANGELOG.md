@@ -11,6 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Spreadsheet imports now guide users through upload, review and completion. Filter all, ready
+  or problem rows and review every match in pages of 25 instead of only the first 200.
 - Refreshed Control Center page headers and administration lists, added collapsible System Health
   navigation with section icons, and made user search update after typing pauses.
 - Consolidated administration links into a role-filtered Control Center with contextual navigation
@@ -61,6 +63,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Calendar exception restores and working-day edits use the version reviewed by the administrator
+  instead of silently accepting newer changes. Audit and Email now indicate when previous results
+  remain visible during refresh and pause paging; Email also pauses retries during refresh.
 - New-app instructions now fetch updates from `template/main` even when the app uses another
   branch name.
 - CSV and Excel exports now also neutralise formulas hidden behind leading spaces or control
@@ -69,6 +74,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Read-only UI/UX, maintainability and performance advisory roles, with design approval rules,
+  frontend and backend playbooks, and shared handoff and verification guidance.
 - Optional shared calendar with administrator-managed events, working days, annual recurrence
   and individual occurrence exceptions. Calendar content is visible to signed-in users.
   Apply database migrations before enabling `calendar`; see

@@ -5,6 +5,26 @@ description: Implement FastAPI services, schemas and HTTP behavior using Androme
 
 # FastAPI backend
 
+## Feature workflow
+
+1. Identify the caller, permission and resource scope, expected outcome and side effects.
+   Follow `contract-first` before changing the API. Identify the platform, module or feature owner.
+2. Agree persistence constraints, transaction ownership and migration order with the database
+   owner. Identify what must roll back together and how a repeated write should behave.
+3. Implement only the layers needed. Prefer functions for pure transformations, classes for
+   meaningful state or resource lifetimes, Pydantic at validation boundaries and separate ORM
+   models for storage. Do not introduce a singleton session or a class per helper.
+4. Wire routes and lifespan resources through existing registration points. Translate specific
+   failures at the appropriate boundary, retaining the cause with `raise ... from exc` when
+   translating exceptions. Bound external calls and preserve cancellation and cleanup.
+5. Verify applicable cases in [testing standards](../testing-standards/SKILL.md), regenerate
+   contract artifacts when affected, and report migration, configuration and consumer implications.
+
+Example: a failed import must not leave partial accepted rows or a success audit event. A file
+checksum identifies content; it does not by itself guarantee that retrying a write is safe.
+
+## Implementation checks
+
 - Read the existing route, service, repository, settings and tests before changing behavior. Define
   request and response schemas separately from persisted models, with explicit validation and
   response models where applicable.

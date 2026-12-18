@@ -34,7 +34,9 @@ while open (normally every 30 seconds; browsers may delay background tabs).
   The calendar does not automatically affect other features or scheduled jobs.
 
 Every write requires an administrator session and CSRF protection. Event and week versions
-prevent a stale editor from silently overwriting a newer change; refresh on a conflict. Writes
+prevent a stale editor from silently overwriting a newer change. Working-day drafts retain their
+original version during polling. If restoring an exception conflicts, choose **Refresh**, review
+the current list, and restore only if the change is still appropriate. Writes
 are recorded by the audit provider when the audit module is enabled. API ranges are limited to
 62 days and explicitly reject an excessive result set rather than returning incomplete data;
 see [the API contract](../../../../CONTRACT.md#calendar-calendar). SQLite migration and API tests

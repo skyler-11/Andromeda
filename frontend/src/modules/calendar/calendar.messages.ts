@@ -23,6 +23,7 @@ export const CALENDAR_TEXT = {
   previousPage: 'Previous page',
   nextPage: 'Next page',
   restore: 'Restore',
+  refresh: 'Refresh',
   cancel: 'Cancel',
   save: 'Save',
   title: 'Title',

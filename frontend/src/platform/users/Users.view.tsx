@@ -322,7 +322,6 @@ function UsersScreen({ actor, passwordLinks }: { actor: CurrentUser; passwordLin
             />
           )}
         </div>
-        {users.updating && <p role="status" className="border-t border-border px-4 py-2 text-sm text-fg-muted">{TEXT.updating}</p>}
         {users.list.status === 'error' ? (
           <div className="space-y-2 border-t border-border p-4">
             <FormError error={users.list.error} />
@@ -338,7 +337,8 @@ function UsersScreen({ actor, passwordLinks }: { actor: CurrentUser; passwordLin
             rowKey={(user) => user.id}
             isRowSelected={(user) => selectedIds.has(user.id)}
             rowLabel={(user) => user.username}
-            loading={users.list.status === 'loading' || users.updating}
+            loading={users.list.status === 'loading'}
+            updating={users.updating}
             loadingLabel={TEXT.loading}
             empty={<EmptyState icon={UsersIcon} title={TEXT.empty} description={hasFilters(query) ? TEXT.emptySearch : undefined} />}
             rowActions={rowActions}

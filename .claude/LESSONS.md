@@ -41,6 +41,20 @@ Sources prefixed `DIANA:` are paths inside the read-only DIANA reference reposit
 - DO: Make release gates and their evidence limits explicit. — [VERIFIED] DIANA:
   `docs/IT_SECURITY_TESTING_REPORT_2026-11-10.md` §1
 
+## ui-ux-designer
+
+- Check that narrow-screen row actions fit inside the visible table frame, not just that the
+  button exists. — [VERIFIED] `8f5138c`, `e2e/tests/design.spec.ts` (narrow screens)
+
+## anti-pattern-auditor
+
+- Apply the QA lesson below about keeping the platform independent of the removable example.
+
+## performance-engineer
+
+- Apply the resilience-engineer lesson below on separating request phases and the limits of
+  local measurements.
+
 ## backend-developer
 
 - DO: Keep blocking database work off the async event loop; with a sync driver, use sync routes or

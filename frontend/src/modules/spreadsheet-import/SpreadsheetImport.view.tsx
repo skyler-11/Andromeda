@@ -1,11 +1,12 @@
-import { ArrowDownTrayIcon } from '@heroicons/react/20/solid'
+import { ArrowDownTrayIcon, CheckCircleIcon } from '@heroicons/react/20/solid'
+import { useEffect, useRef } from 'react'
 import { useParams } from 'react-router'
 
 import { downloadFile } from '@/platform/api/download'
 import { FormError } from '@/platform/auth/form.view'
 import { useDocumentTitle } from '@/platform/layout/documentTitle.hook'
 import { Loading } from '@/platform/pages/pages.view'
-import { Alert, Badge, Breadcrumb, Button, ButtonLink, Card, CardBody, CardHeader, PageHeader, Spinner } from '@/platform/ui'
+import { Alert, Badge, Breadcrumb, Button, ButtonLink, Card, CardBody, CardHeader, CountSummary, PageHeader, Spinner, Stepper } from '@/platform/ui'
 
 import { FilePicker } from './FilePicker.view'
 import { templateUrl, type ImportDefinition } from './imports.api'
@@ -36,25 +37,67 @@ function Columns({ definition }: { definition: ImportDefinition }) {
 function ImportSteps({ importKey, definition }: { importKey: string; definition: ImportDefinition }) {
   const flow = useImportFlow(importKey)
   const back = definition.returnPath ?? '/'
+  const step = flow.result ? 2 : flow.checked ? 1 : 0
+  const previous = useRef(step)
+  const progress = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (previous.current !== step) progress.current?.focus()
+    previous.current = step
+  }, [step])
 
-  if (flow.result) {
-    return (
-      <Card>
-        <CardBody className="space-y-4">
-          <Alert tone="success" role="status" title={flow.result.message}>
-            {flow.result.data.skipped > 0 && TEXT.done.skipped(flow.result.data.skipped)}
-          </Alert>
-          <div className="flex flex-wrap gap-2">
-            <ButtonLink to={back}>{TEXT.done.continue}</ButtonLink>
-            <Button variant="outline" onClick={flow.reset}>
-              {TEXT.done.again}
-            </Button>
-          </div>
-        </CardBody>
-      </Card>
-    )
-  }
+  return (
+    <>
+      <div ref={progress} tabIndex={-1} className="rounded-lg">
+        <Stepper label={TEXT.progress} steps={TEXT.steps} currentIndex={step} complete={!!flow.result} />
+      </div>
+      {flow.result ? (
+        <Card>
+          <CardBody className="space-y-4 text-center">
+            <div role="status">
+              <CheckCircleIcon aria-hidden="true" className="mx-auto size-12 text-success-soft-fg" />
+              <h2 className="text-section text-fg">{TEXT.done.title}</h2>
+              <p className="text-sm text-fg-muted wrap-anywhere">{flow.result.fileName}</p>
+              <p>{flow.result.message}</p>
+            </div>
+            <CountSummary items={[
+              { label: TEXT.total, count: flow.result.data.saved + flow.result.data.skipped },
+              { label: TEXT.done.saved, count: flow.result.data.saved, tone: 'success' },
+              { label: TEXT.done.skipped, count: flow.result.data.skipped, tone: flow.result.data.skipped ? 'warning' : undefined },
+            ]} />
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="outline" onClick={flow.reset}>{TEXT.done.again}</Button>
+              <ButtonLink to={back}>{TEXT.done.continue}</ButtonLink>
+            </div>
+          </CardBody>
+        </Card>
+      ) : flow.checked ? (
+        <Card>
+          <CardHeader title={TEXT.review.title} actions={<FilePicker replace disabled={flow.saving} onFile={flow.choose} />} />
+          <CardBody className="space-y-3">
+            {flow.changed && <Alert tone="info">{TEXT.changed}</Alert>}
+            <ImportReview
+              key={flow.checked.preview.sha256}
+              definition={definition}
+              preview={flow.checked.preview}
+              saving={flow.saving}
+              error={flow.saveError}
+              onSave={flow.save}
+              onBack={flow.reset}
+            />
+          </CardBody>
+        </Card>
+      ) : (
+        <Upload importKey={importKey} definition={definition} flow={flow} />
+      )}
+    </>
+  )
+}
 
+function Upload({ importKey, definition, flow }: {
+  importKey: string
+  definition: ImportDefinition
+  flow: ReturnType<typeof useImportFlow>
+}) {
   return (
     <>
       <Card>
@@ -83,23 +126,6 @@ function ImportSteps({ importKey, definition }: { importKey: string; definition:
           <FormError error={flow.checkError} />
         </CardBody>
       </Card>
-      {flow.checked && (
-        <Card>
-          <CardHeader title={TEXT.review.title} />
-          <CardBody className="space-y-3">
-            {flow.changed && <Alert tone="info">{TEXT.changed}</Alert>}
-            <ImportReview
-              // A new check starts with fresh choices.
-              key={flow.checked.preview.sha256}
-              definition={definition}
-              preview={flow.checked.preview}
-              saving={flow.saving}
-              error={flow.saveError}
-              onSave={flow.save}
-            />
-          </CardBody>
-        </Card>
-      )}
     </>
   )
 }
@@ -121,7 +147,7 @@ export function SpreadsheetImportPage() {
         description={TEXT.description}
         eyebrow={definition.data.returnPath ? <Breadcrumb items={[{ label: definition.data.title, to: definition.data.returnPath }, { label: title }]} /> : undefined}
       />
-      <ImportSteps importKey={key} definition={definition.data} />
+      <ImportSteps key={key} importKey={key} definition={definition.data} />
     </div>
   )
 }

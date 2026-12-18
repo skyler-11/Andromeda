@@ -21,7 +21,6 @@ export const USERS_TEXT = {
   retry: 'Retry',
   caption: 'Users',
   loading: 'Loading users…',
-  updating: 'Updating results…',
   empty: 'No users found.',
   emptyTitle: 'No users found',
   emptySearch: 'Try a different search, or clear the filters.',

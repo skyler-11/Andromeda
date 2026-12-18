@@ -7,7 +7,6 @@ import { hasRole } from '@/platform/auth/roles'
 import { Button, Card, CardBody, PageHeader, useConfirm, useToast } from '@/platform/ui'
 
 import { ExceptionsDialog, SeriesDialog, WeekDialog } from './CalendarAdmin.view'
-import * as api from './calendar.api'
 import type { EventDraft, Occurrence } from './calendar.api'
 import { useCalendar } from './calendar.hook'
 import { CALENDAR_TEXT as T } from './calendar.messages'
@@ -41,7 +40,8 @@ export default function CalendarPage() {
   const toast = useToast()
   const confirm = useConfirm()
   const { first, last, start, end } = monthDates(month)
-  const { query, refresh } = useCalendar(start, end)
+  const calendar = useCalendar(start, end)
+  const { query } = calendar
   const items = query.data?.items ?? []
   const selectedItems = items.filter((item) => item.startDate <= selected && item.endDate >= selected)
   const offset = (first.getUTCDay() + 6) % 7
@@ -53,16 +53,11 @@ export default function CalendarPage() {
     setMonth(next)
     setSelected(isoDate(next))
   }
-  async function complete(operation: Promise<unknown>) {
-    await operation
-    await refresh()
-    toast.success(T.saved)
-  }
   function create() {
     setEditor({
       initial: { title: '', description: '', startDate: selected, endDate: selected, annual: false, nonWorking: false },
       occurrence: false,
-      save: async (draft) => complete(api.createEvent(draft)),
+      save: calendar.createEvent,
     })
   }
   async function edit(item: Occurrence, one: boolean) {
@@ -72,12 +67,12 @@ export default function CalendarPage() {
         setEditor({
           initial: { title: item.title, description: item.description, startDate: item.startDate, endDate: item.endDate, annual: true, nonWorking: item.nonWorking },
           occurrence: true,
-          save: async (draft) => complete(api.updateOccurrence(item, draft)),
+          save: (draft) => calendar.updateOccurrence(item, draft),
         })
       } else {
-        const event = await api.getEvent(item.id)
+        const event = await calendar.getEvent(item.id)
         const { title, description, startDate, endDate, annual, nonWorking } = event
-        setEditor({ initial: { title, description, startDate, endDate, annual, nonWorking }, occurrence: false, save: async (draft) => complete(api.updateEvent(event.id, event.version, draft)) })
+        setEditor({ initial: { title, description, startDate, endDate, annual, nonWorking }, occurrence: false, save: (draft) => calendar.updateEvent(event, draft) })
       }
     } catch (caught) {
       toastFailure(toast, caught)
@@ -89,7 +84,7 @@ export default function CalendarPage() {
     if (!await confirm({ title: T.deleteTitle, message: T.deleteMessage, confirmLabel: one ? T.deleteOccurrence : T.deleteEvent })) return
     setBusy(true)
     try {
-      await complete(one ? api.deleteOccurrence(item) : api.deleteEvent(item.id, item.version))
+      await calendar.remove(item, one)
     } catch (caught) {
       toastFailure(toast, caught)
     } finally {
@@ -152,9 +147,9 @@ export default function CalendarPage() {
         </div>
       )}
       {editor && <EventDialog initial={editor.initial} occurrence={editor.occurrence} onClose={() => setEditor(undefined)} onSave={editor.save} />}
-      {weekOpen && query.data && <WeekDialog week={query.data.week} close={() => setWeekOpen(false)} save={async (week) => complete(api.updateWeek(week))} />}
+      {weekOpen && query.data && <WeekDialog week={query.data.week} close={() => setWeekOpen(false)} save={calendar.updateWeek} />}
       {seriesOpen && <SeriesDialog close={() => setSeriesOpen(false)} openExceptions={(id) => { setSeriesOpen(false); setExceptions(id) }} />}
-      {exceptions !== undefined && <ExceptionsDialog id={exceptions} close={() => setExceptions(undefined)} changed={refresh} />}
+      {exceptions !== undefined && <ExceptionsDialog id={exceptions} close={() => setExceptions(undefined)} />}
     </div>
   )
 }

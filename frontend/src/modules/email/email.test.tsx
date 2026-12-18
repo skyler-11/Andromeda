@@ -35,6 +35,27 @@ afterEach(() => {
 })
 
 describe('Email outbox page', () => {
+  it('prevents retrying a stale row while a different status loads', async () => {
+    let finish!: () => void
+    const pending = new Promise<void>((resolve) => { finish = resolve })
+    stubApi({
+      [OUTBOX_PATH]: async (request) => {
+        if (!new URL(request.url).searchParams.has('status')) return outboxPage([failed])
+        await pending
+        return outboxPage([sent])
+      },
+    })
+    renderPage(<EmailOutboxPage />)
+    const retry = await screen.findByRole('button', { name: 'Retry "Welcome"' })
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'sent')
+    expect(await screen.findByText('Updating results…')).toBeVisible()
+    expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true')
+    expect(retry).toBeDisabled()
+    finish()
+    await screen.findByRole('row', { name: /Report/ })
+    expect(screen.queryByText('Updating results…')).not.toBeInTheDocument()
+  })
+
   it('lists messages and filters by status', async () => {
     const fetchMock = stubApi({ [OUTBOX_PATH]: outboxPage([failed, sent]) })
     renderPage(<EmailOutboxPage />)

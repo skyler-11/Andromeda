@@ -158,6 +158,7 @@ export function EmailOutboxPage() {
             rows={page?.items ?? []}
             rowKey={(item) => item.id}
             loading={list.status === 'loading'}
+            updating={outbox.updating}
             loadingLabel={EMAIL_TEXT.loading}
             empty={EMAIL_TEXT.empty}
             className="rounded-none border-x-0 border-b-0"
@@ -169,7 +170,7 @@ export function EmailOutboxPage() {
                   icon={ArrowPathIcon}
                   aria-label={EMAIL_TEXT.retry.label(item.subject)}
                   loading={retrying === item.id}
-                  disabled={retrying !== null}
+                  disabled={retrying !== null || outbox.updating}
                   onClick={() => void retry(item)}
                 >
                   {EMAIL_TEXT.retry.button}
@@ -185,6 +186,7 @@ export function EmailOutboxPage() {
               totalPages={page.totalPages}
               total={page.total}
               itemLabel={EMAIL_TEXT.itemLabel}
+              disabled={outbox.updating}
               onPageChange={outbox.goToPage}
             />
           </div>
