@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from typing import Any
 
 from fastapi.testclient import TestClient
 
@@ -34,10 +35,12 @@ def _event(**values: object) -> dict[str, object]:
     }
 
 
-def _list(client: TestClient, start: str, end: str) -> dict:
+def _list(client: TestClient, start: str, end: str) -> dict[str, Any]:
     response = client.get(URL, params={"start": start, "end": end})
     assert response.status_code == 200, response.text
-    return response.json()["data"]
+    data = response.json()["data"]
+    assert isinstance(data, dict)
+    return data
 
 
 def test_optional_module_and_permissions(make_client: Callable[..., TestClient]) -> None:

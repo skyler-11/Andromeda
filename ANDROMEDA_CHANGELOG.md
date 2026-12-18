@@ -9,6 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
+**Upgrade:** Stop old workers, back up the database and run `uv run alembic upgrade head`
+from `backend` before starting the new version. Review the session timeout, database pool
+and logging defaults below. Downgrading removes import receipts and email claims; stop
+workers first and reconcile pending deliveries and uncertain imports before retrying.
+
 ### Changed
 
 - Email workers now claim due messages before contacting SMTP. Delivery remains at-least-once;
@@ -84,9 +91,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and individual occurrence exceptions. Calendar content is visible to signed-in users.
   Apply database migrations before enabling `calendar`; see
   [the module guide](backend/app/modules/calendar/README.md).
-- **PostgreSQL support** (`postgresql+psycopg://` URLs; `uv sync --extra postgres`). All
-  migrations and the whole backend test suite pass on PostgreSQL 16: set
-  `ANDROMEDA_TEST_POSTGRES_URL` to run the suite there. The Windows bundle includes the driver.
+- **PostgreSQL support** (`postgresql+psycopg://` URLs; `uv sync --extra postgres`). Set
+  `ANDROMEDA_TEST_POSTGRES_URL` to run the backend suite there. The Windows bundle includes
+  the driver. The 0.4.0 release checks ran on SQLite, not a live PostgreSQL server.
 - **Oracle thick mode** (`APP_DB_ORACLE_THICK_MODE`, `APP_DB_ORACLE_CLIENT_DIR`) for servers
   that need Native Network Encryption. Instant Client is found through the configured folder,
   `ORACLE_HOME` or `PATH`, and a missing client stops startup with the folders searched. Not yet

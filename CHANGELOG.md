@@ -12,6 +12,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
+### Added
+
+- **Excel imports** (when enabled): download a template, upload your workbook and review
+  every row before saving. Filter by Ready or Problems and use the original Excel row numbers
+  to find corrections. You can also skip problem rows and import the rest.
+- **Shared calendar** (when enabled): see events and working days. Administrators can set up
+  annual events and move or cancel a single occurrence without changing the whole series.
+
+### Changed
+
+- **Control Center** brings administration pages together. Search for users as you type and
+  open individual System Health sections directly, including alerts, logs and backups.
+- **Audit log and Email** keep the previous results visible while new results load. Paging
+  and email retries pause until the update finishes.
+- **Reconnecting**: if the service goes offline, the app checks for recovery and reopens
+  automatically when the service is available again.
+
+### Fixed
+
+- **Import retries**: if the confirmation never arrives, retry from the same review to get
+  the original result without saving twice. Uploading the file again starts a new import.
+- **Calendar edits**: if another administrator changes an event or the working week while
+  you're reviewing it, the app asks you to refresh instead of overwriting their changes.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added
