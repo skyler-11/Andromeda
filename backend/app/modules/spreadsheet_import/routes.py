@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.spreadsheet_import.constants import (
     KEY_PATTERN,
+    OPERATION_ID_PATTERN,
     SHA256_PATTERN,
     XLSX_MEDIA_TYPE,
     ImportErrorCodes,
@@ -141,10 +142,15 @@ def commit_import(
     file: Workbook,
     sha256: Annotated[str, Form(pattern=SHA256_PATTERN)],
     skip_invalid: Annotated[bool, Form(alias="skipInvalid")] = False,
+    operation_id: Annotated[
+        str | None, Form(alias="operationId", pattern=OPERATION_ID_PATTERN)
+    ] = None,
 ) -> SuccessEnvelope[ImportResult]:
     """Check the same file again and save every accepted row in one transaction.
 
     Refused with 422 `IMPORT_HAS_PROBLEMS` if any row has problems, unless `skipInvalid` is set.
     """
-    result = service.save(definition, user, _read(request, file), sha256, skip_invalid)
+    result = service.save(
+        definition, user, _read(request, file), sha256, skip_invalid, operation_id
+    )
     return success(result, ImportMessages.SAVED.format(saved=result.saved))

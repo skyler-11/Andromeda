@@ -39,6 +39,13 @@ feature describes only its own columns and rules.
   problems and `skipInvalid` is false. Otherwise the feature's `save` adds the accepted rows, and
   one audit event (`spreadsheet_import.saved`, with file name, checksum and counts) is committed
   in the same transaction.
+- **Retries.** Apply `uv run alembic upgrade head` before deployment. The UI sends the preview's
+  `operationId` on every save attempt. A successful transaction also stores one `import_receipts`
+  row with user ID, import key, operation ID, checksum, skip choice and counts, not workbook data.
+  Retrying the same review returns those counts. Starting over, including after a page reload,
+  creates a new operation and can import the same records again. Receipts do not expire; dropping
+  them on downgrade loses retry protection, not the imported records. Feature saves must not
+  commit independently or perform external side effects.
 - **Load.** At most two workbooks are parsed at once per process. Others wait up to 30 seconds,
   then get 503 `IMPORT_BUSY`.
 - **Access.** Any signed-in user may open `/imports`. Each import has a minimum role; the server

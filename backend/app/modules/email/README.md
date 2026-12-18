@@ -35,8 +35,11 @@ retries. Page requests never wait for the mail server.
   Failed attempts wait 1, 5, 15, 60, then 240 minutes. After `EMAIL_MAX_ATTEMPTS` the message is
   `failed`, and an administrator can retry it.
 - Delivery is **at-least-once**: if the process stops right after the relay accepted a message,
-  it is sent again on restart. The worker assumes a single app process, which is the default;
-  more processes would send the same messages.
+  it may be sent again. Workers claim one due row at a time for 15 minutes, committing the
+  claim before contacting SMTP. A crash leaves the message pending until expiry. A stalled
+  send exceeding that window can overlap a retry; a late result cannot overwrite a newer claim.
+  Keep clocks synchronized. Stop old workers before upgrading to Alembic head or downgrading:
+  older workers ignore claims. The supported app deployment remains one worker.
 - Administrator API (`ADMIN`+, see `CONTRACT.md`): test send, outbox list with status filter, and
   retry of failed messages. Test sends and retries are recorded in the audit log when the `audit`
   module is enabled.

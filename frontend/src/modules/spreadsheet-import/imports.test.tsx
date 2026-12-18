@@ -24,6 +24,7 @@ const definition: ImportDefinition = {
 }
 
 const preview: ImportPreview = {
+  operationId: 'b'.repeat(32),
   fileName: 'people.xlsx',
   sheet: 'Sheet1',
   sha256: 'a'.repeat(64),
@@ -128,6 +129,28 @@ describe('Spreadsheet import page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Import another file' }))
     expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Upload')
     expect(screen.getByLabelText('Excel workbook (.xlsx)')).toBeVisible()
+  })
+
+  it('reuses the reviewed operation when retrying after a lost response', async () => {
+    const forms: string[] = []
+    stubApi({
+      [BASE]: envelope(definition),
+      [`${BASE}/preview`]: envelope(preview),
+      [`${BASE}/commit`]: async (request) => {
+        forms.push(await request.text())
+        return forms.length === 1 ? errorResponse(504, 'TIMEOUT', 'Response timed out') : envelope({ saved: 1, skipped: 1 })
+      },
+    })
+    renderImport()
+    await chooseFile()
+    await userEvent.click(await screen.findByRole('checkbox'))
+    const save = screen.getByRole('button', { name: 'Import 1 row' })
+    await userEvent.click(save)
+    await screen.findByText('Response timed out')
+    await userEvent.click(save)
+    await screen.findByText('Import complete')
+    expect(forms).toHaveLength(2)
+    for (const form of forms) expect(form).toContain(`name="operationId"\r\n\r\n${preview.operationId}\r\n`)
   })
 
   it('checks the file again when it changed after the check', async () => {

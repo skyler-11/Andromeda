@@ -56,6 +56,7 @@ class PreviewRow(ApiModel):
 
 
 class ImportPreview(ApiModel):
+    operation_id: str
     file_name: str
     # Send back on commit, so exactly the checked file is imported.
     sha256: str

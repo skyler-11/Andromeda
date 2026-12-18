@@ -1,8 +1,7 @@
 """Background delivery of queued email with retries and back-off.
 
 Delivery is at-least-once: if the process stops after the server accepted a message but before
-the outbox row was updated, that message is sent again. The worker assumes one app process
-(the default single Uvicorn worker); several processes would each send the same rows.
+the outbox row was updated, that message can be sent again after the claim expires.
 """
 
 import asyncio
@@ -12,10 +11,11 @@ from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timedelta
 
 from fastapi import FastAPI
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, or_, select, update
 
 from app.modules.email.constants import (
     BATCH_SIZE,
+    DELIVERY_LEASE_MINUTES,
     ERROR_MAX_LENGTH,
     RETRY_DELAYS_MINUTES,
     EmailLogEvents,
@@ -37,6 +37,14 @@ def retry_delay(attempts: int) -> timedelta:
     return timedelta(minutes=RETRY_DELAYS_MINUTES[max(index, 0)])
 
 
+def _due(now: datetime) -> ColumnElement[bool]:
+    return and_(
+        OutboxEmail.status == OutboxStatus.PENDING,
+        OutboxEmail.next_attempt_at <= now,
+        or_(OutboxEmail.lease_until.is_(None), OutboxEmail.lease_until <= now),
+    )
+
+
 def deliver_due(
     database: Database,
     transport: Transport,
@@ -48,10 +56,7 @@ def deliver_due(
     with database.session_factory() as session:
         ids = session.scalars(
             select(OutboxEmail.id)
-            .where(
-                OutboxEmail.status == OutboxStatus.PENDING,
-                OutboxEmail.next_attempt_at <= clock(),
-            )
+            .where(_due(clock()))
             .order_by(OutboxEmail.next_attempt_at, OutboxEmail.id)
             .limit(BATCH_SIZE)
         ).all()
@@ -67,30 +72,55 @@ def _deliver_one(
     database: Database, transport: Transport, max_attempts: int, clock: Clock, email_id: int
 ) -> bool:
     log = get_logger()
-    # One transaction per message, so one bad message never rolls back the others.
-    with database.session_factory() as session:
-        email = session.get(OutboxEmail, email_id)
-        if email is None or email.status != OutboxStatus.PENDING:
+    now = clock()
+    lease = now + timedelta(minutes=DELIVERY_LEASE_MINUTES)
+    # Commit the conditional claim before SMTP so no database lock spans network I/O.
+    with database.session_factory.begin() as session:
+        claim = session.connection().execute(
+            update(OutboxEmail)
+            .where(OutboxEmail.id == email_id, _due(now))
+            .values(lease_until=lease, attempts=OutboxEmail.attempts + 1)
+        )
+        if claim.rowcount != 1:
             return False
-        email.attempts += 1
-        try:
-            transport.send(email)
-        except Exception as exc:
-            email.last_error = f"{type(exc).__name__}: {exc}"[:ERROR_MAX_LENGTH]
-            if email.attempts >= max_attempts:
-                email.status = OutboxStatus.FAILED
-                log.warning(EmailLogEvents.GAVE_UP, email_id=email.id, attempts=email.attempts)
-            else:
-                email.next_attempt_at = clock() + retry_delay(email.attempts)
-                log.info(EmailLogEvents.ATTEMPT_FAILED, email_id=email.id, attempts=email.attempts)
-            session.commit()
-            return False
+        email = session.get_one(OutboxEmail, email_id)
+    try:
+        transport.send(email)
+    except Exception as exc:
+        email.last_error = f"{type(exc).__name__}: {exc}"[:ERROR_MAX_LENGTH]
+        if email.attempts >= max_attempts:
+            email.status = OutboxStatus.FAILED
+        else:
+            email.next_attempt_at = clock() + retry_delay(email.attempts)
+    else:
         email.status = OutboxStatus.SENT
         email.sent_at = clock()
         email.last_error = None
-        session.commit()
+
+    # A new claim after expiry always has a later deadline. Never overwrite its outcome.
+    with database.session_factory.begin() as session:
+        finished = session.connection().execute(
+            update(OutboxEmail)
+            .where(OutboxEmail.id == email_id, OutboxEmail.lease_until == lease)
+            .values(
+                status=email.status,
+                sent_at=email.sent_at,
+                last_error=email.last_error,
+                next_attempt_at=email.next_attempt_at,
+                lease_until=None,
+            )
+        )
+        if finished.rowcount != 1:
+            log.warning(EmailLogEvents.LEASE_LOST, email_id=email_id)
+            return False
+    if email.status == OutboxStatus.SENT:
         log.info(EmailLogEvents.SENT, email_id=email.id)
         return True
+    if email.status == OutboxStatus.FAILED:
+        log.warning(EmailLogEvents.GAVE_UP, email_id=email.id, attempts=email.attempts)
+    else:
+        log.info(EmailLogEvents.ATTEMPT_FAILED, email_id=email.id, attempts=email.attempts)
+    return False
 
 
 def _tracked_batch(

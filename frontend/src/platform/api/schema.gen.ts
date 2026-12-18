@@ -1301,6 +1301,8 @@ export interface components {
              * @description The .xlsx workbook
              */
             file: string;
+            /** Operationid */
+            operationId?: string | null;
             /** Sha256 */
             sha256: string;
             /**
@@ -1662,6 +1664,8 @@ export interface components {
             ignoredHeaders: string[];
             /** Invalidrows */
             invalidRows: number;
+            /** Operationid */
+            operationId: string;
             /** Rows */
             rows: components["schemas"]["PreviewRow"][];
             /** Sha256 */

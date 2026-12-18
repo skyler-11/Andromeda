@@ -15,6 +15,7 @@ PARSE_WAIT_SECONDS: Final = 30
 MAX_ZIP_ENTRIES: Final = 2000
 FILE_NAME_MAX: Final = 200
 KEY_PATTERN: Final = r"^[a-z0-9][a-z0-9-]{0,49}$"
+OPERATION_ID_PATTERN: Final = r"^[a-f0-9]{32}$"
 SHA256_PATTERN: Final = r"^[0-9a-f]{64}$"
 
 
@@ -66,6 +67,9 @@ class ImportMessages:
 class ImportErrorMessages:
     NOT_FOUND: Final = "This import does not exist"
     FILE_CHANGED: Final = "The file changed since it was checked; check it again before importing"
+    OPERATION_CONFLICT: Final = (
+        "This import already finished with different inputs. Review a new upload."
+    )
     HAS_PROBLEMS: Final = "Some rows have problems; fix them, or choose to skip them"
     NOTHING_TO_SAVE: Final = "No row can be imported; fix the problems and try again"
     BUSY: Final = "Other workbooks are being checked; try again in a moment"
@@ -74,6 +78,7 @@ class ImportErrorMessages:
 class ImportErrorCodes:
     NOT_FOUND: Final = "IMPORT_NOT_FOUND"
     FILE_CHANGED: Final = "IMPORT_FILE_CHANGED"
+    OPERATION_CONFLICT: Final = "IMPORT_OPERATION_CONFLICT"
     HAS_PROBLEMS: Final = "IMPORT_HAS_PROBLEMS"
     NOTHING_TO_SAVE: Final = "IMPORT_NOTHING_TO_SAVE"
     BUSY: Final = "IMPORT_BUSY"

@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.modules.email import EMAIL
+from app.modules.email.constants import DELIVERY_LEASE_MINUTES
 from app.modules.email.delivery import deliver_due
 from app.modules.email.models import OutboxEmail
 from app.modules.email.sender import OutboxEmailSender
@@ -111,6 +112,35 @@ def test_test_email_requires_admin_csrf_and_a_valid_address(mailer: TestClient) 
         "/api/v1/email/test", json={"to": "a@example.test"}, headers=csrf(mailer)
     )
     assert error_code(response) == "FORBIDDEN"
+
+
+def test_competing_worker_waits_for_expiry_and_late_failure_cannot_undo_send(
+    mailer: TestClient, clock: FakeClock
+) -> None:
+    app: Any = mailer.app
+    database = app.state.database
+    _queue_test_email(mailer)
+    clock.advance(seconds=1)
+    other = FakeTransport()
+    outcomes: list[int] = []
+
+    class StalledTransport:
+        def send(self, email: OutboxEmail) -> None:
+            outcomes.append(deliver_due(database, other, 2, clock))
+            clock.advance(minutes=DELIVERY_LEASE_MINUTES)
+            outcomes.append(deliver_due(database, other, 2, clock))
+            raise TimeoutError("late failure")
+
+    assert deliver_due(database, StalledTransport(), 2, clock) == 0
+    assert outcomes == [0, 1]
+    assert other.sent == ["ops@example.test"]
+    [email] = _outbox(mailer)
+    assert (email.status, email.attempts, email.last_error, email.lease_until) == (
+        "sent",
+        2,
+        None,
+        None,
+    )
 
 
 def test_failed_delivery_backs_off_then_gives_up_and_admin_can_retry(

@@ -7,6 +7,7 @@ HEALTH_CHECK_NAME: Final = "Mail server"
 # The relay is contacted at most this often by the health check.
 HEALTH_CHECK_SECONDS: Final = 300
 BATCH_SIZE: Final = 20
+DELIVERY_LEASE_MINUTES: Final = 15
 ERROR_MAX_LENGTH: Final = 500
 # Minutes to wait after the 1st, 2nd, ... failed attempt; the last value repeats.
 RETRY_DELAYS_MINUTES: Final = (1, 5, 15, 60, 240)
@@ -61,3 +62,4 @@ class EmailLogEvents:
     ATTEMPT_FAILED: Final = "email_attempt_failed"
     GAVE_UP: Final = "email_gave_up"
     WORKER_FAILED: Final = "email_worker_failed"
+    LEASE_LOST: Final = "email_delivery_lease_lost"

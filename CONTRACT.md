@@ -717,15 +717,20 @@ import's minimum (403 `FORBIDDEN` otherwise); an unknown key is 404 `IMPORT_NOT_
 | `GET /api/v1/imports/{key}` | import's role | `{key, title, returnPath, maxRows, maxFileBytes, columns: [{key, header, required, hint}]}` |
 | `GET /api/v1/imports/{key}/template` | import's role | An empty .xlsx with the column headings (attachment) |
 | `POST /api/v1/imports/{key}/preview` | import's role + CSRF | Multipart `file`; checks every row, saves nothing |
-| `POST /api/v1/imports/{key}/commit` | import's role + CSRF | Multipart `file`, `sha256` (from the preview), `skipInvalid` (`true`/`false`, default false); saves the accepted rows |
+| `POST /api/v1/imports/{key}/commit` | import's role + CSRF | Multipart `file`, `sha256` (from the preview), optional `operationId` (from the preview), `skipInvalid` (`true`/`false`, default false); saves the accepted rows |
 
-- **Preview:** `{fileName, sheet, sha256, totalRows, validRows, invalidRows, ignoredHeaders,
+- **Preview:** `{operationId, fileName, sheet, sha256, totalRows, validRows, invalidRows, ignoredHeaders,
   rows: [{row, values, problems: [{column, message}]}]}`. `row` is the Excel row number,
   `values` is keyed by column key (dates as ISO 8601 text), and a problem's `column` is null when
   it concerns the whole row.
 - **Commit:** `{saved, skipped}`, message `Imported {saved} rows`. All rows are saved in one
   transaction together with the audit event `spreadsheet_import.saved` (target type
   `spreadsheet_import`, target ID the key; details `file`, `sha256`, `saved`, `skipped`).
+- **Retry protection:** Send the preview's `operationId` (32 lowercase hexadecimal characters)
+  as a multipart commit field. For the same user and import key, retrying that operation with
+  the same checksum and `skipInvalid` returns the saved counts without another write or audit
+  event. Different inputs after success return 409 `IMPORT_OPERATION_CONFLICT`. Each new preview
+  starts a new operation. Legacy clients omitting the field do not get retry protection.
 - **Errors:** 409 `IMPORT_FILE_CHANGED` when the file's checksum differs from `sha256`; 422
   `IMPORT_HAS_PROBLEMS` when rows have problems and `skipInvalid` is false; 422
   `IMPORT_NOTHING_TO_SAVE` when no row is valid; 503 `IMPORT_BUSY` when other workbooks kept the

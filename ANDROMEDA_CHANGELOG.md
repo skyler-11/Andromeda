@@ -11,6 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Email workers now claim due messages before contacting SMTP. Delivery remains at-least-once;
+  abandoned claims expire after 15 minutes.
+- Retrying a successful spreadsheet import from the same review returns its original counts
+  without saving twice. A new upload can intentionally repeat the import.
 - Spreadsheet imports now guide users through upload, review and completion. Filter all, ready
   or problem rows and review every match in pages of 25 instead of only the first 200.
 - Refreshed Control Center page headers and administration lists, added collapsible System Health

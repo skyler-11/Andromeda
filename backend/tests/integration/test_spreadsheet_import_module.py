@@ -3,6 +3,8 @@
 import io
 import json
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -158,12 +160,22 @@ def test_preview_checks_every_row_and_saves_nothing(importer: TestClient) -> Non
 
 
 def test_commit_saves_once_and_records_one_audit_event(importer: TestClient) -> None:
-    sha = _upload(importer, "preview", GOOD).json()["data"]["sha256"]
+    preview = _upload(importer, "preview", GOOD).json()["data"]
+    other = https_client(importer.app)
+    assert login(other, "alice").status_code == 200
 
-    response = _upload(importer, "commit", GOOD, sha256=sha)
+    def commit(client: TestClient) -> Response:
+        return _upload(
+            client, "commit", GOOD, sha256=preview["sha256"], operationId=preview["operationId"]
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        response, concurrent = pool.map(commit, [importer, other])
 
     assert response.status_code == 200
     assert response.json()["data"] == {"saved": 2, "skipped": 0}
+    assert concurrent.json()["data"] == response.json()["data"]
+    assert commit(other).json()["data"] == response.json()["data"]
     assert saved == [[Person(name="Ann", age=31), Person(name="Bo", age=7)]]
     app: Any = importer.app
     with app.state.database.session_factory() as session:
@@ -171,6 +183,46 @@ def test_commit_saves_once_and_records_one_audit_event(importer: TestClient) -> 
     imported = [e for e in entries if e.action == "spreadsheet_import.saved"]
     assert len(imported) == 1
     assert json.loads(imported[0].details or "{}")["saved"] == 2
+
+
+def test_new_review_allows_repeat_but_changed_operation_inputs_conflict(
+    importer: TestClient,
+) -> None:
+    first = _upload(importer, "preview", MIXED).json()["data"]
+    second = _upload(importer, "preview", MIXED).json()["data"]
+    assert first["operationId"] != second["operationId"]
+    for review in (first, second):
+        fields = {"operationId": review["operationId"], "sha256": review["sha256"]}
+        assert _upload(importer, "commit", MIXED, **fields).status_code == 422
+        assert _upload(importer, "commit", MIXED, skipInvalid="true", **fields).status_code == 200
+        conflict = _upload(importer, "commit", MIXED, **fields)
+        assert (conflict.status_code, error_code(conflict)) == (409, "IMPORT_OPERATION_CONFLICT")
+    sha = _upload(importer, "preview", GOOD).json()["data"]["sha256"]
+    changed = _upload(importer, "commit", GOOD, sha256=sha, operationId=first["operationId"])
+    assert error_code(changed) == "IMPORT_OPERATION_CONFLICT"
+    assert _upload(importer, "commit", GOOD, sha256=sha, operationId="invalid").status_code == 422
+    assert len(saved) == 2
+
+
+def test_failed_save_releases_receipt_and_receipts_are_private_to_the_actor(
+    importer: TestClient,
+) -> None:
+    def fail(context: ImportContext, rows: Sequence[Person]) -> None:
+        raise RuntimeError("synthetic feature failure")
+
+    app: Any = importer.app
+    definitions = app.state.spreadsheet_imports
+    preview = _upload(importer, "preview", GOOD).json()["data"]
+    fields = {"sha256": preview["sha256"], "operationId": preview["operationId"]}
+    definitions["people"] = replace(_people(), save=fail)
+    assert _upload(importer, "commit", GOOD, **fields).status_code == 500
+    definitions["people"] = _people()
+    assert _upload(importer, "commit", GOOD, **fields).status_code == 200
+    assert len(saved) == 1
+    add_user(importer, "bob")
+    assert login(importer, "bob").status_code == 200
+    assert _upload(importer, "commit", GOOD, **fields).status_code == 200
+    assert len(saved) == 2
 
 
 def test_rows_with_problems_block_the_import_unless_skipped(importer: TestClient) -> None:

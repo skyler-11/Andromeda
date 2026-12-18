@@ -34,12 +34,14 @@ export function previewImport(key: string, file: File): Promise<ImportPreview> {
 }
 
 /** Sends the same file again with its preview checksum, so a changed file is refused. */
-export function commitImport(key: string, file: File, sha256: string, skipInvalid: boolean): Promise<{ data: ImportResult; message: string }> {
+export function commitImport(
+  key: string, file: File, { sha256, operationId }: ImportPreview, skipInvalid: boolean,
+): Promise<{ data: ImportResult; message: string }> {
   return unwrapWithMessage(
     api.POST('/api/v1/imports/{key}/commit', {
       params: { path: { key } },
-      body: { file: '', sha256, skipInvalid },
-      bodySerializer: () => formData({ file, sha256, skipInvalid: String(skipInvalid) }),
+      body: { file: '', sha256, operationId, skipInvalid },
+      bodySerializer: () => formData({ file, sha256, operationId, skipInvalid: String(skipInvalid) }),
     }),
   )
 }

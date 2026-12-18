@@ -1,6 +1,7 @@
 """Checks uploaded workbooks row by row and saves the accepted rows through the feature."""
 
 import hashlib
+import secrets
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -8,6 +9,7 @@ from datetime import date, datetime, time
 from typing import Any
 
 from pydantic import ValidationError
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modules.spreadsheet_import.constants import (
@@ -22,6 +24,7 @@ from app.modules.spreadsheet_import.constants import (
     ImportText,
     Rejection,
 )
+from app.modules.spreadsheet_import.models import ImportReceipt
 from app.modules.spreadsheet_import.schemas import (
     ImportPreview,
     ImportResult,
@@ -124,6 +127,7 @@ class ImportService:
         sheet, rows = self._check(definition, actor, upload)
         invalid = sum(1 for row in rows if row.problems)
         return ImportPreview(
+            operation_id=secrets.token_hex(16),
             file_name=upload.name,
             sha256=upload.sha256,
             sheet=sheet.name,
@@ -148,9 +152,14 @@ class ImportService:
         upload: Upload,
         expected_sha256: str,
         skip_invalid: bool,
+        operation_id: str | None = None,
     ) -> ImportResult:
         if upload.sha256 != expected_sha256:
             raise AppError(409, ImportErrorMessages.FILE_CHANGED, ImportErrorCodes.FILE_CHANGED)
+        if operation_id is not None:
+            receipt = self.session.get(ImportReceipt, (actor.user_id, definition.key, operation_id))
+            if receipt is not None:
+                return self._replay(receipt, expected_sha256, skip_invalid)
         _, rows = self._check(definition, actor, upload)
         accepted = [row.parsed for row in rows if not row.problems]
         skipped = len(rows) - len(accepted)
@@ -160,6 +169,28 @@ class ImportService:
             raise AppError(
                 422, ImportErrorMessages.NOTHING_TO_SAVE, ImportErrorCodes.NOTHING_TO_SAVE
             )
+        if operation_id is not None:
+            receipt = ImportReceipt(
+                actor_id=actor.user_id,
+                import_key=definition.key,
+                operation_id=operation_id,
+                sha256=expected_sha256,
+                skip_invalid=skip_invalid,
+                saved=len(accepted),
+                skipped=skipped,
+            )
+            self.session.add(receipt)
+            try:
+                # Claim before feature writes. A competing insert waits for commit or rollback.
+                self.session.flush()
+            except IntegrityError:
+                self.session.rollback()
+                winner = self.session.get(
+                    ImportReceipt, (actor.user_id, definition.key, operation_id)
+                )
+                if winner is None:
+                    raise
+                return self._replay(winner, expected_sha256, skip_invalid)
         definition.save(self._context(actor), accepted)
         self.audit.record(
             self.session,
@@ -186,6 +217,14 @@ class ImportService:
             skipped=skipped,
         )
         return ImportResult(saved=len(accepted), skipped=skipped)
+
+    @staticmethod
+    def _replay(receipt: ImportReceipt, sha256: str, skip_invalid: bool) -> ImportResult:
+        if receipt.sha256 != sha256 or receipt.skip_invalid != skip_invalid:
+            raise AppError(
+                409, ImportErrorMessages.OPERATION_CONFLICT, ImportErrorCodes.OPERATION_CONFLICT
+            )
+        return ImportResult(saved=receipt.saved, skipped=receipt.skipped)
 
     def _context(self, actor: Principal) -> ImportContext:
         return ImportContext(session=self.session, actor=actor, now=self.clock())

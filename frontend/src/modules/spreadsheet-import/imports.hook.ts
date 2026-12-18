@@ -40,7 +40,7 @@ export function useImportFlow(key: string) {
 
   const save = useMutation({
     mutationFn: ({ file, preview, skipInvalid }: Checked & { skipInvalid: boolean }) =>
-      importsApi.commitImport(key, file, preview.sha256, skipInvalid),
+      importsApi.commitImport(key, file, preview, skipInvalid),
     onSuccess: (saved, { preview }) => {
       setResult({ ...saved, fileName: preview.fileName })
       setChecked(null)
